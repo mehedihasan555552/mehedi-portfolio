@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import fs from 'fs/promises'
 import path from 'path'
 import { DEFAULT_DB, type PortfolioDatabase } from '@/data/defaultDb'
+import { getAdminSession, verifySameOrigin } from '@/lib/auth'
+import { hasPrototypePollutionKey, validatePortfolioDb } from '@/lib/sanitize'
 
 const LOCAL_DB_PATH = path.join(
   /*turbopackIgnore: true*/ process.cwd(),
@@ -10,22 +12,16 @@ const LOCAL_DB_PATH = path.join(
   'local-db.json'
 )
 const TMP_DB_PATH = '/tmp/mehedi-local-db.json'
-
-const ADMIN_EMAIL = 'mehedi@gmail.com'
-const ADMIN_PASS = 'Mehedihasan1.###'
+const MAX_DB_PAYLOAD_BYTES = 2 * 1024 * 1024 // 2 MB
 
 async function readDbFromDisk(): Promise<PortfolioDatabase> {
   // 1. Check /tmp first (if written during a Vercel serverless session)
   try {
     const tmpRaw = await fs.readFile(/*turbopackIgnore: true*/ TMP_DB_PATH, 'utf-8')
     const parsed = JSON.parse(tmpRaw)
-    if (
-      parsed &&
-      parsed.profile &&
-      Array.isArray(parsed.projects) &&
-      Array.isArray(parsed.blogs)
-    ) {
-      return parsed
+    if (!hasPrototypePollutionKey(parsed)) {
+      const checked = validatePortfolioDb(parsed)
+      if (checked.ok) return checked.data
     }
   } catch {}
 
@@ -33,13 +29,9 @@ async function readDbFromDisk(): Promise<PortfolioDatabase> {
   try {
     const localRaw = await fs.readFile(/*turbopackIgnore: true*/ LOCAL_DB_PATH, 'utf-8')
     const parsed = JSON.parse(localRaw)
-    if (
-      parsed &&
-      parsed.profile &&
-      Array.isArray(parsed.projects) &&
-      Array.isArray(parsed.blogs)
-    ) {
-      return parsed
+    if (!hasPrototypePollutionKey(parsed)) {
+      const checked = validatePortfolioDb(parsed)
+      if (checked.ok) return checked.data
     }
   } catch {}
 
@@ -57,36 +49,58 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  try {
-    const body = await request.json()
-    const { email, password, action, data } = body || {}
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: 'Cross-origin request rejected.' },
+      { status: 403 }
+    )
+  }
 
-    if (
-      String(email || '').trim().toLowerCase() !== ADMIN_EMAIL ||
-      String(password || '') !== ADMIN_PASS
-    ) {
+  const session = await getAdminSession()
+  if (!session.authenticated) {
+    return NextResponse.json(
+      { ok: false, error: 'Authentication required.' },
+      { status: 401 }
+    )
+  }
+
+  try {
+    const rawText = await request.text()
+    if (Buffer.byteLength(rawText, 'utf8') > MAX_DB_PAYLOAD_BYTES) {
       return NextResponse.json(
-        { ok: false, error: 'Invalid admin email or password.' },
-        { status: 401 }
+        { ok: false, error: 'Database payload exceeds 2 MB limit.' },
+        { status: 413 }
       )
     }
 
-    if (action === 'login') {
-      const current = await readDbFromDisk()
-      return NextResponse.json({ ok: true, data: current })
-    }
-
-    const nextDb: PortfolioDatabase = action === 'reset' ? DEFAULT_DB : data
-    if (
-      !nextDb ||
-      !nextDb.profile ||
-      !Array.isArray(nextDb.projects) ||
-      !Array.isArray(nextDb.blogs)
-    ) {
+    const body = JSON.parse(rawText)
+    if (!body || typeof body !== 'object' || hasPrototypePollutionKey(body)) {
       return NextResponse.json(
-        { ok: false, error: 'Invalid database payload.' },
+        { ok: false, error: 'Invalid request payload.' },
         { status: 400 }
       )
+    }
+
+    const { action, data } = body as { action?: unknown; data?: unknown }
+    if (action !== 'save' && action !== 'reset') {
+      return NextResponse.json(
+        { ok: false, error: 'Unsupported database action.' },
+        { status: 400 }
+      )
+    }
+
+    let nextDb: PortfolioDatabase
+    if (action === 'reset') {
+      nextDb = DEFAULT_DB
+    } else {
+      const validated = validatePortfolioDb(data)
+      if (!validated.ok) {
+        return NextResponse.json(
+          { ok: false, error: validated.error },
+          { status: 400 }
+        )
+      }
+      nextDb = validated.data
     }
 
     const serialized = JSON.stringify(nextDb, null, 2)
@@ -110,9 +124,9 @@ export async function POST(request: Request) {
       savedLocation,
       data: nextDb,
     })
-  } catch (err: any) {
+  } catch {
     return NextResponse.json(
-      { ok: false, error: err?.message || 'Failed to update database.' },
+      { ok: false, error: 'Failed to update database.' },
       { status: 500 }
     )
   }

@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { BLOG_CATEGORIES, type BlogPost } from '@/data/blogs'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
 import { useReveal } from '@/hooks/useReveal'
+import { safeImageSrc } from '@/lib/sanitize'
 import SectionHeader from './SectionHeader'
 
 const ClockIcon = () => (
@@ -31,6 +32,7 @@ const BlogCard = memo(function BlogCard({
       transition={{ duration: 0.3 }}
       className="group relative glass-card glass-card-hover spotlight overflow-hidden flex flex-col h-full tilt-3d"
     >
+      <div className="tilt-glare" />
       <Link
         href={`/blog/${blog.slug}`}
         className="absolute inset-0 z-0 focus-visible:outline-none"
@@ -39,7 +41,7 @@ const BlogCard = memo(function BlogCard({
 
       <div className="relative h-48 sm:h-52 overflow-hidden flex-shrink-0">
         <Image
-          src={blog.image || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&q=85&auto=format'}
+          src={safeImageSrc(blog.image, 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&q=85&auto=format')}
           alt={blog.imageAlt || blog.title}
           fill
           priority={priority}
@@ -164,7 +166,7 @@ export default function BlogSection() {
     >
       <div className="container-x">
         <SectionHeader
-          index="05 —"
+          index="06 —"
           title="Engineering"
           emphasis="Insights & Blog"
           standfirst="Deep technical playbooks on Multi-Agent Systems, Advanced RAG, Agent Orchestration, and Production LLM Reliability."

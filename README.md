@@ -4,10 +4,13 @@ A smooth, 60fps portfolio and full-featured **Admin CMS (`/admin`)** built with 
 
 ## 🔐 Admin Panel (`/admin`)
 
-Open `http://localhost:3000/admin` (or click **Admin** in the top navigation bar / footer) and sign in with the default credentials:
+Configure your admin credentials in `.env.local` (see `.env.example`):
 
-- **Email**: `mehedi@gmail.com`
-- **Password**: `Mehedihasan1.###`
+- `ADMIN_EMAIL`
+- `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`)
+- `ADMIN_SESSION_SECRET` (at least 32 random characters; e.g. `openssl rand -hex 32`)
+
+Then open `http://localhost:3000/admin` (or click **Admin** in the footer) and sign in. Authentication uses rate-limited server verification with HMAC-signed `HttpOnly` session cookies.
 
 ### What You Can Manage Dynamically in `/admin`:
 1. **📝 Blogs Manager**: Publish new Markdown blog posts, edit existing articles, or delete posts.

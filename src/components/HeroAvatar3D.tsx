@@ -3,6 +3,7 @@ import { useRef, useCallback, useEffect } from 'react'
 import Image from 'next/image'
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
+import { safeImageSrc } from '@/lib/sanitize'
 import me from '../../images/professional-mehedi.png'
 
 export interface TechBadgeItem {
@@ -14,12 +15,12 @@ export interface TechBadgeItem {
 }
 
 export const TECH_STACK: TechBadgeItem[] = [
-  { label: 'Python',      angle: -38, index: 0, delay: 0 },
-  { label: 'LangGraph',   angle:  22, index: 1, delay: 0.5 },
-  { label: 'FastAPI',     angle: 142, index: 2, delay: 1.0 },
-  { label: 'Hybrid RAG',  angle: 192, index: 3, delay: 1.5 },
-  { label: 'Multi-Agent', angle: 238, index: 4, delay: 2.0 },
-  { label: 'Agentic AI',  angle: 292, index: 5, delay: 2.5, isSpecial: true },
+  { label: 'System Design', angle: -38, index: 0, delay: 0 },
+  { label: 'LangGraph',     angle:  22, index: 1, delay: 0.5 },
+  { label: 'LLM Gateways',  angle: 142, index: 2, delay: 1.0 },
+  { label: 'Hybrid RAG',    angle: 192, index: 3, delay: 1.5 },
+  { label: 'FastAPI',       angle: 238, index: 4, delay: 2.0 },
+  { label: 'Agentic AI',    angle: 292, index: 5, delay: 2.5, isSpecial: true },
 ]
 
 function GeodesicCoreCanvas() {
@@ -31,9 +32,11 @@ function GeodesicCoreCanvas() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const size = 380
-    canvas.width = size
-    canvas.height = size
+    const size = 390
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    canvas.width = size * dpr
+    canvas.height = size * dpr
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     const t = (1 + Math.sqrt(5)) / 2
     const rawVertices = [
@@ -57,41 +60,62 @@ function GeodesicCoreCanvas() {
       }
     }
 
+    // Inner counter-rotating octahedron shell for layered 3D depth
+    const innerOct: [number, number, number][] = [
+      [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1],
+    ]
+    const innerEdges: [number, number][] = [
+      [0, 2], [0, 3], [0, 4], [0, 5],
+      [1, 2], [1, 3], [1, 4], [1, 5],
+      [2, 4], [4, 3], [3, 5], [5, 2],
+    ]
+
     let animId = 0
     let isInView = true
     let angleY = 0
     let angleX = 0.35
 
-    const render = () => {
-      if (!isInView) return
-      ctx.clearRect(0, 0, size, size)
-      const isDark = document.documentElement.classList.contains('dark')
-      angleY += 0.008
-      angleX += 0.004
-
-      const cx = size * 0.5
-      const cy = size * 0.5
-      const radius = 152
-
-      const cosY = Math.cos(angleY), sinY = Math.sin(angleY)
-      const cosX = Math.cos(angleX), sinX = Math.sin(angleX)
-
-      const proj = rawVertices.map(([vx, vy, vz]) => {
+    const projectSet = (
+      pts: [number, number, number][],
+      aY: number,
+      aX: number,
+      rad: number,
+      cx: number,
+      cy: number
+    ) => {
+      const cosY = Math.cos(aY), sinY = Math.sin(aY)
+      const cosX = Math.cos(aX), sinX = Math.sin(aX)
+      return pts.map(([vx, vy, vz]) => {
         const x1 = vx * cosY - vz * sinY
         const z1 = vz * cosY + vx * sinY
         const y2 = vy * cosX - z1 * sinX
         const z2 = z1 * cosX + vy * sinX
         const scale = 2.8 / (2.8 + z2)
         return {
-          sx: cx + x1 * radius * scale,
-          sy: cy + y2 * radius * scale,
+          sx: cx + x1 * rad * scale,
+          sy: cy + y2 * rad * scale,
           z: z2,
           scale,
         }
       })
+    }
 
-      ctx.lineWidth = 1.3
-      ctx.strokeStyle = isDark ? 'rgba(61, 220, 132, 0.32)' : 'rgba(16, 185, 129, 0.28)'
+    const render = () => {
+      if (!isInView) return
+      ctx.clearRect(0, 0, size, size)
+      const isDark = document.documentElement.classList.contains('dark')
+      angleY += 0.0075
+      angleX += 0.0038
+
+      const cx = size * 0.5
+      const cy = size * 0.5
+
+      const proj = projectSet(rawVertices, angleY, angleX, 158, cx, cy)
+      const projInner = projectSet(innerOct, -angleY * 1.25, angleX * 0.85, 118, cx, cy)
+
+      // Outer icosahedron wireframe
+      ctx.lineWidth = 1.25
+      ctx.strokeStyle = isDark ? 'rgba(61, 220, 132, 0.30)' : 'rgba(4, 120, 87, 0.25)'
       ctx.beginPath()
       for (const [i, j] of edges) {
         ctx.moveTo(proj[i].sx, proj[i].sy)
@@ -99,10 +123,28 @@ function GeodesicCoreCanvas() {
       }
       ctx.stroke()
 
-      ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.78)' : 'rgba(16, 185, 129, 0.75)'
+      // Inner counter-rotating octahedron wireframe
+      ctx.lineWidth = 1.05
+      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.26)' : 'rgba(3, 105, 161, 0.22)'
+      ctx.beginPath()
+      for (const [i, j] of innerEdges) {
+        ctx.moveTo(projInner[i].sx, projInner[i].sy)
+        ctx.lineTo(projInner[j].sx, projInner[j].sy)
+      }
+      ctx.stroke()
+
+      // Vertices
+      ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.82)' : 'rgba(4, 120, 87, 0.78)'
       for (const p of proj) {
         ctx.beginPath()
-        ctx.arc(p.sx, p.sy, 2.8 * p.scale, 0, Math.PI * 2)
+        ctx.arc(p.sx, p.sy, 2.7 * p.scale, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
+      ctx.fillStyle = isDark ? 'rgba(167, 139, 250, 0.72)' : 'rgba(3, 105, 161, 0.65)'
+      for (const p of projInner) {
+        ctx.beginPath()
+        ctx.arc(p.sx, p.sy, 2.1 * p.scale, 0, Math.PI * 2)
         ctx.fill()
       }
 
@@ -132,7 +174,7 @@ function GeodesicCoreCanvas() {
   return (
     <canvas
       ref={canvasRef}
-      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] h-[340px] sm:w-[380px] sm:h-[380px] pointer-events-none"
+      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] sm:w-[390px] sm:h-[390px] pointer-events-none"
       aria-hidden="true"
     />
   )
@@ -203,7 +245,7 @@ export default function HeroAvatar3D() {
 
   const customAvatar =
     profile.avatarImage && profile.avatarImage !== '/images/professional-mehedi.png'
-      ? profile.avatarImage
+      ? safeImageSrc(profile.avatarImage, '/images/professional-mehedi.png')
       : null
 
   return (

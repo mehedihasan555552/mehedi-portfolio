@@ -5,6 +5,7 @@ import SocialIcon from './SocialIcon'
 import HeroAvatar3D from './HeroAvatar3D'
 import { useTypewriter } from '@/hooks/useTypewriter'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
+import { safeHref } from '@/lib/sanitize'
 
 const SYN = {
   kw:   'var(--syn-kw, var(--accent))',
@@ -14,11 +15,27 @@ const SYN = {
   txt:  'var(--text-muted)',
 }
 
-type TerminalTabKey = 'orchestrator' | 'rag' | 'telemetry'
+type TerminalTabKey = 'sysdesign' | 'orchestrator' | 'rag' | 'telemetry'
 
 const TERMINAL_TABS: Record<TerminalTabKey, { label: string; lines: { text: string; color: string }[] }> = {
+  sysdesign: {
+    label: 'system_design.py',
+    lines: [
+      { text: 'class DistributedAIGateway(SystemDesign):',       color: SYN.kw  },
+      { text: '    cache = RedisSemanticCache(threshold=0.96)',  color: SYN.txt },
+      { text: '    queue = CeleryStreams(brokers=3, shards=8)',  color: SYN.txt },
+      { text: '',                                                color: ''      },
+      { text: '    async def handle(self, req: TenantRequest):', color: SYN.fn  },
+      { text: '        await self.lua_rate_limit(req.tenant)',   color: SYN.txt },
+      { text: '        if hit := await self.cache.get(req):',    color: SYN.kw  },
+      { text: '            return stream_sse(hit)  # 14ms',      color: SYN.str },
+      { text: '        return await self.circuit_route(req)',    color: SYN.str },
+      { text: '',                                                color: ''      },
+      { text: '>>> SLA: 99.99% Uptime | 10K+ RPM | -38% Cost',   color: SYN.kw  },
+    ],
+  },
   orchestrator: {
-    label: 'engineer.py',
+    label: 'agent_dag.py',
     lines: [
       { text: 'class AgenticSystem(Orchestrator):',           color: SYN.kw  },
       { text: '    stack = ["Python", "LangGraph", "FastAPI"]', color: SYN.txt },
@@ -50,7 +67,7 @@ const TERMINAL_TABS: Record<TerminalTabKey, { label: string; lines: { text: stri
     ],
   },
   telemetry: {
-    label: 'telemetry.sh',
+    label: 'evals_ci.sh',
     lines: [
       { text: '$ragas-ci --suite golden_500 --gate-pr',            color: SYN.fn  },
       { text: '[✓] Faithfulness Score      : 0.982 (PASS)',        color: SYN.kw  },
@@ -65,7 +82,7 @@ const TERMINAL_TABS: Record<TerminalTabKey, { label: string; lines: { text: stri
 }
 
 function TerminalWindow() {
-  const [activeTab, setActiveTab]       = useState<TerminalTabKey>('orchestrator')
+  const [activeTab, setActiveTab]       = useState<TerminalTabKey>('sysdesign')
   const [visibleLines, setVisibleLines] = useState(0)
   const [charCount, setCharCount]       = useState(0)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -121,6 +138,7 @@ function TerminalWindow() {
       className="w-full overflow-hidden glass-card border-beam terminal-window tilt-3d relative"
       style={{ borderRadius: 'var(--r-lg)', boxShadow: 'var(--sh-3)' }}
     >
+      <div className="tilt-glare" />
       <div
         className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b terminal-titlebar"
         style={{ background: 'var(--bg-2)', borderColor: 'var(--border)' }}
@@ -139,12 +157,22 @@ function TerminalWindow() {
                 key={key}
                 type="button"
                 onClick={() => setActiveTab(key)}
-                className="relative px-2.5 py-1 rounded text-[10.5px] sm:text-[11.5px] font-mono font-bold transition-colors cursor-pointer"
+                className="relative px-2.5 py-1 rounded text-[10.5px] sm:text-[11px] font-mono font-bold transition-colors cursor-pointer whitespace-nowrap flex-shrink-0"
                 style={{
                   color: on ? 'var(--accent)' : 'var(--text-dim)',
-                  background: on ? 'var(--accent-soft)' : 'transparent',
                 }}
               >
+                {on && (
+                  <motion.span
+                    layoutId="hero-terminal-tab-pill"
+                    className="absolute inset-0 rounded -z-10"
+                    style={{
+                      background: 'var(--accent-soft)',
+                      border: '1px solid var(--accent-line)',
+                    }}
+                    transition={{ type: 'spring', stiffness: 480, damping: 32 }}
+                  />
+                )}
                 {TERMINAL_TABS[key].label}
               </button>
             )
@@ -186,6 +214,7 @@ function TerminalWindow() {
 function StatCard({ value, label }: { value: string; label: string }) {
   return (
     <div className="glass-card glass-card-hover spotlight tilt-3d px-3.5 py-4 text-center cursor-default">
+      <div className="tilt-glare" />
       <div
         className="text-2xl sm:text-3xl font-extrabold"
         style={{ color: 'var(--accent)', fontFamily: 'var(--font-display)' }}
@@ -236,10 +265,10 @@ export default function Hero() {
   )
 
   const socials = [
-    { href: profile.linkedin, name: 'linkedin' as const, label: 'LinkedIn' },
-    { href: profile.github,   name: 'github'   as const, label: 'GitHub'   },
-    { href: profile.twitter,  name: 'twitter'  as const, label: 'Twitter'  },
-    { href: profile.facebook, name: 'facebook' as const, label: 'Facebook' },
+    { href: safeHref(profile.linkedin), name: 'linkedin' as const, label: 'LinkedIn' },
+    { href: safeHref(profile.github),   name: 'github'   as const, label: 'GitHub'   },
+    { href: safeHref(profile.twitter),  name: 'twitter'  as const, label: 'Twitter'  },
+    { href: safeHref(profile.facebook), name: 'facebook' as const, label: 'Facebook' },
   ]
 
   return (
@@ -248,9 +277,18 @@ export default function Hero() {
       className="relative min-h-screen flex items-center overflow-hidden pt-24 pb-16"
       aria-label="Hero section"
     >
-      <div className="absolute inset-0 pointer-events-none select-none" aria-hidden="true">
+      <div className="absolute inset-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
         <div className="grid-bg absolute inset-0" />
-        <div className="hidden xl:block absolute top-[15%] left-[46%] opacity-45">
+        {/* Atmospheric 3D Spatial Glow Orbs */}
+        <div
+          className="absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full opacity-35 blur-[95px]"
+          style={{ background: 'radial-gradient(circle, var(--accent) 0%, transparent 70%)' }}
+        />
+        <div
+          className="absolute bottom-[-12%] right-[-6%] w-[460px] h-[460px] rounded-full opacity-25 blur-[110px]"
+          style={{ background: 'radial-gradient(circle, var(--cyber) 0%, transparent 70%)' }}
+        />
+        <div className="hidden xl:block absolute top-[15%] left-[46%] opacity-55">
           <div className="cube-3d-scene">
             <div className="cube-3d">
               <div className="cube-face cube-face-front" />
@@ -293,9 +331,34 @@ export default function Hero() {
 
             <TypedRole text={displayed} />
 
-            <p className="text-[17px] sm:text-[18.5px] font-medium leading-[1.8] max-w-xl mb-8 text-[--text-muted]">
+            <p className="text-[17px] sm:text-[18.5px] font-medium leading-[1.8] max-w-xl mb-6 text-[--text-muted]">
               {profile.heroBio}
             </p>
+
+            {/* Core Pillar Badges highlighting System Design, LLM, RAG & Agentic AI */}
+            <div className="flex flex-wrap gap-2 mb-7">
+              {[
+                { label: 'System Design', tone: 'var(--c-1)' },
+                { label: 'LLM Engineering', tone: 'var(--c-3)' },
+                { label: 'Hybrid RAG', tone: 'var(--c-2)' },
+                { label: 'Agentic AI', tone: 'var(--c-5)' },
+              ].map(p => (
+                <a
+                  key={p.label}
+                  href="#architecture"
+                  onClick={handleScroll('architecture')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold transition-transform duration-200 hover:-translate-y-0.5"
+                  style={{
+                    background: 'var(--card)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--text)',
+                  }}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: p.tone }} />
+                  {p.label}
+                </a>
+              ))}
+            </div>
 
             <div className="grid grid-cols-3 gap-3.5 mb-8 max-w-md">
               {profile.stats.map((st, idx) => (
@@ -312,11 +375,11 @@ export default function Hero() {
                 &gt; Let&apos;s Work Together_
               </a>
               <a
-                href="#blog"
-                onClick={handleScroll('blog')}
+                href="#architecture"
+                onClick={handleScroll('architecture')}
                 className="btn btn-ghost text-[14.5px] sm:text-[15.5px] font-bold py-3.5 px-5"
               >
-                ./read-insights.sh
+                ./3d-architecture.sh
               </a>
               <a
                 href="#projects"

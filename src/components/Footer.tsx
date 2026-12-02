@@ -4,17 +4,18 @@ import { usePathname, useRouter } from 'next/navigation'
 import FooterSocials from '@/components/FooterSocials'
 import { MehediLogo } from '@/components/Navbar'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
+import { safeHref } from '@/lib/sanitize'
 
 const YEAR = 2026
 const QUICK_LINKS = [
   { label: 'About', href: '/#about' },
+  { label: 'System Design', href: '/#architecture' },
   { label: 'Experience', href: '/#experience' },
-  { label: 'Skills', href: '/#skills' },
+  { label: 'Skills & 3D', href: '/#skills' },
   { label: 'Projects', href: '/#projects' },
   { label: 'Blog', href: '/blog' },
   { label: 'Education', href: '/#education' },
   { label: 'Contact', href: '/#contact' },
-  { label: 'Admin Panel', href: '/admin' },
 ]
 
 export default function Footer() {
@@ -24,8 +25,8 @@ export default function Footer() {
   const { profile } = db
 
   const contactItems = [
-    { value: profile.email,          href: `mailto:${profile.email}` },
-    { value: profile.phoneSecondary, href: `tel:${profile.phoneSecondary.replace(/[^+\d]/g, '')}` },
+    { value: profile.email,          href: safeHref(`mailto:${profile.email}`, { allowMailto: true }) },
+    { value: profile.phoneSecondary, href: safeHref(`tel:${profile.phoneSecondary.replace(/[^+\d]/g, '')}`, { allowTel: true }) },
     { value: profile.location,       href: null },
   ]
 

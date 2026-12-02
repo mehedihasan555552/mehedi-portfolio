@@ -4,21 +4,25 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useReveal } from '@/hooks/useReveal'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
 import type { ExperienceItem } from '@/data/defaultDb'
+import { safeCssColor, safeHref } from '@/lib/sanitize'
 import SectionHeader from './SectionHeader'
 
 const DetailPanel = memo(function DetailPanel({ exp }: { exp: ExperienceItem }) {
+  const tone = safeCssColor(exp.tone, 'var(--accent)')
   return (
     <motion.article
       key={exp.id}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.25 }}
+      initial={{ opacity: 0, y: 14, rotateX: 6 }}
+      animate={{ opacity: 1, y: 0, rotateX: 0 }}
+      exit={{ opacity: 0, y: -14, rotateX: -6 }}
+      transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
       className="glass-card spotlight p-6 md:p-8 h-full tilt-3d"
       style={{
-        borderColor: `color-mix(in srgb, ${exp.tone} 40%, var(--border))`,
+        borderColor: `color-mix(in srgb, ${tone} 40%, var(--border))`,
+        transformPerspective: 1000,
       }}
     >
+      <div className="tilt-glare" />
       <div
         className="flex flex-wrap items-start justify-between gap-4 mb-6 pb-6"
         style={{ borderBottom: '1px solid var(--border)' }}
@@ -31,19 +35,19 @@ const DetailPanel = memo(function DetailPanel({ exp }: { exp: ExperienceItem }) 
             {exp.role}
           </h3>
           <div className="flex items-center gap-1.5 mt-2 font-mono font-bold text-[16px] sm:text-[17px]">
-            <span style={{ color: exp.tone }}>@</span>
+            <span style={{ color: tone }}>@</span>
             {exp.companyUrl ? (
               <a
-                href={exp.companyUrl}
+                href={safeHref(exp.companyUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-bold hover:underline underline-offset-4 transition-colors"
-                style={{ color: exp.tone }}
+                style={{ color: tone }}
               >
                 {exp.company}
               </a>
             ) : (
-              <span className="font-bold" style={{ color: exp.tone }}>{exp.company}</span>
+              <span className="font-bold" style={{ color: tone }}>{exp.company}</span>
             )}
           </div>
         </div>
@@ -52,9 +56,9 @@ const DetailPanel = memo(function DetailPanel({ exp }: { exp: ExperienceItem }) 
           <span
             className="px-3.5 py-1 rounded-full text-[12px] font-mono font-extrabold uppercase tracking-[0.08em]"
             style={{
-              background: `color-mix(in srgb, ${exp.tone} 16%, transparent)`,
-              color: exp.tone,
-              border: `1.5px solid color-mix(in srgb, ${exp.tone} 40%, transparent)`,
+              background: `color-mix(in srgb, ${tone} 16%, transparent)`,
+              color: tone,
+              border: `1.5px solid color-mix(in srgb, ${tone} 40%, transparent)`,
             }}
           >
             {exp.type}
@@ -67,8 +71,8 @@ const DetailPanel = memo(function DetailPanel({ exp }: { exp: ExperienceItem }) 
         {exp.description}
       </p>
 
-      <h4 className="text-[12px] font-mono font-extrabold uppercase tracking-[0.16em] mb-4 flex items-center gap-2" style={{ color: exp.tone }}>
-        <span className="w-1.5 h-3 rounded-full" style={{ background: exp.tone }} aria-hidden="true" />
+      <h4 className="text-[12px] font-mono font-extrabold uppercase tracking-[0.16em] mb-4 flex items-center gap-2" style={{ color: tone }}>
+        <span className="w-1.5 h-3 rounded-full" style={{ background: tone }} aria-hidden="true" />
         Key Highlights
       </h4>
       <ul className="space-y-3.5 mb-8">
@@ -77,9 +81,9 @@ const DetailPanel = memo(function DetailPanel({ exp }: { exp: ExperienceItem }) 
             <span
               className="mt-[3px] flex-shrink-0 w-5 h-5 rounded-full grid place-items-center text-[11px] font-mono font-extrabold"
               style={{
-                background: `color-mix(in srgb, ${exp.tone} 18%, transparent)`,
-                color: exp.tone,
-                border: `1px solid color-mix(in srgb, ${exp.tone} 40%, transparent)`,
+                background: `color-mix(in srgb, ${tone} 18%, transparent)`,
+                color: tone,
+                border: `1px solid color-mix(in srgb, ${tone} 40%, transparent)`,
               }}
               aria-hidden="true"
             >
@@ -90,8 +94,8 @@ const DetailPanel = memo(function DetailPanel({ exp }: { exp: ExperienceItem }) 
         ))}
       </ul>
 
-      <h4 className="text-[12px] font-mono font-extrabold uppercase tracking-[0.16em] mb-3 flex items-center gap-2" style={{ color: exp.tone }}>
-        <span className="w-1.5 h-3 rounded-full" style={{ background: exp.tone }} aria-hidden="true" />
+      <h4 className="text-[12px] font-mono font-extrabold uppercase tracking-[0.16em] mb-3 flex items-center gap-2" style={{ color: tone }}>
+        <span className="w-1.5 h-3 rounded-full" style={{ background: tone }} aria-hidden="true" />
         Tech Stack
       </h4>
       <div className="flex flex-wrap gap-2">
@@ -136,7 +140,7 @@ export default function Experience() {
     >
       <div className="container-x">
         <SectionHeader
-          index="02 —"
+          index="03 —"
           title="Professional"
           emphasis="Experience"
           standfirst="A journey of growth, innovation, and delivering exceptional results."
@@ -154,6 +158,7 @@ export default function Experience() {
               <div className="space-y-2">
                 {experiences.map((e, i) => {
                   const on = safeActive === i
+                  const itemTone = safeCssColor(e.tone, 'var(--accent)')
                   return (
                     <button
                       key={`${e.id}-${i}`}
@@ -163,7 +168,7 @@ export default function Experience() {
                       className="w-full text-left p-4 pl-10 relative group rounded-[var(--r-md)] transition-all duration-200 cursor-pointer"
                       style={{
                         background: on ? 'var(--card)' : 'transparent',
-                        border: on ? `1.5px solid ${e.tone}` : '1.5px solid transparent',
+                        border: on ? `1.5px solid ${itemTone}` : '1.5px solid transparent',
                         boxShadow: on ? 'var(--sh-2)' : 'none',
                       }}
                     >
@@ -172,7 +177,7 @@ export default function Experience() {
                         style={{
                           width: on ? 13 : 9,
                           height: on ? 13 : 9,
-                          background: on ? e.tone : 'var(--border-hi)',
+                          background: on ? itemTone : 'var(--border-hi)',
                         }}
                         aria-hidden="true"
                       />
@@ -185,13 +190,13 @@ export default function Experience() {
                       </span>
                       <span
                         className="block text-[14px] sm:text-[14.5px] font-bold mt-0.5 relative z-10"
-                        style={{ color: on ? e.tone : 'var(--text-muted)' }}
+                        style={{ color: on ? itemTone : 'var(--text-muted)' }}
                       >
                         @ {e.company}
                       </span>
                       <span
                         className="block text-[12.5px] font-mono font-bold mt-1 relative z-10"
-                        style={{ color: on ? e.tone : 'var(--text-dim)' }}
+                        style={{ color: on ? itemTone : 'var(--text-dim)' }}
                       >
                         {e.period}
                       </span>

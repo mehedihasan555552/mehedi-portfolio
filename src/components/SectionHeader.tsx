@@ -18,10 +18,11 @@ export default function SectionHeader({
 }) {
   return (
     <motion.header
-      initial={{ opacity: 0, y: 22 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 24, rotateX: 8 }}
+      whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
       viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+      style={{ transformPerspective: 900 }}
       className="mb-12 md:mb-16"
     >
       <div className="flex items-center gap-4">

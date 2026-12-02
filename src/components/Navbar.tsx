@@ -3,90 +3,23 @@ import { useState, useEffect, useCallback, useRef, memo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useTheme } from '@/context/ThemeContext'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
+import { safeHref } from '@/lib/sanitize'
 import SocialIcon from './SocialIcon'
+import { BrandLogo } from './BrandLogo'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 
 const NAV_ITEMS = [
   { label: 'About', id: 'about' },
+  { label: 'Architecture', id: 'architecture' },
   { label: 'Experience', id: 'experience' },
   { label: 'Skills', id: 'skills' },
   { label: 'Projects', id: 'projects' },
   { label: 'Blog', id: 'blog', path: '/blog' },
-  { label: 'Education', id: 'education' },
   { label: 'Contact', id: 'contact' },
 ]
 
-export const MehediLogo = memo(function MehediLogo({ size = 44 }: { size?: number }) {
-  return (
-    <div
-      className="logo-emblem-shell grid place-items-center flex-shrink-0 overflow-hidden"
-      style={{ width: size, height: size }}
-    >
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 44 44"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="mh-ai-grad" x1="4" y1="4" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#3ddc84" />
-            <stop offset="50%" stopColor="#2dd4bf" />
-            <stop offset="100%" stopColor="#38bdf8" />
-          </linearGradient>
-          <linearGradient id="mh-core-glow" x1="12" y1="10" x2="32" y2="34" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#3ddc84" stopOpacity="0.32" />
-            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.08" />
-          </linearGradient>
-        </defs>
-
-        <polygon
-          points="22,5 36,13 36,31 22,39 8,31 8,13"
-          fill="url(#mh-core-glow)"
-          stroke="url(#mh-ai-grad)"
-          strokeOpacity="0.45"
-          strokeWidth="1"
-        />
-
-        <circle
-          cx="22"
-          cy="22"
-          r="16.5"
-          stroke="url(#mh-ai-grad)"
-          strokeWidth="1.1"
-          strokeDasharray="4 5"
-          strokeOpacity="0.6"
-        />
-
-        <path
-          d="M12.5 29.5V15.5L22 23.5L31.5 15.5V29.5"
-          stroke="url(#mh-ai-grad)"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-
-        <path
-          d="M22 11.5V23.5"
-          stroke="#38bdf8"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeDasharray="2 2"
-        />
-
-        <circle cx="12.5" cy="15.5" r="2.2" fill="#3ddc84" />
-        <circle cx="31.5" cy="15.5" r="2.2" fill="#38bdf8" />
-        <circle cx="22" cy="11.5" r="2.1" fill="#a78bfa" />
-        <circle cx="22" cy="23.5" r="2.5" fill="#ffffff" stroke="#3ddc84" strokeWidth="1.2" />
-        <circle cx="12.5" cy="29.5" r="1.9" fill="#2dd4bf" />
-        <circle cx="31.5" cy="29.5" r="1.9" fill="#2dd4bf" />
-      </svg>
-    </div>
-  )
-})
+export const MehediLogo = BrandLogo
 
 const ThemeButton = memo(function ThemeButton({
   theme, toggle,
@@ -251,9 +184,9 @@ export default function Navbar() {
   }, [pathname, router, movePill])
 
   const mobileSocials = [
-    { href: profile.linkedin, name: 'linkedin' as const, label: 'LinkedIn' },
-    { href: profile.github, name: 'github' as const, label: 'GitHub' },
-    { href: profile.twitter, name: 'twitter' as const, label: 'Twitter' },
+    { href: safeHref(profile.linkedin), name: 'linkedin' as const, label: 'LinkedIn' },
+    { href: safeHref(profile.github), name: 'github' as const, label: 'GitHub' },
+    { href: safeHref(profile.twitter), name: 'twitter' as const, label: 'Twitter' },
   ]
 
   return (

@@ -1,11 +1,33 @@
 import type { Metadata } from 'next'
-import Script from 'next/script'
+import { Fredoka, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { PortfolioDataProvider } from '@/context/PortfolioDataContext'
 import SiteEffects from '@/components/SiteEffects'
 import VisitorTracker from '@/components/VisitorTracker'
 import LiveBackground from '@/components/LiveBackground'
+import AnalyticsScript from '@/components/AnalyticsScript'
+
+const fredoka = Fredoka({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-fredoka',
+  display: 'swap',
+})
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-jakarta',
+  display: 'swap',
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-jetbrains',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://mehediswpu.vercel.app'),
@@ -119,28 +141,6 @@ const themeScript = `
 })();
 `
 
-const reb2bScript = `
-!function(key) {
-  if (window.reb2b) return;
-
-  window.reb2b = { loaded: true };
-
-  var s = document.createElement("script");
-  s.async = true;
-  s.src =
-    "https://ddwl4m2hdecbv.cloudfront.net/b/" +
-    key +
-    "/" +
-    key +
-    ".js.gz";
-
-  document
-    .getElementsByTagName("script")[0]
-    .parentNode
-    .insertBefore(s, document.getElementsByTagName("script")[0]);
-}("9NMMZHXX8YNW");
-`
-
 export default function RootLayout({
   children,
 }: {
@@ -150,16 +150,10 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className="dark scroll-smooth"
+      className={`${fredoka.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} dark scroll-smooth`}
       suppressHydrationWarning
     >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
 
@@ -173,9 +167,7 @@ export default function RootLayout({
           </PortfolioDataProvider>
         </ThemeProvider>
 
-        <Script id="reb2b-snippet" strategy="beforeInteractive">
-          {reb2bScript}
-        </Script>
+        <AnalyticsScript />
       </body>
     </html>
   )

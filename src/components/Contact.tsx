@@ -1,9 +1,14 @@
 'use client'
 import { useState, useCallback } from 'react'
+import dynamic from 'next/dynamic'
 import { useReveal } from '@/hooks/useReveal'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
+import { safeHref } from '@/lib/sanitize'
 import SectionHeader from './SectionHeader'
-import GlobeBeacon3D from './GlobeBeacon3D'
+
+const GlobeBeacon3D = dynamic(() => import('./GlobeBeacon3D'), {
+  loading: () => <div className="h-[168px] glass-card animate-pulse" aria-hidden="true" />,
+})
 
 type Status = 'idle' | 'sending' | 'sent' | 'error'
 
@@ -58,40 +63,86 @@ function Field({
 export default function Contact() {
   const { db } = usePortfolioData()
   const { profile } = db
-  const [form, setForm]       = useState({ name: '', email: '', subject: '', message: '' })
+  const [form, setForm]       = useState({ name: '', email: '', subject: '', message: '', hp: '' })
   const [status, setStatus]   = useState<Status>('idle')
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [focused, setFocused] = useState<string | null>(null)
   const ref = useReveal()
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
+      if (errorMsg) setErrorMsg(null)
     },
-    []
+    [errorMsg]
   )
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setErrorMsg(null)
+
+    const trimmedName = form.name.trim()
+    const trimmedEmail = form.email.trim()
+    const trimmedMessage = form.message.trim()
+
+    if (trimmedName.length < 2) {
+      setStatus('error')
+      setErrorMsg('Please enter your name (at least 2 characters).')
+      return
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
+      setStatus('error')
+      setErrorMsg('Please enter a valid email address.')
+      return
+    }
+    if (trimmedMessage.length < 10) {
+      setStatus('error')
+      setErrorMsg('Please enter a message (at least 10 characters).')
+      return
+    }
+
     setStatus('sending')
-    await new Promise(r => setTimeout(r, 1000))
-    setStatus('sent')
-    setTimeout(() => setStatus('idle'), 4000)
-    setForm({ name: '', email: '', subject: '', message: '' })
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          subject: form.subject.trim(),
+          message: trimmedMessage,
+          hp: form.hp,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data?.ok) {
+        setStatus('error')
+        setErrorMsg(data?.error || 'Failed to send message. Please try again.')
+        return
+      }
+
+      setStatus('sent')
+      setForm({ name: '', email: '', subject: '', message: '', hp: '' })
+      setTimeout(() => setStatus('idle'), 4500)
+    } catch {
+      setStatus('error')
+      setErrorMsg('Network error while sending message. Please try again.')
+    }
   }
 
   const contactItems = [
-    { label: 'Email',           value: profile.email,          href: `mailto:${profile.email}` },
-    { label: 'Phone (Primary)', value: profile.phonePrimary,   href: `tel:${profile.phonePrimary.replace(/[^+\d]/g, '')}` },
-    { label: 'Phone (Alt)',     value: profile.phoneSecondary, href: `tel:${profile.phoneSecondary.replace(/[^+\d]/g, '')}` },
+    { label: 'Email',           value: profile.email,          href: safeHref(`mailto:${profile.email}`, { allowMailto: true }) },
+    { label: 'Phone (Primary)', value: profile.phonePrimary,   href: safeHref(`tel:${profile.phonePrimary.replace(/[^+\d]/g, '')}`, { allowTel: true }) },
+    { label: 'Phone (Alt)',     value: profile.phoneSecondary, href: safeHref(`tel:${profile.phoneSecondary.replace(/[^+\d]/g, '')}`, { allowTel: true }) },
     { label: 'Address',         value: profile.address,        href: null },
-    { label: 'Website',         value: profile.website,        href: `https://${profile.website.replace(/^https?:\/\//, '')}` },
+    { label: 'Website',         value: profile.website,        href: safeHref(`https://${profile.website.replace(/^https?:\/\//, '')}`) },
   ]
 
   const socials = [
-    { name: 'LinkedIn', href: profile.linkedin },
-    { name: 'GitHub',   href: profile.github },
-    { name: 'Twitter',  href: profile.twitter },
-    { name: 'Facebook', href: profile.facebook },
+    { name: 'LinkedIn', href: safeHref(profile.linkedin) },
+    { name: 'GitHub',   href: safeHref(profile.github) },
+    { name: 'Twitter',  href: safeHref(profile.twitter) },
+    { name: 'Facebook', href: safeHref(profile.facebook) },
   ]
 
   return (
@@ -102,10 +153,10 @@ export default function Contact() {
     >
       <div className="container-x">
         <SectionHeader
-          index="07 —"
+          index="08 —"
           title="Get In"
           emphasis="Touch"
-          standfirst="Have an ambitious AI/LLM project or want to collaborate? Let's architect something extraordinary."
+          standfirst="Have an ambitious System Design, LLM, RAG, or Agentic AI project? Let's architect something extraordinary."
         />
 
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-12">
@@ -213,9 +264,37 @@ export default function Contact() {
                 }
               />
 
+              {/* Honeypot field to deter automated spam */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="contact-hp">Website</label>
+                <input
+                  id="contact-hp"
+                  name="hp"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={form.hp}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="px-4 py-3 rounded-xl text-xs font-mono font-bold"
+                  style={{
+                    background: 'rgb(239 68 68 / 0.14)',
+                    border: '1px solid rgb(239 68 68 / 0.45)',
+                    color: '#ef4444',
+                  }}
+                >
+                  {errorMsg}
+                </div>
+              )}
+
               <button
                 type="submit"
-                disabled={status !== 'idle'}
+                disabled={status === 'sending' || status === 'sent'}
                 aria-busy={status === 'sending'}
                 className="btn btn-primary w-full py-4 text-[15.5px] sm:text-[16px] font-bold tracking-tight disabled:cursor-not-allowed"
               >

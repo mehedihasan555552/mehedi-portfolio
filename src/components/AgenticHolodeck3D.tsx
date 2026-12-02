@@ -128,7 +128,7 @@ export default function AgenticHolodeck3D() {
       const rect = canvas.parentElement?.getBoundingClientRect()
       width = rect ? rect.width : 540
       height = 340
-      dpr = 1
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = width * dpr
       canvas.height = height * dpr
       canvas.style.width = `${width}px`
@@ -139,7 +139,10 @@ export default function AgenticHolodeck3D() {
     resize()
     window.addEventListener('resize', resize, { passive: true })
 
+    let isInView = true
+
     const render = (now: number) => {
+      if (!isInView) return
       ctx.clearRect(0, 0, width, height)
       const isDark = document.documentElement.classList.contains('dark')
       const rot = rotRef.current
@@ -267,8 +270,22 @@ export default function AgenticHolodeck3D() {
       animId = requestAnimationFrame(render)
     }
 
-    animId = requestAnimationFrame(render)
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        isInView = entry.isIntersecting
+        if (isInView) {
+          cancelAnimationFrame(animId)
+          animId = requestAnimationFrame(render)
+        } else {
+          cancelAnimationFrame(animId)
+        }
+      },
+      { threshold: 0.05 }
+    )
+    obs.observe(canvas)
+
     return () => {
+      obs.disconnect()
       cancelAnimationFrame(animId)
       window.removeEventListener('resize', resize)
     }
@@ -398,14 +415,15 @@ export default function AgenticHolodeck3D() {
           <AnimatePresence mode="wait">
             <motion.div
               key={activeNode.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.25 }}
+              initial={{ opacity: 0, y: 12, rotateX: 8 }}
+              animate={{ opacity: 1, y: 0, rotateX: 0 }}
+              exit={{ opacity: 0, y: -12, rotateX: -8 }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
               className="p-5 rounded-2xl"
               style={{
                 background: 'var(--bg-2)',
                 border: '1px solid var(--border-hi)',
+                transformPerspective: 900,
               }}
             >
               <div className="flex items-center justify-between gap-2 mb-2">

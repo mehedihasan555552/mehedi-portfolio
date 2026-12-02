@@ -2,6 +2,7 @@
 import Image from 'next/image'
 import { useReveal } from '@/hooks/useReveal'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
+import { safeCssColor } from '@/lib/sanitize'
 import SectionHeader from './SectionHeader'
 import swpu from '../../images/swpu.png'
 
@@ -18,7 +19,7 @@ export default function Education() {
     >
       <div className="container-x">
         <SectionHeader
-          index="06 —"
+          index="07 —"
           title="Education"
           emphasis="Journey"
           standfirst="Building knowledge through continuous learning and academic excellence."
@@ -37,13 +38,15 @@ export default function Education() {
               />
 
               <div className="space-y-4">
-                {education.map((edu, i) => (
+                {education.map((edu, i) => {
+                  const tone = safeCssColor(edu.tone, 'var(--c-1)')
+                  return (
                   <div key={i} className="relative pl-9 group">
                     <span
                       className="absolute left-0 top-6 w-[15px] h-[15px] rounded-full"
                       style={{
                         background: 'var(--bg)',
-                        border: `2px solid ${edu.tone || 'var(--c-1)'}`,
+                        border: `2px solid ${tone}`,
                       }}
                       aria-hidden="true"
                     />
@@ -57,7 +60,7 @@ export default function Education() {
                           >
                             {edu.degree}
                           </h3>
-                          <div className="text-[14.5px] sm:text-[15px] font-semibold mt-0.5" style={{ color: edu.tone || 'var(--accent)' }}>
+                          <div className="text-[14.5px] sm:text-[15px] font-semibold mt-0.5" style={{ color: tone }}>
                             {edu.field}
                           </div>
                         </div>
@@ -83,7 +86,8 @@ export default function Education() {
                       </p>
                     </div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
           </div>

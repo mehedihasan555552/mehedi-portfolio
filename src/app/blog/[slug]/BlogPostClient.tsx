@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import type { BlogPost } from '@/data/blogs'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
+import { safeHref, safeImageSrc } from '@/lib/sanitize'
 import me from '@/../images/professional-mehedi.png'
 
 /* ─── Copy Button for Code Blocks ─── */
@@ -232,7 +233,7 @@ function MarkdownRenderer({ content }: { content: string }) {
               {block.items.map((item, liIdx) => (
                 <li key={liIdx} className="flex items-start gap-3">
                   <span className="w-1.5 h-1.5 rounded-full mt-3 flex-shrink-0" style={{ background: 'var(--accent)' }} />
-                  <span className="flex-1" dangerouslySetInnerHTML={{ __html: formatInline(item) }} />
+                  <span className="flex-1">{renderInline(item)}</span>
                 </li>
               ))}
             </ul>
@@ -292,22 +293,90 @@ function MarkdownRenderer({ content }: { content: string }) {
           <p
             key={idx}
             className="text-[16.5px] sm:text-[17.5px] leading-[1.8] text-[--text-muted]"
-            dangerouslySetInnerHTML={{ __html: formatInline(block.text) }}
-          />
+          >
+            {renderInline(block.text)}
+          </p>
         )
       })}
     </div>
   )
 }
 
-/* Format bold, italic, inline code, images, and links in markdown text */
-function formatInline(text: string): string {
-  return text
-    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" class="my-5 rounded-xl border border-[var(--border)] max-h-[460px] w-auto object-cover shadow-md" />')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-[var(--accent)] underline underline-offset-4 font-semibold">$1</a>')
-    .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-[--text]">$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em class="italic text-[--text]">$1</em>')
-    .replace(/`([^`]+)`/g, '<code class="px-2 py-0.5 rounded text-[13.5px] font-mono bg-[var(--bg-2)] text-[var(--accent)] border border-[var(--border)]">$1</code>')
+/* Safely render inline markdown (images, links, bold, italic, inline code) as React nodes without dangerouslySetInnerHTML */
+const INLINE_TOKEN_RE = /(!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g
+
+function renderInline(text: string): React.ReactNode[] {
+  const parts = text.split(INLINE_TOKEN_RE)
+  return parts.map((part, idx) => {
+    if (!part) return null
+
+    if (part.startsWith('![')) {
+      const m = part.match(/^!\[([^\]]*)\]\(([^)]+)\)$/)
+      if (m) {
+        const src = safeImageSrc(m[2], '')
+        if (!src) return part
+        return (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={idx}
+            src={src}
+            alt={m[1]}
+            className="my-5 rounded-xl border border-[var(--border)] max-h-[460px] w-auto object-cover shadow-md"
+          />
+        )
+      }
+    }
+
+    if (part.startsWith('[')) {
+      const m = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/)
+      if (m) {
+        const href = safeHref(m[2], { allowHash: true })
+        if (href === '#') {
+          return <span key={idx}>{m[1]}</span>
+        }
+        return (
+          <a
+            key={idx}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--accent)] underline underline-offset-4 font-semibold"
+          >
+            {m[1]}
+          </a>
+        )
+      }
+    }
+
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold text-[--text]">
+          {part.slice(2, -2)}
+        </strong>
+      )
+    }
+
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <em key={idx} className="italic text-[--text]">
+          {part.slice(1, -1)}
+        </em>
+      )
+    }
+
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="px-2 py-0.5 rounded text-[13.5px] font-mono bg-[var(--bg-2)] text-[var(--accent)] border border-[var(--border)]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      )
+    }
+
+    return part
+  })
 }
 
 /* ─── Main Client Component ─── */
@@ -443,7 +512,7 @@ export default memo(function BlogPostClient({
             {/* Hero image preview */}
             <div className="lg:col-span-4 relative h-64 sm:h-72 rounded-xl overflow-hidden glass-card border border-[--border]">
               <Image
-                src={blog.image}
+                src={safeImageSrc(blog.image)}
                 alt={blog.imageAlt}
                 fill
                 priority
@@ -626,7 +695,7 @@ export default memo(function BlogPostClient({
                   <div className="tilt-glare" />
                   <div className="relative h-40 overflow-hidden">
                     <Image
-                      src={rel.image}
+                      src={safeImageSrc(rel.image)}
                       alt={rel.imageAlt}
                       fill
                       loading="lazy"

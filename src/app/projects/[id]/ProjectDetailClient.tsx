@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
 import type { ProjectItem } from '@/data/defaultDb'
+import { safeHref, safeImageSrc } from '@/lib/sanitize'
 import SocialIcon from '@/components/SocialIcon'
 
 const ExternalIcon = () => (
@@ -41,7 +42,7 @@ export default function ProjectDetailClient({
     <main className="min-h-screen pt-20">
       <section className="relative h-[56vh] min-h-[400px] overflow-hidden" aria-label="Project hero">
         <Image
-          src={project.image || 'https://images.unsplash.com/photo-1559757175-5700dde675bc?w=800&q=80'}
+          src={safeImageSrc(project.image, 'https://images.unsplash.com/photo-1559757175-5700dde675bc?w=800&q=80')}
           alt={project.title}
           fill
           priority
@@ -135,7 +136,7 @@ export default function ProjectDetailClient({
                   {project.gallery.map((img, i) => (
                     <div key={i} className="relative h-56 overflow-hidden group" style={{ borderRadius: 'var(--r-lg)', border: '1px solid var(--border)' }}>
                       <Image
-                        src={img}
+                        src={safeImageSrc(img)}
                         alt={`${project.title} screenshot ${i + 1}`}
                         fill
                         loading="lazy"
@@ -195,7 +196,7 @@ export default function ProjectDetailClient({
           <aside className="space-y-5 lg:sticky lg:top-28 self-start">
             <div className="glass-card p-5 space-y-3">
               <a
-                href={project.live}
+                href={safeHref(project.live)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-primary w-full"
@@ -204,7 +205,7 @@ export default function ProjectDetailClient({
                 Live Demo
               </a>
               <a
-                href={project.github}
+                href={safeHref(project.github)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-ghost w-full"
@@ -259,7 +260,7 @@ export default function ProjectDetailClient({
                 >
                   <div className="relative h-36 overflow-hidden">
                     <Image
-                      src={p.image}
+                      src={safeImageSrc(p.image)}
                       alt={p.title}
                       fill
                       loading="lazy"

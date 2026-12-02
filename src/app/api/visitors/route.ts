@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import fs from 'fs/promises'
 import path from 'path'
+import { getAdminSession, getClientIp, verifySameOrigin } from '@/lib/auth'
 
 export interface VisitorRecord {
   visitorId: string
@@ -32,44 +33,106 @@ const LOCAL_VISITORS_PATH = path.join(
   'visitors-db.json'
 )
 const TMP_VISITORS_PATH = '/tmp/mehedi-visitors-db.json'
+const MAX_VISITOR_BODY_BYTES = 8 * 1024
 
-function toSafeCoord(val: unknown, fallback: number): number {
+// Simple per-IP rate limiter for public telemetry ingestion
+const VISITOR_RATE_WINDOW_MS = 60 * 1000
+const MAX_EVENTS_PER_MIN = 30
+const globalForVisitors = globalThis as unknown as {
+  __mehediVisitorRateMap?: Map<string, { count: number; windowStart: number }>
+}
+const visitorRateMap =
+  globalForVisitors.__mehediVisitorRateMap ??
+  new Map<string, { count: number; windowStart: number }>()
+globalForVisitors.__mehediVisitorRateMap = visitorRateMap
+
+function allowVisitorTelemetry(ip: string): boolean {
+  const now = Date.now()
+  if (visitorRateMap.size > 5000) {
+    for (const [k, v] of visitorRateMap.entries()) {
+      if (now - v.windowStart > VISITOR_RATE_WINDOW_MS) visitorRateMap.delete(k)
+    }
+  }
+  const bucket = visitorRateMap.get(ip)
+  if (!bucket || now - bucket.windowStart > VISITOR_RATE_WINDOW_MS) {
+    visitorRateMap.set(ip, { count: 1, windowStart: now })
+    return true
+  }
+  if (bucket.count >= MAX_EVENTS_PER_MIN) {
+    return false
+  }
+  bucket.count += 1
+  return true
+}
+
+function cleanText(val: unknown, fallback: string, maxLen = 100): string {
+  if (typeof val !== 'string') return fallback
+  const cleaned = val.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLen)
+  return cleaned || fallback
+}
+
+function cleanPath(val: unknown): string {
+  if (typeof val !== 'string') return '/'
+  const cleaned = val.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 160)
+  if (!cleaned.startsWith('/') || cleaned.startsWith('//')) return '/'
+  return cleaned
+}
+
+function toSafeCoord(
+  val: unknown,
+  fallback: number,
+  min: number,
+  max: number
+): number {
   const num = typeof val === 'number' ? val : parseFloat(String(val ?? ''))
-  return Number.isFinite(num) ? num : fallback
+  if (!Number.isFinite(num) || num < min || num > max) return fallback
+  return num
+}
+
+function safeDecodeHeader(val: string | null): string {
+  if (!val) return ''
+  try {
+    return decodeURIComponent(val)
+  } catch {
+    return val
+  }
 }
 
 function normalizeRecord(raw: any, idx = 0): VisitorRecord {
   const pages = Array.isArray(raw?.pagesVisited)
-    ? raw.pagesVisited.map((p: any) => String(p || '/')).filter(Boolean)
+    ? raw.pagesVisited.map((p: unknown) => cleanPath(p)).slice(0, 15)
     : ['/']
 
   const deviceRaw = String(raw?.deviceType || 'Desktop')
   const deviceType: 'Desktop' | 'Mobile' | 'Tablet' =
     deviceRaw === 'Mobile' || deviceRaw === 'Tablet' ? deviceRaw : 'Desktop'
 
+  const rawId = cleanText(raw?.visitorId, `vis-node-${idx + 1}`, 64)
+  const visitorId = /^[a-zA-Z0-9_-]{3,64}$/.test(rawId) ? rawId : `vis-node-${idx + 1}`
+
   return {
-    visitorId: String(raw?.visitorId || `vis-node-${idx + 1}`),
-    ip: String(raw?.ip || '103.148.15.42'),
-    city: String(raw?.city || 'Dhaka'),
-    region: String(raw?.region || 'Dhaka Division'),
-    country: String(raw?.country || 'Bangladesh'),
-    countryCode: String(raw?.countryCode || 'BD')
+    visitorId,
+    ip: cleanText(raw?.ip, '103.148.15.42', 64),
+    city: cleanText(raw?.city, 'Dhaka', 80),
+    region: cleanText(raw?.region, 'Dhaka Division', 80),
+    country: cleanText(raw?.country, 'Bangladesh', 80),
+    countryCode: cleanText(raw?.countryCode, 'BD', 2)
       .toUpperCase()
-      .slice(0, 2),
-    latitude: toSafeCoord(raw?.latitude, 23.8103),
-    longitude: toSafeCoord(raw?.longitude, 90.4125),
-    timezone: String(raw?.timezone || 'Asia/Dhaka'),
-    isp: String(raw?.isp || 'Direct Broadband Network'),
+      .replace(/[^A-Z]/g, '') || 'BD',
+    latitude: toSafeCoord(raw?.latitude, 23.8103, -90, 90),
+    longitude: toSafeCoord(raw?.longitude, 90.4125, -180, 180),
+    timezone: cleanText(raw?.timezone, 'Asia/Dhaka', 64),
+    isp: cleanText(raw?.isp, 'Direct Broadband Network', 100),
     deviceType,
-    os: String(raw?.os || 'macOS / Windows'),
-    browser: String(raw?.browser || 'Chrome 131'),
-    screen: String(raw?.screen || '1920x1080'),
-    language: String(raw?.language || 'en-US'),
-    referrer: String(raw?.referrer || 'Direct'),
+    os: cleanText(raw?.os, 'macOS / Windows', 60),
+    browser: cleanText(raw?.browser, 'Chrome 131', 60),
+    screen: cleanText(raw?.screen, '1920x1080', 32),
+    language: cleanText(raw?.language, 'en-US', 24),
+    referrer: cleanText(raw?.referrer, 'Direct', 120),
     pagesVisited: pages.length > 0 ? pages : ['/'],
-    visitCount: Math.max(1, parseInt(String(raw?.visitCount ?? '1'), 10) || 1),
-    firstSeen: String(raw?.firstSeen || new Date().toISOString()),
-    lastActive: String(raw?.lastActive || new Date().toISOString()),
+    visitCount: Math.max(1, Math.min(100000, parseInt(String(raw?.visitCount ?? '1'), 10) || 1)),
+    firstSeen: cleanText(raw?.firstSeen, new Date().toISOString(), 40),
+    lastActive: cleanText(raw?.lastActive, new Date().toISOString(), 40),
   }
 }
 
@@ -91,7 +154,7 @@ const SEED_VISITORS: VisitorRecord[] = [
     screen: '2560x1440',
     language: 'en-US',
     referrer: 'Direct',
-    pagesVisited: ['/', '/blog', '/blog/production-multi-agent-orchestration', '/admin'],
+    pagesVisited: ['/', '/blog', '/blog/production-multi-agent-orchestration'],
     visitCount: 6,
     firstSeen: '2026-10-14T18:10:00.000Z',
     lastActive: '2026-10-14T20:25:00.000Z',
@@ -113,7 +176,7 @@ const SEED_VISITORS: VisitorRecord[] = [
     screen: '3024x1964',
     language: 'en-US',
     referrer: 'github.com',
-    pagesVisited: ['/', '/blog/production-multi-agent-orchestration', '/visitors'],
+    pagesVisited: ['/', '/blog/production-multi-agent-orchestration'],
     visitCount: 4,
     firstSeen: '2026-10-14T15:22:10.000Z',
     lastActive: '2026-10-14T19:48:12.000Z',
@@ -221,6 +284,14 @@ async function writeVisitors(list: VisitorRecord[]) {
 }
 
 export async function GET() {
+  const session = await getAdminSession()
+  if (!session.authenticated) {
+    return NextResponse.json(
+      { ok: false, error: 'Authentication required.' },
+      { status: 401 }
+    )
+  }
+
   const visitors = await readVisitors()
   return NextResponse.json(
     { ok: true, visitors },
@@ -231,59 +302,107 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: 'Cross-origin request rejected.' },
+      { status: 403 }
+    )
+  }
+
+  const serverIp = getClientIp(request)
+  if (!allowVisitorTelemetry(serverIp)) {
+    return NextResponse.json(
+      { ok: false, error: 'Too many requests.' },
+      { status: 429 }
+    )
+  }
+
   try {
-    const body = await request.json()
+    const rawText = await request.text()
+    if (Buffer.byteLength(rawText, 'utf8') > MAX_VISITOR_BODY_BYTES) {
+      return NextResponse.json(
+        { ok: false, error: 'Payload too large.' },
+        { status: 413 }
+      )
+    }
+
+    const body = JSON.parse(rawText)
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json(
+        { ok: false, error: 'Invalid payload.' },
+        { status: 400 }
+      )
+    }
+
+    const session = await getAdminSession()
+    const isAdminSimulation = session.authenticated && body.simulate === true
+
     const headers = request.headers
+    const effectiveIp = isAdminSimulation
+      ? cleanText(body.ip, '104.28.15.10', 64)
+      : serverIp !== 'unknown' && serverIp !== '::1' && serverIp !== '127.0.0.1'
+      ? serverIp
+      : '127.0.0.1 (Local Dev)'
 
-    const headerIp =
-      headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      headers.get('x-real-ip') ||
-      headers.get('cf-connecting-ip') ||
-      ''
-
-    const ip =
-      body.ip && body.ip !== '127.0.0.1' && body.ip !== '::1'
-        ? String(body.ip)
-        : headerIp && headerIp !== '::1' && headerIp !== '127.0.0.1'
-        ? headerIp
-        : String(body.ip || '103.148.15.101 (Local Dev)')
-
-    const city =
-      body.city ||
-      decodeURIComponent(headers.get('x-vercel-ip-city') || '') ||
-      'Dhaka'
-    const region =
-      body.region ||
-      decodeURIComponent(headers.get('x-vercel-ip-country-region') || '') ||
-      'Dhaka Division'
-    const country =
-      body.country ||
-      decodeURIComponent(headers.get('x-vercel-ip-country') || '') ||
-      'Bangladesh'
-    const countryCode = String(
-      body.countryCode || headers.get('x-vercel-ip-country') || 'BD'
+    const city = isAdminSimulation
+      ? cleanText(body.city, 'Dhaka', 80)
+      : cleanText(safeDecodeHeader(headers.get('x-vercel-ip-city')) || body.city, 'Dhaka', 80)
+    const region = isAdminSimulation
+      ? cleanText(body.region, 'Dhaka Division', 80)
+      : cleanText(
+          safeDecodeHeader(headers.get('x-vercel-ip-country-region')) || body.region,
+          'Dhaka Division',
+          80
+        )
+    const country = isAdminSimulation
+      ? cleanText(body.country, 'Bangladesh', 80)
+      : cleanText(
+          safeDecodeHeader(headers.get('x-vercel-ip-country')) || body.country,
+          'Bangladesh',
+          80
+        )
+    const countryCode = cleanText(
+      isAdminSimulation
+        ? body.countryCode
+        : headers.get('x-vercel-ip-country') || body.countryCode,
+      'BD',
+      2
     )
       .toUpperCase()
-      .slice(0, 2)
+      .replace(/[^A-Z]/g, '') || 'BD'
 
     const latitude = toSafeCoord(
-      body.latitude ?? headers.get('x-vercel-ip-latitude'),
-      23.8103
+      isAdminSimulation ? body.latitude : headers.get('x-vercel-ip-latitude'),
+      23.8103,
+      -90,
+      90
     )
     const longitude = toSafeCoord(
-      body.longitude ?? headers.get('x-vercel-ip-longitude'),
-      90.4125
+      isAdminSimulation ? body.longitude : headers.get('x-vercel-ip-longitude'),
+      90.4125,
+      -180,
+      180
     )
 
-    const visitorId = String(body.visitorId || `vis-${ip}`).trim()
-    const pagePath = String(body.path || '/').trim()
-    const nowIso = new Date().toISOString()
+    const rawVisitorId = cleanText(body.visitorId, '', 64)
+    const visitorId = /^[a-zA-Z0-9_-]{4,64}$/.test(rawVisitorId)
+      ? rawVisitorId
+      : `vis-${effectiveIp.replace(/[^a-zA-Z0-9_-]/g, '')}`
 
+    const pagePath = cleanPath(body.path)
+    // Do not record visits to admin or internal visitor telemetry pages
+    if (!isAdminSimulation && (pagePath.startsWith('/admin') || pagePath.startsWith('/visitors'))) {
+      return NextResponse.json({ ok: true })
+    }
+
+    const nowIso = new Date().toISOString()
     const list = await readVisitors()
+
+    // Require matching IP (or matching visitorId + IP) to avoid cross-visitor record takeover
     const existingIdx = list.findIndex(
       v =>
-        v.visitorId === visitorId ||
-        (v.ip === ip && !ip.includes('Local Dev'))
+        (v.visitorId === visitorId && v.ip === effectiveIp) ||
+        (v.ip === effectiveIp && !effectiveIp.includes('Local Dev'))
     )
 
     if (existingIdx >= 0) {
@@ -294,20 +413,18 @@ export async function POST(request: Request) {
       )
       const updated = normalizeRecord({
         ...prev,
-        ip: ip || prev.ip,
         city: city || prev.city,
         region: region || prev.region,
         country: country || prev.country,
         countryCode: countryCode || prev.countryCode,
-        latitude: latitude || prev.latitude,
-        longitude: longitude || prev.longitude,
-        timezone: body.timezone || prev.timezone,
-        isp: body.isp || prev.isp,
+        latitude,
+        longitude,
+        timezone: cleanText(body.timezone, prev.timezone, 64),
         deviceType: body.deviceType || prev.deviceType,
-        os: body.os || prev.os,
-        browser: body.browser || prev.browser,
-        screen: body.screen || prev.screen,
-        language: body.language || prev.language,
+        os: cleanText(body.os, prev.os, 60),
+        browser: cleanText(body.browser, prev.browser, 60),
+        screen: cleanText(body.screen, prev.screen, 32),
+        language: cleanText(body.language, prev.language || 'en-US', 24),
         pagesVisited: pages,
         visitCount: (prev.visitCount || 1) + (body.isNewSession ? 1 : 0),
         lastActive: nowIso,
@@ -317,21 +434,23 @@ export async function POST(request: Request) {
     } else {
       const fresh = normalizeRecord({
         visitorId,
-        ip,
+        ip: effectiveIp,
         city,
         region,
         country,
         countryCode,
         latitude,
         longitude,
-        timezone: body.timezone || 'Asia/Dhaka',
-        isp: body.isp || 'Direct Broadband Network',
+        timezone: cleanText(body.timezone, 'Asia/Dhaka', 64),
+        isp: isAdminSimulation
+          ? cleanText(body.isp, 'Direct Broadband Network', 100)
+          : 'Network / Edge Proxy',
         deviceType: body.deviceType || 'Desktop',
-        os: body.os || 'macOS / Windows',
-        browser: body.browser || 'Chrome 131',
-        screen: body.screen || '1920x1080',
-        language: body.language || 'en-US',
-        referrer: body.referrer || 'Direct',
+        os: cleanText(body.os, 'macOS / Windows', 60),
+        browser: cleanText(body.browser, 'Chrome 131', 60),
+        screen: cleanText(body.screen, '1920x1080', 32),
+        language: cleanText(body.language, 'en-US', 24),
+        referrer: cleanText(body.referrer, 'Direct', 120),
         pagesVisited: [pagePath],
         visitCount: 1,
         firstSeen: nowIso,
@@ -341,13 +460,33 @@ export async function POST(request: Request) {
     }
 
     await writeVisitors(list)
-    return NextResponse.json({ ok: true, visitors: list })
-  } catch (err: any) {
-    return NextResponse.json({ ok: false, error: err?.message }, { status: 500 })
+
+    // Only return the visitor list if the caller is an authenticated admin
+    if (session.authenticated) {
+      return NextResponse.json({ ok: true, visitors: list })
+    }
+    return NextResponse.json({ ok: true })
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Failed to record telemetry.' }, { status: 500 })
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: 'Cross-origin request rejected.' },
+      { status: 403 }
+    )
+  }
+
+  const session = await getAdminSession()
+  if (!session.authenticated) {
+    return NextResponse.json(
+      { ok: false, error: 'Authentication required.' },
+      { status: 401 }
+    )
+  }
+
   await writeVisitors(SEED_VISITORS)
   return NextResponse.json({ ok: true, visitors: SEED_VISITORS })
 }

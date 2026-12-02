@@ -3,13 +3,7 @@ import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 
 const VISITOR_ID_KEY = 'mehedi_unique_visitor_id_v1'
-const VISITOR_GEO_CACHE = 'mehedi_visitor_geo_cache_v2'
 const VISITOR_SESSION_KEY = 'mehedi_visitor_session_logged'
-
-function toFiniteCoord(val: unknown, fallback: number): number {
-  const n = typeof val === 'number' ? val : parseFloat(String(val ?? ''))
-  return Number.isFinite(n) ? n : fallback
-}
 
 function detectDeviceAndBrowser() {
   if (typeof window === 'undefined') {
@@ -49,22 +43,37 @@ function detectDeviceAndBrowser() {
   return { deviceType, os, browser, screen, language, timezone }
 }
 
+function generateVisitorId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `vis-${crypto.randomUUID().slice(0, 18)}`
+  }
+  const bytes = new Uint8Array(9)
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes)
+    return (
+      'vis-' +
+      Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')
+    )
+  }
+  return `vis-${Date.now().toString(36)}`
+}
+
 export default function VisitorTracker() {
   const pathname = usePathname()
 
   useEffect(() => {
     if (!pathname) return
+    // Never send telemetry from admin or internal visitors dashboard routes
+    if (pathname.startsWith('/admin') || pathname.startsWith('/visitors')) {
+      return
+    }
 
     let visitorId = ''
     let isNewSession = false
     try {
       visitorId = localStorage.getItem(VISITOR_ID_KEY) || ''
-      if (!visitorId) {
-        visitorId =
-          'vis-' +
-          Math.random().toString(36).slice(2, 10) +
-          '-' +
-          Date.now().toString(36)
+      if (!visitorId || !/^[a-zA-Z0-9_-]{4,64}$/.test(visitorId)) {
+        visitorId = generateVisitorId()
         localStorage.setItem(VISITOR_ID_KEY, visitorId)
       }
       if (!sessionStorage.getItem(VISITOR_SESSION_KEY)) {
@@ -78,39 +87,6 @@ export default function VisitorTracker() {
     const env = detectDeviceAndBrowser()
 
     const sendTelemetry = async () => {
-      let geo: any = null
-      try {
-        const cached = sessionStorage.getItem(VISITOR_GEO_CACHE)
-        if (cached) geo = JSON.parse(cached)
-      } catch {}
-
-      if (!geo) {
-        try {
-          const ctrl = new AbortController()
-          const timer = setTimeout(() => ctrl.abort(), 2500)
-          const res = await fetch('https://ipapi.co/json/', { signal: ctrl.signal })
-          clearTimeout(timer)
-          if (res.ok) {
-            const data = await res.json()
-            if (data && data.ip) {
-              geo = {
-                ip: String(data.ip),
-                city: String(data.city || 'Dhaka'),
-                region: String(data.region || 'Dhaka Division'),
-                country: String(data.country_name || 'Bangladesh'),
-                countryCode: String(data.country_code || 'BD').toUpperCase(),
-                latitude: toFiniteCoord(data.latitude, 23.8103),
-                longitude: toFiniteCoord(data.longitude, 90.4125),
-                isp: String(data.org || 'Broadband Network'),
-              }
-              try {
-                sessionStorage.setItem(VISITOR_GEO_CACHE, JSON.stringify(geo))
-              } catch {}
-            }
-          }
-        } catch {}
-      }
-
       const tzParts = env.timezone.split('/')
       const fallbackCity =
         tzParts.length > 1 ? tzParts[tzParts.length - 1].replace(/_/g, ' ') : 'Dhaka'
@@ -130,17 +106,10 @@ export default function VisitorTracker() {
             visitorId,
             path: pathname,
             isNewSession,
-            ip: geo?.ip || undefined,
-            city: geo?.city || fallbackCity,
-            region: geo?.region || tzParts[0] || 'Dhaka Division',
-            country:
-              geo?.country ||
-              (env.timezone.includes('Dhaka') ? 'Bangladesh' : 'Global Network'),
-            countryCode:
-              geo?.countryCode || (env.timezone.includes('Dhaka') ? 'BD' : 'US'),
-            latitude: toFiniteCoord(geo?.latitude, 23.8103),
-            longitude: toFiniteCoord(geo?.longitude, 90.4125),
-            isp: geo?.isp || 'Broadband / Fiber Network',
+            city: fallbackCity,
+            region: tzParts[0] || 'Dhaka Division',
+            country: env.timezone.includes('Dhaka') ? 'Bangladesh' : 'Global Network',
+            countryCode: env.timezone.includes('Dhaka') ? 'BD' : 'US',
             ...env,
             referrer: refHost,
           }),

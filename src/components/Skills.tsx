@@ -1,12 +1,16 @@
 'use client'
 import { useState, useEffect, useRef, memo, useCallback } from 'react'
+import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
 import { useReveal } from '@/hooks/useReveal'
 import { useCountUp } from '@/hooks/useCountUp'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
 import type { SkillProficiency, SkillCategory } from '@/data/defaultDb'
 import SectionHeader from './SectionHeader'
-import SkillSphere3D from './SkillSphere3D'
+
+const SkillSphere3D = dynamic(() => import('./SkillSphere3D'), {
+  loading: () => <div className="h-[420px] glass-card animate-pulse" aria-hidden="true" />,
+})
 
 const SkillBar = memo(function SkillBar({
   skill, animated,
@@ -133,10 +137,10 @@ export default function Skills() {
     >
       <div className="container-x">
         <SectionHeader
-          index="03 —"
-          title="Skills &"
-          emphasis="3D Tech Ecosystem"
-          standfirst="Interactive 3D skill globe, quantitative proficiency telemetry, and production specializations."
+          index="04 —"
+          title="System Design &"
+          emphasis="3D AI Tech Stack"
+          standfirst="Interactive 3D skill sphere across System Design, Agentic AI, Hybrid RAG, LLM Engineering, and distributed Python backends."
         />
 
         <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 mb-16 items-stretch">

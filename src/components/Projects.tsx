@@ -6,9 +6,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
 import type { ProjectItem } from '@/data/defaultDb'
 import { useReveal } from '@/hooks/useReveal'
+import { safeHref, safeImageSrc } from '@/lib/sanitize'
 import SectionHeader from './SectionHeader'
 
-const FILTERS = ['All', 'AI/ML', 'Full-Stack', 'Backend']
+const FILTERS = ['All', 'Agentic AI', 'RAG & LLM', 'System Design', 'AI/ML', 'Full-Stack', 'Backend']
 
 const GitHubIcon = () => (
   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -38,6 +39,7 @@ const ProjectCard = memo(function ProjectCard({
       transition={{ duration: 0.3 }}
       className="group relative glass-card glass-card-hover spotlight overflow-hidden flex flex-col tilt-3d h-full"
     >
+      <div className="tilt-glare" />
       <Link
         href={`/projects/${project.id}`}
         className="absolute inset-0 z-0 focus-visible:outline-none"
@@ -46,7 +48,7 @@ const ProjectCard = memo(function ProjectCard({
 
       <div className="relative h-48 overflow-hidden flex-shrink-0">
         <Image
-          src={project.image || 'https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=800&q=80'}
+          src={safeImageSrc(project.image, 'https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=800&q=80')}
           alt={`${project.title} — ${project.tagline}`}
           fill
           loading="lazy"
@@ -150,7 +152,7 @@ const ProjectCard = memo(function ProjectCard({
           </button>
 
           <a
-            href={project.github}
+            href={safeHref(project.github)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${project.title} source code on GitHub`}
@@ -161,7 +163,7 @@ const ProjectCard = memo(function ProjectCard({
           </a>
 
           <a
-            href={project.live}
+            href={safeHref(project.live)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${project.title} live demo`}
@@ -199,10 +201,10 @@ export default function Projects() {
     >
       <div className="container-x">
         <SectionHeader
-          index="04 —"
+          index="05 —"
           title="Featured"
-          emphasis="Projects"
-          standfirst="Showcasing production AI systems, RAG pipelines, and full-stack platforms."
+          emphasis="Projects & Systems"
+          standfirst="Showcasing real-world System Design, Multi-Agent AI, Hybrid RAG pipelines, and full-stack platforms."
         />
 
         <div className="flex flex-wrap gap-2.5 mb-10" role="tablist" aria-label="Filter projects by category">
@@ -238,7 +240,7 @@ export default function Projects() {
 
         <div className="text-center mt-10">
           <a
-            href={db.profile.github}
+            href={safeHref(db.profile.github)}
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-ghost inline-flex items-center gap-2"
@@ -261,9 +263,11 @@ export default function Projects() {
             aria-modal="true"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 14 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 14 }}
+              initial={{ opacity: 0, scale: 0.92, y: 18, rotateX: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 14, rotateX: -6 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+              style={{ transformPerspective: 1100 }}
               onClick={e => e.stopPropagation()}
               className="glass-card max-w-2xl w-full p-6 sm:p-8 relative overflow-hidden"
             >
@@ -329,7 +333,7 @@ export default function Projects() {
                   Open Full Case Study →
                 </Link>
                 <a
-                  href={quickProject.github}
+                  href={safeHref(quickProject.github)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-ghost text-xs py-2.5 px-4"

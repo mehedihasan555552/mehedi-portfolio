@@ -10,36 +10,36 @@ interface SphereTag {
 }
 
 const SPHERE_SKILLS: Array<{ label: string; cat: number }> = [
-  { label: 'LangGraph', cat: 0 },
-  { label: 'Multi-Agent', cat: 0 },
-  { label: 'Supervisor', cat: 0 },
-  { label: 'Pydantic V2', cat: 0 },
-  { label: 'AutoGen', cat: 0 },
-  { label: 'Hybrid RAG', cat: 1 },
-  { label: 'BM25 + RRF', cat: 1 },
-  { label: 'Qdrant', cat: 1 },
-  { label: 'Cohere Rerank', cat: 1 },
-  { label: 'Pinecone', cat: 1 },
-  { label: 'Ragas Evals', cat: 2 },
-  { label: 'Guardrails', cat: 2 },
-  { label: 'Langfuse', cat: 2 },
-  { label: 'TruLens', cat: 2 },
-  { label: 'Python 3.12', cat: 3 },
-  { label: 'FastAPI', cat: 3 },
-  { label: 'AsyncIO', cat: 3 },
-  { label: 'Django DRF', cat: 3 },
-  { label: 'Celery', cat: 3 },
-  { label: 'SSE Streams', cat: 3 },
-  { label: 'Docker', cat: 4 },
-  { label: 'vLLM', cat: 4 },
-  { label: 'CI/CD', cat: 4 },
-  { label: 'AWS', cat: 4 },
+  { label: 'System Design', cat: 0 },
+  { label: 'Distributed AI', cat: 0 },
+  { label: 'Circuit Breaker', cat: 0 },
+  { label: 'Redis Cache', cat: 0 },
+  { label: 'Load Sharding', cat: 0 },
+  { label: 'LangGraph', cat: 1 },
+  { label: 'Agentic AI', cat: 1 },
+  { label: 'Supervisor DAG', cat: 1 },
+  { label: 'Pydantic V2', cat: 1 },
+  { label: 'Tool Calling', cat: 1 },
+  { label: 'LiteLLM', cat: 2 },
+  { label: 'vLLM Serving', cat: 2 },
+  { label: 'OpenAI / Claude', cat: 2 },
+  { label: 'SSE Streams', cat: 2 },
+  { label: 'Hybrid RAG', cat: 3 },
+  { label: 'BM25 + RRF', cat: 3 },
+  { label: 'Qdrant HNSW', cat: 3 },
+  { label: 'Cohere Rerank', cat: 3 },
+  { label: 'Pinecone', cat: 3 },
+  { label: 'Ragas Evals', cat: 4 },
+  { label: 'Guardrails', cat: 4 },
+  { label: 'Langfuse', cat: 4 },
+  { label: 'OpenTelemetry', cat: 4 },
+  { label: 'Python 3.12', cat: 5 },
+  { label: 'FastAPI', cat: 5 },
+  { label: 'AsyncIO', cat: 5 },
+  { label: 'Celery', cat: 5 },
   { label: 'PostgreSQL', cat: 5 },
-  { label: 'Redis', cat: 5 },
-  { label: 'OpenAI', cat: 0 },
-  { label: 'Claude 3.5', cat: 0 },
-  { label: 'LiteLLM', cat: 4 },
-  { label: 'TypeScript', cat: 3 },
+  { label: 'Docker', cat: 5 },
+  { label: 'Django DRF', cat: 5 },
 ]
 
 const CAT_COLORS_DARK = ['#3ddc84', '#2dd4bf', '#ffa657', '#56b6f7', '#a3e635', '#a78bfa']
@@ -101,7 +101,7 @@ export default function SkillSphere3D({ activeCategory }: { activeCategory: numb
       const rect = canvas.parentElement?.getBoundingClientRect()
       width = rect ? rect.width : 480
       height = 380
-      dpr = 1
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = width * dpr
       canvas.height = height * dpr
       canvas.style.width = `${width}px`
@@ -152,7 +152,10 @@ export default function SkillSphere3D({ activeCategory }: { activeCategory: numb
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     window.addEventListener('pointerup', onPointerUp, { passive: true })
 
+    let isInView = true
+
     const render = () => {
+      if (!isInView) return
       ctx.clearRect(0, 0, width, height)
       const isDark = document.documentElement.classList.contains('dark')
       const palette = isDark ? CAT_COLORS_DARK : CAT_COLORS_LIGHT
@@ -233,8 +236,22 @@ export default function SkillSphere3D({ activeCategory }: { activeCategory: numb
       animId = requestAnimationFrame(render)
     }
 
-    animId = requestAnimationFrame(render)
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        isInView = entry.isIntersecting
+        if (isInView) {
+          cancelAnimationFrame(animId)
+          animId = requestAnimationFrame(render)
+        } else {
+          cancelAnimationFrame(animId)
+        }
+      },
+      { threshold: 0.05 }
+    )
+    obs.observe(canvas)
+
     return () => {
+      obs.disconnect()
       cancelAnimationFrame(animId)
       window.removeEventListener('resize', resize)
       canvas.removeEventListener('pointerdown', onPointerDown)

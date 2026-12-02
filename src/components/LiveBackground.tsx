@@ -3,18 +3,18 @@ import { useEffect, useRef, memo } from 'react'
 import { useTheme } from '@/context/ThemeContext'
 
 const AI_NODE_LABELS = [
-  'LLM::Core',
+  'System_Design',
   'LangGraph',
   'Hybrid_RAG',
-  'Attn(Q,K,V)',
-  'Multi-Agent',
+  'LLM::Gateway',
+  'Agentic_AI',
   'Ragas::0.98',
   'vLLM',
-  'Embed[1536]',
+  'Circuit_Break',
   'Guardrail',
   'Qdrant_DB',
   'FastAPI',
-  'Token_Stream',
+  'Redis_Cache',
 ]
 
 interface AINode {
@@ -119,9 +119,17 @@ function LiveBackgroundComponent() {
     document.addEventListener('visibilitychange', handleVisibilityChange)
 
     let lastTime = performance.now()
+    let lastDraw = 0
 
     const render = (now: number) => {
       if (!isVisible) return
+
+      // Throttle canvas redraws to ~36fps for ultra-snappy scroll & input responsiveness
+      if (!prefersReducedMotion && now - lastDraw < 26) {
+        animFrame = requestAnimationFrame(render)
+        return
+      }
+      lastDraw = now
 
       const dt = Math.min(now - lastTime, 50)
       lastTime = now

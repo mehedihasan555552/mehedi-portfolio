@@ -12,10 +12,10 @@ export default function GlobeBeacon3D() {
 
     const width = 320
     const height = 220
-    const dpr = 1
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     canvas.width = width * dpr
     canvas.height = height * dpr
-    ctx.scale(dpr, dpr)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     const dots: [number, number, number][] = []
     for (let lat = -70; lat <= 70; lat += 14) {
@@ -53,8 +53,10 @@ export default function GlobeBeacon3D() {
 
     let rotY = -1.4
     let animId = 0
+    let isInView = true
 
     const render = (now: number) => {
+      if (!isInView) return
       ctx.clearRect(0, 0, width, height)
       const isDark = document.documentElement.classList.contains('dark')
       rotY += 0.0045
@@ -138,8 +140,24 @@ export default function GlobeBeacon3D() {
       animId = requestAnimationFrame(render)
     }
 
-    animId = requestAnimationFrame(render)
-    return () => cancelAnimationFrame(animId)
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        isInView = entry.isIntersecting
+        if (isInView) {
+          cancelAnimationFrame(animId)
+          animId = requestAnimationFrame(render)
+        } else {
+          cancelAnimationFrame(animId)
+        }
+      },
+      { threshold: 0.05 }
+    )
+    obs.observe(canvas)
+
+    return () => {
+      obs.disconnect()
+      cancelAnimationFrame(animId)
+    }
   }, [])
 
   return (

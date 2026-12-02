@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BLOG_CATEGORIES } from '@/data/blogs'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
+import { safeImageSrc } from '@/lib/sanitize'
 
 const ClockIcon = () => (
   <svg className="w-3.5 h-3.5 inline-block mr-1 opacity-70" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
@@ -77,7 +78,7 @@ export default function BlogListClient() {
             {/* Image side */}
             <div className="relative lg:col-span-7 h-64 sm:h-80 lg:h-full min-h-[300px] overflow-hidden">
               <Image
-                src={featuredPost.image}
+                src={safeImageSrc(featuredPost.image)}
                 alt={featuredPost.imageAlt}
                 fill
                 priority
@@ -263,7 +264,7 @@ export default function BlogListClient() {
                 {/* Cover image */}
                 <div className="relative h-52 overflow-hidden flex-shrink-0">
                   <Image
-                    src={post.image}
+                    src={safeImageSrc(post.image)}
                     alt={post.imageAlt}
                     fill
                     loading="lazy"

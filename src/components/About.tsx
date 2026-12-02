@@ -1,9 +1,14 @@
 'use client'
 import Image from 'next/image'
+import dynamic from 'next/dynamic'
 import { useReveal } from '@/hooks/useReveal'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
+import { safeHref, safeImageSrc } from '@/lib/sanitize'
 import SectionHeader from './SectionHeader'
-import AgenticHolodeck3D from './AgenticHolodeck3D'
+
+const AgenticHolodeck3D = dynamic(() => import('./AgenticHolodeck3D'), {
+  loading: () => <div className="mt-16 h-[420px] glass-card animate-pulse" aria-hidden="true" />,
+})
 
 const MARQUEE_ROW_1 = [
   'Python 3.12','LangGraph','Multi-Agent Systems','Hybrid RAG','FastAPI','LiteLLM','Ragas Evals','NeMo Guardrails',
@@ -21,8 +26,8 @@ export default function About() {
   const { profile } = db
 
   const facts = [
-    { label: 'Email',    value: profile.email,          href: `mailto:${profile.email}` },
-    { label: 'Phone',    value: profile.phoneSecondary, href: `tel:${profile.phoneSecondary.replace(/[^+\d]/g, '')}` },
+    { label: 'Email',    value: profile.email,          href: safeHref(`mailto:${profile.email}`, { allowMailto: true }) },
+    { label: 'Phone',    value: profile.phoneSecondary, href: safeHref(`tel:${profile.phoneSecondary.replace(/[^+\d]/g, '')}`, { allowTel: true }) },
     { label: 'Location', value: profile.location,       href: null },
     { label: 'Company',  value: profile.companyBadge,   href: null },
   ]
@@ -49,7 +54,7 @@ export default function About() {
               }}
             >
               <Image
-                src={profile.aboutImage || 'https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=800&q=85&auto=format'}
+                src={safeImageSrc(profile.aboutImage, 'https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=800&q=85&auto=format')}
                 alt={`${profile.name} — AI and LLM engineering`}
                 fill
                 className="object-cover transition-transform duration-700 group-hover:scale-105"
@@ -94,7 +99,7 @@ export default function About() {
                 {profile.currentRole}
               </div>
               <a
-                href={profile.currentCompanyUrl}
+                href={safeHref(profile.currentCompanyUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[13.5px] font-mono font-bold transition-colors duration-200 hover:underline underline-offset-2"
