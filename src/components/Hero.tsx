@@ -1,25 +1,31 @@
 'use client'
-import { useCallback, memo, useEffect, useRef, useState } from 'react'
+import { useCallback, memo, useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import SocialIcon from './SocialIcon'
 import HeroAvatar3D from './HeroAvatar3D'
+import { openCommandPalette } from './CommandPalette'
+import { SpatialCard3D, ATELIER_EASE } from './Spatial3D'
 import { useTypewriter } from '@/hooks/useTypewriter'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
 import { safeHref } from '@/lib/sanitize'
 
 const SYN = {
-  kw:   'var(--syn-kw, var(--accent))',
-  fn:   'var(--syn-fn, #7cc4f5)',
-  str:  'var(--syn-str, var(--signal))',
-  dim:  'var(--text-dim)',
-  txt:  'var(--text-muted)',
+  kw:  'var(--syn-kw, var(--accent))',
+  fn:  'var(--syn-fn, #38bdf8)',
+  str: 'var(--syn-str, #34d399)',
+  dim: 'var(--text-dim)',
+  txt: 'var(--text-muted)',
 }
 
 type TerminalTabKey = 'sysdesign' | 'orchestrator' | 'rag' | 'telemetry'
 
-const TERMINAL_TABS: Record<TerminalTabKey, { label: string; lines: { text: string; color: string }[] }> = {
+const TERMINAL_TABS: Record<
+  TerminalTabKey,
+  { label: string; badge: string; lines: { text: string; color: string }[] }
+> = {
   sysdesign: {
     label: 'system_design.py',
+    badge: '14ms Cache Hit',
     lines: [
       { text: 'class DistributedAIGateway(SystemDesign):',       color: SYN.kw  },
       { text: '    cache = RedisSemanticCache(threshold=0.96)',  color: SYN.txt },
@@ -36,6 +42,7 @@ const TERMINAL_TABS: Record<TerminalTabKey, { label: string; lines: { text: stri
   },
   orchestrator: {
     label: 'agent_dag.py',
+    badge: '99.4% Verified',
     lines: [
       { text: 'class AgenticSystem(Orchestrator):',           color: SYN.kw  },
       { text: '    stack = ["Python", "LangGraph", "FastAPI"]', color: SYN.txt },
@@ -52,6 +59,7 @@ const TERMINAL_TABS: Record<TerminalTabKey, { label: string; lines: { text: stri
   },
   rag: {
     label: 'hybrid_rag.py',
+    badge: '38ms P95',
     lines: [
       { text: 'async def retrieve_hybrid(query: str) -> Context:', color: SYN.fn },
       { text: '    dense, sparse = await asyncio.gather(',         color: SYN.txt },
@@ -68,8 +76,9 @@ const TERMINAL_TABS: Record<TerminalTabKey, { label: string; lines: { text: stri
   },
   telemetry: {
     label: 'evals_ci.sh',
+    badge: 'CI Gate Pass',
     lines: [
-      { text: '$ragas-ci --suite golden_500 --gate-pr',            color: SYN.fn  },
+      { text: '$ ragas-ci --suite golden_500 --gate-pr',           color: SYN.fn  },
       { text: '[✓] Faithfulness Score      : 0.982 (PASS)',        color: SYN.kw  },
       { text: '[✓] Context Precision       : 0.946 (PASS)',        color: SYN.kw  },
       { text: '[✓] Answer Relevance        : 0.961 (PASS)',        color: SYN.kw  },
@@ -81,72 +90,42 @@ const TERMINAL_TABS: Record<TerminalTabKey, { label: string; lines: { text: stri
   },
 }
 
+const FIXED_TERMINAL_ROWS = 11
+
+/**
+ * Lightweight, zero-layout-shift Execution Console.
+ * Uses GPU-accelerated staggered Framer Motion lines instead of a 41fps timer loop.
+ */
 function TerminalWindow() {
-  const [activeTab, setActiveTab]       = useState<TerminalTabKey>('sysdesign')
-  const [visibleLines, setVisibleLines] = useState(0)
-  const [charCount, setCharCount]       = useState(0)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [activeTab, setActiveTab] = useState<TerminalTabKey>('sysdesign')
+  const [copied, setCopied]       = useState(false)
 
-  const currentLines = TERMINAL_TABS[activeTab].lines
+  const currentTab = TERMINAL_TABS[activeTab]
+  const currentLines = currentTab.lines
 
-  useEffect(() => {
-    if (timerRef.current) clearTimeout(timerRef.current)
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setVisibleLines(currentLines.length)
-      setCharCount(999)
-      return
-    }
-
-    setVisibleLines(0)
-    setCharCount(0)
-    let lineIdx = 0
-    let charIdx = 0
-
-    function tick() {
-      const line = currentLines[lineIdx]
-      if (!line) return
-
-      if (charIdx <= line.text.length) {
-        setVisibleLines(lineIdx + 1)
-        setCharCount(charIdx)
-        charIdx++
-        timerRef.current = setTimeout(tick, 28)
-      } else {
-        lineIdx++
-        charIdx = 0
-        if (lineIdx >= currentLines.length) {
-          timerRef.current = setTimeout(() => {
-            setVisibleLines(0)
-            setCharCount(0)
-            lineIdx = 0
-            charIdx = 0
-            timerRef.current = setTimeout(tick, 60)
-          }, 4800)
-        } else {
-          timerRef.current = setTimeout(tick, 45)
-        }
-      }
-    }
-
-    timerRef.current = setTimeout(tick, 320)
-    return () => { if (timerRef.current) clearTimeout(timerRef.current) }
-  }, [activeTab, currentLines])
+  const handleCopy = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(currentLines.map(l => l.text).join('\n'))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {}
+  }, [currentLines])
 
   return (
-    <div
-      className="w-full overflow-hidden glass-card border-beam terminal-window tilt-3d relative"
+    <SpatialCard3D
+      intensity={4.5}
+      lift={-3}
+      className="w-full overflow-hidden glass-card border-beam terminal-window relative"
       style={{ borderRadius: 'var(--r-lg)', boxShadow: 'var(--sh-3)' }}
     >
-      <div className="tilt-glare" />
       <div
-        className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b terminal-titlebar"
+        className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b terminal-titlebar relative z-10"
         style={{ background: 'var(--bg-2)', borderColor: 'var(--border)' }}
       >
-        <div className="flex items-center gap-1.5">
-          <span className="w-[10px] h-[10px] rounded-full flex-shrink-0" style={{ background: '#ff5f57' }} />
-          <span className="w-[10px] h-[10px] rounded-full flex-shrink-0" style={{ background: '#febc2e' }} />
-          <span className="w-[10px] h-[10px] rounded-full flex-shrink-0" style={{ background: '#28c840' }} />
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <span className="w-[9px] h-[9px] rounded-full" style={{ background: '#fb7185' }} />
+          <span className="w-[9px] h-[9px] rounded-full" style={{ background: '#f5b942' }} />
+          <span className="w-[9px] h-[9px] rounded-full" style={{ background: '#34d399' }} />
         </div>
 
         <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
@@ -157,10 +136,8 @@ function TerminalWindow() {
                 key={key}
                 type="button"
                 onClick={() => setActiveTab(key)}
-                className="relative px-2.5 py-1 rounded text-[10.5px] sm:text-[11px] font-mono font-bold transition-colors cursor-pointer whitespace-nowrap flex-shrink-0"
-                style={{
-                  color: on ? 'var(--accent)' : 'var(--text-dim)',
-                }}
+                className="relative px-2.5 py-1 rounded text-[11px] font-mono font-bold transition-colors cursor-pointer whitespace-nowrap flex-shrink-0"
+                style={{ color: on ? 'var(--accent)' : 'var(--text-dim)' }}
               >
                 {on && (
                   <motion.span
@@ -178,66 +155,89 @@ function TerminalWindow() {
             )
           })}
         </div>
+
+        <motion.button
+          whileTap={{ scale: 0.92 }}
+          type="button"
+          onClick={handleCopy}
+          aria-label="Copy snippet"
+          className="hidden sm:inline-flex px-2.5 py-0.5 rounded text-[11px] font-mono font-bold border border-[--border] text-[--text-dim] hover:text-[--accent] cursor-pointer flex-shrink-0"
+        >
+          {copied ? 'Copied ✓' : 'Copy'}
+        </motion.button>
       </div>
 
+      {/* Fixed height container prevents any vertical jump when switching tabs */}
       <div
-        className="relative p-4 sm:p-5 font-mono text-[11.5px] sm:text-[12.5px] leading-[1.78] min-h-[232px] overflow-hidden terminal-body"
+        className="relative z-10 p-4 sm:p-5 font-mono text-[12px] sm:text-[13px] font-semibold overflow-x-auto scrollbar-none terminal-body"
         style={{ background: 'var(--bg-2)' }}
       >
-        {currentLines.map((line, i) => {
-          const isCurrent = i === visibleLines - 1
-          const isDone    = i < visibleLines - 1
-          const display   = isCurrent ? line.text.slice(0, charCount) : isDone ? line.text : ''
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="min-w-0"
+          >
+            {Array.from({ length: FIXED_TERMINAL_ROWS }).map((_, i) => {
+              const line = currentLines[i]
+              const isLastActiveLine = i === currentLines.length - 1
+              return (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.24, delay: i * 0.032, ease: ATELIER_EASE }}
+                  className="flex items-center h-[22px] leading-[22px] min-w-0"
+                >
+                  <span className="select-none mr-3.5 w-4 text-right flex-shrink-0 text-[10px] text-[--text-dim] opacity-60">
+                    {line ? i + 1 : ''}
+                  </span>
+                  <span style={{ color: line?.color || 'transparent', whiteSpace: 'pre' }}>
+                    {line?.text || ' '}
+                    {isLastActiveLine && (
+                      <span
+                        className="inline-block w-[7px] h-[12px] ml-1 align-middle"
+                        style={{ background: 'var(--accent)', animation: 'blink 1.05s steps(1) infinite' }}
+                      />
+                    )}
+                  </span>
+                </motion.div>
+              )
+            })}
+          </motion.div>
+        </AnimatePresence>
 
-          return (
-            <div key={i} className="flex min-w-0">
-              <span className="select-none mr-3.5 w-4 text-right flex-shrink-0 text-[9.5px] text-[--text-dim] opacity-60">
-                {i + 1}
-              </span>
-              <span style={{ color: line.color || 'transparent', whiteSpace: 'pre' }}>
-                {display}
-                {isCurrent && (
-                  <span
-                    className="inline-block w-[7px] h-[11px] ml-[1px] align-middle"
-                    style={{ background: 'var(--accent)', animation: 'blink 1.05s steps(1) infinite' }}
-                  />
-                )}
-              </span>
-            </div>
-          )
-        })}
+        <div className="mt-3 pt-2.5 border-t border-[--border] flex items-center justify-between text-[11px] font-mono">
+          <span className="text-[--text-dim] font-bold">ATELIER // LIVE RUNTIME</span>
+          <span style={{ color: 'var(--accent)' }} className="font-bold">
+            ● {currentTab.badge}
+          </span>
+        </div>
       </div>
-    </div>
+    </SpatialCard3D>
   )
 }
 
-function StatCard({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="glass-card glass-card-hover spotlight tilt-3d px-3.5 py-4 text-center cursor-default">
-      <div className="tilt-glare" />
-      <div
-        className="text-2xl sm:text-3xl font-extrabold"
-        style={{ color: 'var(--accent)', fontFamily: 'var(--font-display)' }}
-      >
-        {value}
-      </div>
-      <div className="text-[11px] sm:text-[12px] font-mono uppercase tracking-[0.14em] text-[--text-dim] mt-1 font-bold">
-        {label}
-      </div>
-    </div>
-  )
-}
+/**
+ * Isolated TypedRole:
+ * - Owns its own useTypewriter state so typing never re-renders the entire Hero!
+ * - Fixed height container (`h-[60px] sm:h-[42px]`) with `items-start` prevents ANY layout shift when text wraps or changes.
+ */
+const TypedRole = memo(function TypedRole({ roles }: { roles: string[] }) {
+  const text = useTypewriter(roles)
 
-const TypedRole = memo(function TypedRole({ text }: { text: string }) {
   return (
-    <div className="flex items-center gap-3.5 mb-7 min-h-[2.4rem] sm:min-h-[3rem]">
+    <div className="flex items-start gap-3.5 mb-5 h-[60px] sm:h-[42px] overflow-hidden">
       <span
-        className="w-[3.5px] h-7 sm:h-9 rounded-full flex-shrink-0"
+        className="w-[3.5px] h-7 sm:h-8 rounded-full flex-shrink-0 mt-0.5"
         style={{ background: 'var(--accent)' }}
         aria-hidden="true"
       />
       <span
-        className="text-lg sm:text-2xl md:text-[26px] font-mono font-extrabold type-cursor leading-tight"
+        className="text-[16.5px] sm:text-[19.5px] md:text-[21px] font-mono font-extrabold type-cursor leading-[1.35] sm:whitespace-nowrap"
         style={{ color: 'var(--accent)' }}
         aria-live="polite"
       >
@@ -247,14 +247,63 @@ const TypedRole = memo(function TypedRole({ text }: { text: string }) {
   )
 })
 
+const DhakaClock = memo(function DhakaClock() {
+  const [dhakaTime, setDhakaTime] = useState('')
+
+  useEffect(() => {
+    const updateClock = () => {
+      try {
+        const str = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Dhaka',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).format(new Date())
+        setDhakaTime(`${str} UTC+6`)
+      } catch {
+        setDhakaTime('UTC+6')
+      }
+    }
+    updateClock()
+    const id = window.setInterval(updateClock, 30000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  return (
+    <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-[--border] bg-[--bg-2] font-bold">
+      <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--cyber)' }} />
+      {dhakaTime || 'DHAKA · UTC+6'}
+    </span>
+  )
+})
+
 const scrollTo = (id: string) =>
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+
+const HERO_STAGGER = {
+  hidden: {},
+  show: {
+    transition: {
+      staggerChildren: 0.055,
+      delayChildren: 0.02,
+    },
+  },
+}
+
+const HERO_ITEM = {
+  hidden: { opacity: 0, y: 16, rotateX: 6 },
+  show: {
+    opacity: 1,
+    y: 0,
+    rotateX: 0,
+    transition: { duration: 0.5, ease: ATELIER_EASE },
+  },
+}
 
 export default function Hero() {
   const { db } = usePortfolioData()
   const { profile } = db
   const roles = profile.roles?.length ? profile.roles : ['Senior AI/LLM Engineer']
-  const displayed = useTypewriter(roles)
 
   const handleScroll = useCallback(
     (id: string) => (e: React.MouseEvent) => {
@@ -274,159 +323,214 @@ export default function Hero() {
   return (
     <section
       id="hero"
-      className="relative min-h-screen flex items-center overflow-hidden pt-24 pb-16"
+      className="relative min-h-screen flex items-center overflow-hidden pt-28 pb-16"
       aria-label="Hero section"
     >
       <div className="absolute inset-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
         <div className="grid-bg absolute inset-0" />
-        {/* Atmospheric 3D Spatial Glow Orbs */}
         <div
-          className="absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full opacity-35 blur-[95px]"
+          className="absolute -top-28 -left-24 w-[440px] h-[440px] rounded-full opacity-25 blur-[96px]"
           style={{ background: 'radial-gradient(circle, var(--accent) 0%, transparent 70%)' }}
         />
         <div
-          className="absolute bottom-[-12%] right-[-6%] w-[460px] h-[460px] rounded-full opacity-25 blur-[110px]"
+          className="absolute bottom-[-12%] right-[-6%] w-[460px] h-[460px] rounded-full opacity-22 blur-[100px]"
           style={{ background: 'radial-gradient(circle, var(--cyber) 0%, transparent 70%)' }}
         />
-        <div className="hidden xl:block absolute top-[15%] left-[46%] opacity-55">
-          <div className="cube-3d-scene">
-            <div className="cube-3d">
-              <div className="cube-face cube-face-front" />
-              <div className="cube-face cube-face-back" />
-              <div className="cube-face cube-face-right" />
-              <div className="cube-face cube-face-left" />
-              <div className="cube-face cube-face-top" />
-              <div className="cube-face cube-face-bottom" />
-            </div>
-          </div>
-        </div>
       </div>
 
       <div className="container-x w-full relative">
-        <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-14 lg:gap-16 xl:gap-20 items-center">
+        {/* Top Atelier Status Telemetry Strip */}
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: ATELIER_EASE }}
+          className="flex flex-wrap items-center justify-between gap-3 mb-9 pb-4 border-b border-[--border]"
+        >
+          <div className="announce-badge">
+            <span className="status-dot" aria-hidden="true" />
+            <span>{profile.heroBadge}</span>
+          </div>
 
-          {/* LEFT */}
-          <div className="order-1">
-            <div className="announce-badge mb-6 text-xs sm:text-[13px] py-1.5 px-4 font-bold">
-              <span className="status-dot" aria-hidden="true" />
-              {profile.heroBadge}
-            </div>
+          <div className="flex items-center gap-3 text-[12px] font-mono font-bold text-[--text-dim]">
+            <DhakaClock />
+            <motion.button
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
+              type="button"
+              onClick={openCommandPalette}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-[--border] bg-[--bg-2] hover:border-[--accent-line] hover:text-[--accent] transition-colors cursor-pointer font-bold"
+            >
+              <span>Quick Jump</span>
+              <kbd className="text-[10.5px] opacity-85">⌘K</kbd>
+            </motion.button>
+          </div>
+        </motion.div>
 
-            <p className="font-mono text-sm sm:text-[15.5px] text-[--text-dim] mb-2.5 font-bold">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.08fr_0.96fr] gap-12 lg:gap-16 xl:gap-20 items-center">
+          {/* LEFT EDITORIAL COLUMN */}
+          <motion.div
+            variants={HERO_STAGGER}
+            initial="hidden"
+            animate="show"
+            style={{ transformPerspective: 1100 }}
+            className="order-1"
+          >
+            <motion.p variants={HERO_ITEM} className="font-mono text-[13px] sm:text-[14.5px] text-[--text-dim] mb-3 font-extrabold uppercase tracking-[0.18em]">
               {profile.heroGreeting}
-            </p>
+            </motion.p>
 
-            <h1
-              className="word-rise text-[clamp(3.1rem,8.8vw,5.45rem)] font-extrabold leading-[1.02] tracking-[-0.022em] mb-4"
+            <motion.h1
+              variants={HERO_ITEM}
+              className="text-[clamp(3.25rem,8.6vw,5.75rem)] font-bold leading-[0.98] tracking-[-0.035em] mb-4"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              <span style={{ ['--wd' as string]: '100ms' }}>{profile.firstName}</span>
-              <br />
-              <span className="gradient-text" style={{ ['--wd' as string]: '200ms' }}>{profile.lastName}</span>
-            </h1>
+              <span>{profile.firstName}</span>{' '}
+              <br className="hidden sm:block" />
+              <span className="editorial-serif gradient-text font-normal text-[1.12em]">
+                {profile.lastName}
+              </span>
+            </motion.h1>
 
-            <p className="font-mono text-xs sm:text-[14px] text-[--text-dim] mb-6 font-semibold">
+            <motion.p variants={HERO_ITEM} className="font-mono text-[13px] sm:text-[14.5px] text-[--text-dim] mb-5 font-bold leading-relaxed">
               {profile.heroSubtitle}
-            </p>
+            </motion.p>
 
-            <TypedRole text={displayed} />
+            <motion.div variants={HERO_ITEM}>
+              <TypedRole roles={roles} />
+            </motion.div>
 
-            <p className="text-[17px] sm:text-[18.5px] font-medium leading-[1.8] max-w-xl mb-6 text-[--text-muted]">
+            <motion.p variants={HERO_ITEM} className="text-[17px] sm:text-[18.5px] font-semibold leading-[1.75] max-w-xl mb-6 text-[--text-muted]">
               {profile.heroBio}
-            </p>
+            </motion.p>
 
-            {/* Core Pillar Badges highlighting System Design, LLM, RAG & Agentic AI */}
-            <div className="flex flex-wrap gap-2 mb-7">
+            {/* Core Architectural Pillar Chips */}
+            <motion.div variants={HERO_ITEM} className="flex flex-wrap gap-2.5 mb-7">
               {[
                 { label: 'System Design', tone: 'var(--c-1)' },
-                { label: 'LLM Engineering', tone: 'var(--c-3)' },
-                { label: 'Hybrid RAG', tone: 'var(--c-2)' },
+                { label: 'LLM Engineering', tone: 'var(--c-2)' },
+                { label: 'Hybrid RAG', tone: 'var(--c-3)' },
                 { label: 'Agentic AI', tone: 'var(--c-5)' },
               ].map(p => (
-                <a
+                <motion.a
                   key={p.label}
+                  whileHover={{ y: -3, scale: 1.04 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 450, damping: 24 }}
                   href="#architecture"
                   onClick={handleScroll('architecture')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold transition-transform duration-200 hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-[13px] font-mono font-bold hover:border-[--accent-line]"
                   style={{
                     background: 'var(--card)',
                     border: '1px solid var(--border)',
                     color: 'var(--text)',
                   }}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full" style={{ background: p.tone }} />
+                  <span className="w-2 h-2 rounded-full" style={{ background: p.tone }} />
                   {p.label}
-                </a>
+                </motion.a>
               ))}
-            </div>
+            </motion.div>
 
-            <div className="grid grid-cols-3 gap-3.5 mb-8 max-w-md">
-              {profile.stats.map((st, idx) => (
-                <StatCard key={idx} value={st.value} label={st.label} />
-              ))}
-            </div>
+            {/* 3D Bento Stat Ribbon */}
+            <motion.div variants={HERO_ITEM}>
+              <SpatialCard3D
+                intensity={5}
+                lift={-2}
+                className="glass-card grid grid-cols-3 divide-x divide-[--border] mb-8 max-w-lg overflow-hidden"
+              >
+                {profile.stats.map((st, idx) => (
+                  <div key={idx} className="px-3 py-4 text-center cursor-default relative z-10">
+                    <div
+                      className="text-2xl sm:text-[32px] font-bold tracking-tight"
+                      style={{ color: 'var(--accent)', fontFamily: 'var(--font-display)' }}
+                    >
+                      {st.value}
+                    </div>
+                    <div className="text-[11px] sm:text-[12px] font-mono uppercase tracking-[0.14em] text-[--text-dim] mt-1 font-extrabold">
+                      {st.label}
+                    </div>
+                  </div>
+                ))}
+              </SpatialCard3D>
+            </motion.div>
 
-            <div className="flex flex-wrap gap-3.5 mb-9 items-center">
-              <a
+            {/* CTAs */}
+            <motion.div variants={HERO_ITEM} className="flex flex-wrap gap-3 mb-8 items-center">
+              <motion.a
+                whileHover={{ y: -2, scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
                 href="#contact"
                 onClick={handleScroll('contact')}
-                className="btn btn-primary text-[15px] sm:text-[16px] font-bold py-3.5 px-6"
+                className="btn btn-primary text-[15px] sm:text-[16px] font-extrabold py-3.5 px-6"
               >
-                &gt; Let&apos;s Work Together_
-              </a>
-              <a
+                Start a Project <span aria-hidden="true">↗</span>
+              </motion.a>
+              <motion.a
+                whileHover={{ y: -2, scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
                 href="#architecture"
                 onClick={handleScroll('architecture')}
-                className="btn btn-ghost text-[14.5px] sm:text-[15.5px] font-bold py-3.5 px-5"
+                className="btn btn-ghost text-[14.5px] sm:text-[15.5px] font-extrabold py-3.5 px-5 font-mono"
               >
-                ./3d-architecture.sh
-              </a>
-              <a
+                3D Blueprints
+              </motion.a>
+              <motion.a
+                whileHover={{ y: -2, scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
                 href="#projects"
                 onClick={handleScroll('projects')}
-                className="btn btn-ghost text-[13.5px] sm:text-[14.5px] font-bold py-3.5 px-4.5"
+                className="btn btn-ghost text-[14px] sm:text-[15px] font-extrabold py-3.5 px-5 font-mono"
               >
-                ./projects.sh
-              </a>
-            </div>
+                Case Studies
+              </motion.a>
+            </motion.div>
 
-            <div className="flex items-center gap-3">
-              <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[--text-dim] flex-shrink-0">
+            {/* Social Links */}
+            <motion.div variants={HERO_ITEM} className="flex items-center gap-3">
+              <span className="text-[11px] uppercase tracking-[0.2em] font-mono font-extrabold text-[--text-dim] flex-shrink-0">
                 Connect
               </span>
               <span className="flex-1 h-px" style={{ background: 'var(--border)' }} />
               {socials.map(s => (
-                <a
+                <motion.a
                   key={s.name}
+                  whileHover={{ y: -3, scale: 1.1 }}
+                  whileTap={{ scale: 0.92 }}
+                  transition={{ type: 'spring', stiffness: 460, damping: 24 }}
                   href={s.href}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={s.label}
-                  className="w-9 h-9 rounded-md glass-card glass-card-hover grid place-items-center text-[--text-muted] hover:text-[--accent]"
+                  className="w-10 h-10 rounded-lg glass-card grid place-items-center text-[--text-muted] hover:text-[--accent]"
                 >
                   <SocialIcon name={s.name} />
-                </a>
+                </motion.a>
               ))}
-            </div>
-          </div>
+            </motion.div>
+          </motion.div>
 
-          {/* RIGHT */}
-          <div className="order-2 flex flex-col items-center gap-9">
+          {/* RIGHT SPATIAL STAGE */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.1, ease: ATELIER_EASE }}
+            className="order-2 flex flex-col items-center gap-8"
+          >
             <HeroAvatar3D />
             <div className="w-full">
               <TerminalWindow />
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
 
       <a
         href="#about"
         onClick={handleScroll('about')}
-        className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden sm:flex flex-col items-center gap-2 group"
+        className="absolute bottom-5 left-1/2 -translate-x-1/2 hidden sm:flex flex-col items-center gap-2 group"
         aria-label="Scroll to About section"
       >
-        <span className="text-[9px] font-mono uppercase tracking-[0.24em] text-[--text-dim] group-hover:text-[--accent] transition-colors">
+        <span className="text-[10px] font-mono font-bold uppercase tracking-[0.24em] text-[--text-dim] group-hover:text-[--accent] transition-colors">
           scroll
         </span>
         <span

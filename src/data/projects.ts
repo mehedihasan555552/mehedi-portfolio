@@ -135,7 +135,7 @@ export const projects = [
     category: 'Full-Stack',
     year: '2024',
     description: 'Full-stack e-commerce solution featuring an AI recommendation engine, real-time inventory management, Stripe payment integration, and an admin analytics dashboard.',
-    longDescription: `A production-ready e-commerce platform built for scalability and intelligence. The recommendation engine analyzes user behavior and purchase patterns using collaborative filtering and content-based algorithms to deliver personalized product suggestions.\n\nThe platform handles 1000+ concurrent users with Redis caching, Celery task queues for async processing, and WebSocket-powered real-time inventory updates. The admin dashboard offers deep analytics with revenue charts, customer segmentation, and AI-driven demand forecasting.`,
+    longDescription: `A production-ready e-commerce platform built for scalability and intelligence. The recommendation engine analyzes user behavior and purchase patterns using collaborative filtering and content-based algorithms to deliver personalized product suggestions.\n\nThe platform handles 1,000+ concurrent users with Redis caching, Celery task queues for async processing, and WebSocket-powered real-time inventory updates. The admin dashboard offers deep analytics with revenue charts, customer segmentation, and AI-driven demand forecasting.`,
     tech: ['Django', 'React', 'PostgreSQL', 'Redis', 'Celery', 'Stripe', 'Docker', 'Nginx'],
     image: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&q=80',
     gallery: [
@@ -155,8 +155,8 @@ export const projects = [
     ],
     highlights: [
       'Collaborative filtering recommendation engine',
-      'Real-time inventory with WebSocket',
-      'Stripe & SSL Commerz payment gateways',
+      'Real-time inventory updates via WebSockets',
+      'Stripe & SSLCommerz payment gateways',
       'Admin analytics with revenue forecasting',
       'Docker Compose + Nginx production setup',
     ],

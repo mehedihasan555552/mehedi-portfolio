@@ -45,7 +45,7 @@ export default async function BlogPostPage(
   return (
     <>
       <Navbar />
-      <main className="min-h-screen pt-20 pb-16">
+      <main className="min-h-screen pt-24 pb-16">
         <BlogPostClient slug={slug} initialBlog={initialBlog} initialRelated={initialRelated} />
       </main>
       <Footer />

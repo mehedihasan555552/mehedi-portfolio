@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
+import { SpatialCard3D, MotionReveal3D } from '@/components/Spatial3D'
 import { escapeCsvCell } from '@/lib/sanitize'
 import type { VisitorRecord } from '@/app/api/visitors/route'
 
@@ -239,20 +240,20 @@ export default function UniqueVisitorsPage() {
 
       <main className="flex-1 pt-28 pb-20 px-4 sm:px-8 max-w-[1540px] w-full mx-auto space-y-8">
         {isAuthorized === false ? (
-          <div className="max-w-lg mx-auto glass-card p-8 rounded-3xl border border-[--border] text-center space-y-4 mt-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-[--bg-2] border border-[--accent-line] text-[--accent]">
+          <SpatialCard3D reveal intensity={5} lift={-3} className="max-w-lg mx-auto glass-card border-beam atelier-reticle p-8 rounded-3xl border border-[--border] text-center space-y-4 mt-10">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-[--bg-2] border border-[--accent-line] text-[--accent] relative z-10">
               Protected Telemetry Route
             </div>
             <h1
-              className="text-2xl sm:text-3xl font-black text-[--text]"
+              className="text-2xl sm:text-3xl font-bold text-[--text] relative z-10"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Admin Authentication Required
             </h1>
-            <p className="text-sm font-medium text-[--text-muted] leading-relaxed">
+            <p className="text-sm font-medium text-[--text-muted] leading-relaxed relative z-10">
               Visitor IP addresses, geolocation coordinates, and device telemetry are restricted to authenticated administrators.
             </p>
-            <div className="flex items-center justify-center gap-3 pt-2">
+            <div className="flex items-center justify-center gap-3 pt-2 relative z-10">
               <Link href="/admin" className="btn btn-primary text-xs py-3 px-6 font-bold">
                 Sign In at Admin Studio →
               </Link>
@@ -260,21 +261,24 @@ export default function UniqueVisitorsPage() {
                 ← Back to Portfolio
               </Link>
             </div>
-          </div>
+          </SpatialCard3D>
         ) : (
           <>
             {/* Top Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
+            <MotionReveal3D className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-[--bg-2] border border-[--accent-line] text-[--accent] mb-3">
                   <span className="w-2 h-2 rounded-full bg-[--accent] animate-ping" />
                   <span>Real-Time Visitor IP &amp; Geolocation Telemetry</span>
                 </div>
                 <h1
-                  className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[--text]"
+                  className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[--text]"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  Unique Visitors &amp; <span className="grad-text">Device Locations</span>
+                  Unique Visitors &amp;{' '}
+                  <span className="editorial-serif font-normal text-[1.12em] grad-text">
+                    Device Locations
+                  </span>
                 </h1>
                 <p className="text-base font-semibold text-[--text-muted] mt-2 max-w-3xl">
                   Live telemetry inspecting unique visitor IP addresses, City &amp; Country geolocation, GPS coordinates, ISP network providers, operating systems, and visited pages.
@@ -307,7 +311,7 @@ export default function UniqueVisitorsPage() {
                   Admin Studio →
                 </Link>
               </div>
-            </div>
+            </MotionReveal3D>
 
             {toast && (
               <div
@@ -325,68 +329,68 @@ export default function UniqueVisitorsPage() {
               </div>
             )}
 
-            {/* 4 Bold KPI Cards */}
+            {/* 4 Bold 3D KPI Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="glass-card p-6 rounded-2xl border border-[--border]">
-                <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--text-dim]">
+              <SpatialCard3D reveal revealDelay={0} intensity={6} lift={-3} className="glass-card p-6 rounded-2xl border border-[--border]">
+                <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--text-dim] relative z-10">
                   01 // Unique Visitor IPs
                 </div>
                 <div
-                  className="text-4xl font-black mt-2"
+                  className="text-4xl font-bold mt-2 relative z-10"
                   style={{ fontFamily: 'var(--font-display)', color: 'var(--accent)' }}
                 >
                   {stats.totalUnique}
                 </div>
-                <div className="text-xs font-semibold text-[--text-muted] mt-1">
+                <div className="text-xs font-semibold text-[--text-muted] mt-1 relative z-10">
                   Deduplicated by IP &amp; Device ID
                 </div>
-              </div>
+              </SpatialCard3D>
 
-              <div className="glass-card p-6 rounded-2xl border border-[--border]">
-                <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--text-dim]">
+              <SpatialCard3D reveal revealDelay={0.05} intensity={6} lift={-3} className="glass-card p-6 rounded-2xl border border-[--border]">
+                <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--text-dim] relative z-10">
                   02 // Total Page Sessions
                 </div>
                 <div
-                  className="text-4xl font-black mt-2 text-[--text]"
+                  className="text-4xl font-bold mt-2 text-[--text] relative z-10"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {stats.totalViews}
                 </div>
-                <div className="text-xs font-semibold text-[--text-muted] mt-1">
+                <div className="text-xs font-semibold text-[--text-muted] mt-1 relative z-10">
                   Cumulative Portfolio Route Views
                 </div>
-              </div>
+              </SpatialCard3D>
 
-              <div className="glass-card p-6 rounded-2xl border border-[--border]">
-                <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--text-dim]">
+              <SpatialCard3D reveal revealDelay={0.1} intensity={6} lift={-3} className="glass-card p-6 rounded-2xl border border-[--border]">
+                <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--text-dim] relative z-10">
                   03 // Countries Reached
                 </div>
                 <div
-                  className="text-4xl font-black mt-2 text-[--text]"
+                  className="text-4xl font-bold mt-2 text-[--text] relative z-10"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {stats.countries}
                 </div>
-                <div className="text-xs font-semibold text-[--text-muted] mt-1">
+                <div className="text-xs font-semibold text-[--text-muted] mt-1 relative z-10">
                   Verified Geo-IP Regions
                 </div>
-              </div>
+              </SpatialCard3D>
 
-              <div className="glass-card p-6 rounded-2xl border border-[--border]">
-                <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--text-dim]">
+              <SpatialCard3D reveal revealDelay={0.15} intensity={6} lift={-3} className="glass-card p-6 rounded-2xl border border-[--border]">
+                <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--text-dim] relative z-10">
                   04 // Device Form Factor
                 </div>
                 <div
-                  className="text-3xl font-black mt-2 text-[--text]"
+                  className="text-3xl font-bold mt-2 text-[--text] relative z-10"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   💻 {stats.desktop} <span className="text-base font-mono text-[--text-dim]">/</span> 📱{' '}
                   {stats.mobile}
                 </div>
-                <div className="text-xs font-semibold text-[--text-muted] mt-1">
+                <div className="text-xs font-semibold text-[--text-muted] mt-1 relative z-10">
                   Desktop vs Mobile &amp; Tablet
                 </div>
-              </div>
+              </SpatialCard3D>
             </div>
 
             {/* Country Distribution + Search/Filter */}

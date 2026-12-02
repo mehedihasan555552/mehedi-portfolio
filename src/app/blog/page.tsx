@@ -19,7 +19,7 @@ export default function BlogIndexPage() {
   return (
     <>
       <Navbar />
-      <main className="min-h-screen pt-24 pb-20">
+      <main className="min-h-screen pt-28 pb-20">
         <BlogListClient />
       </main>
       <Footer />

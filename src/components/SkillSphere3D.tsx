@@ -42,8 +42,8 @@ const SPHERE_SKILLS: Array<{ label: string; cat: number }> = [
   { label: 'Django DRF', cat: 5 },
 ]
 
-const CAT_COLORS_DARK = ['#3ddc84', '#2dd4bf', '#ffa657', '#56b6f7', '#a3e635', '#a78bfa']
-const CAT_COLORS_LIGHT = ['#16a34a', '#0284c7', '#d97706', '#2563eb', '#15803d', '#7c3aed']
+const CAT_COLORS_DARK = ['#f5b942', '#38bdf8', '#a78bfa', '#34d399', '#fb7185', '#fb923c']
+const CAT_COLORS_LIGHT = ['#b45309', '#1d4ed8', '#6d28d9', '#0f766e', '#be123c', '#0369a1']
 
 export default function SkillSphere3D({ activeCategory }: { activeCategory: number | null }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -201,7 +201,7 @@ export default function SkillSphere3D({ activeCategory }: { activeCategory: numb
         const baseAlpha = Math.max(0.03, (1 - avgZ) * (isDark ? 0.16 : 0.10))
         ctx.strokeStyle = matchCat
           ? palette[activeCat]
-          : (isDark ? `rgba(61, 220, 132, ${baseAlpha.toFixed(3)})` : `rgba(45, 55, 72, ${baseAlpha.toFixed(3)})`)
+          : (isDark ? `rgba(245, 185, 66, ${baseAlpha.toFixed(3)})` : `rgba(38, 42, 54, ${baseAlpha.toFixed(3)})`)
         ctx.lineWidth = matchCat ? 1.4 : 0.85
         ctx.beginPath()
         ctx.moveTo(p1.sx, p1.sy)
@@ -227,7 +227,7 @@ export default function SkillSphere3D({ activeCategory }: { activeCategory: numb
         ctx.font = `700 ${fontSize}px ui-monospace, monospace`
         ctx.textAlign = 'center'
         ctx.fillStyle = isHighlighted
-          ? (p.z < 0 ? (isDark ? '#ffffff' : '#0f172a') : color)
+          ? (p.z < 0 ? (isDark ? '#f5f2eb' : '#101218') : color)
           : (isDark ? '#64748b' : '#94a3b8')
         ctx.fillText(p.label, p.sx, p.sy - 7 * p.scale)
       }
@@ -261,10 +261,10 @@ export default function SkillSphere3D({ activeCategory }: { activeCategory: numb
   }, [])
 
   return (
-    <div className="glass-card spotlight border-beam p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between h-full">
+    <div className="glass-card spotlight border-beam atelier-reticle p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between h-full">
       <div className="flex items-center justify-between px-2 pt-1">
         <span className="text-[11.5px] font-mono font-bold uppercase tracking-[0.16em] text-[--accent] flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-[--accent] animate-pulse" />
+          <span className="status-dot" />
           3D Interactive Skill Sphere
         </span>
         <span className="text-[11px] font-mono text-[--text-dim]">

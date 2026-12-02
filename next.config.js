@@ -37,6 +37,10 @@ const nextConfig = {
     removeConsole: process.env.NODE_ENV === 'production',
   },
 
+  experimental: {
+    optimizePackageImports: ['framer-motion'],
+  },
+
   images: {
     unoptimized: true,
     remotePatterns: [

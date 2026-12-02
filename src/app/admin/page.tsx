@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
 import { useTheme } from '@/context/ThemeContext'
 import RichTextEditor from '@/components/RichTextEditor'
+import { SpatialCard3D } from '@/components/Spatial3D'
 import type { BlogPost, TableOfContentItem } from '@/data/blogs'
 import type {
   ProjectItem,
@@ -1224,7 +1225,12 @@ export default function AdminDashboardPage() {
            FULL-SCREEN ADMIN LOGIN PORTAL (HIGH CONTRAST & EASY TO READ)
            ══════════════════════════════════════════════════════════════ */
         <main className="flex-1 flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden">
-          <div className="w-full max-w-lg glass-card p-8 sm:p-10 rounded-3xl border border-[--border] shadow-2xl relative z-10">
+          <SpatialCard3D
+            reveal
+            intensity={4}
+            lift={-2}
+            className="w-full max-w-lg glass-card border-beam atelier-reticle p-8 sm:p-10 rounded-3xl border border-[--border] shadow-2xl relative z-10"
+          >
             <div className="flex items-center justify-between mb-6">
               <Link
                 href="/"
@@ -1359,7 +1365,7 @@ export default function AdminDashboardPage() {
               <span>Protected by HttpOnly Signed Session</span>
               <span className="text-[--accent]">Rate-Limited</span>
             </div>
-          </div>
+          </SpatialCard3D>
         </main>
       ) : (
         /* ══════════════════════════════════════════════════════════════

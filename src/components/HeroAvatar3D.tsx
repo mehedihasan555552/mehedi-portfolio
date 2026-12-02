@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
 import { safeImageSrc } from '@/lib/sanitize'
+import { ATELIER_EASE } from './Spatial3D'
 import me from '../../images/professional-mehedi.png'
 
 export interface TechBadgeItem {
@@ -15,15 +16,19 @@ export interface TechBadgeItem {
 }
 
 export const TECH_STACK: TechBadgeItem[] = [
-  { label: 'System Design', angle: -38, index: 0, delay: 0 },
-  { label: 'LangGraph',     angle:  22, index: 1, delay: 0.5 },
-  { label: 'LLM Gateways',  angle: 142, index: 2, delay: 1.0 },
-  { label: 'Hybrid RAG',    angle: 192, index: 3, delay: 1.5 },
-  { label: 'FastAPI',       angle: 238, index: 4, delay: 2.0 },
-  { label: 'Agentic AI',    angle: 292, index: 5, delay: 2.5, isSpecial: true },
+  { label: 'System Design', angle: -35, index: 0, delay: 0 },
+  { label: 'LangGraph',     angle:  25, index: 1, delay: 0.5 },
+  { label: 'LLM Gateways',  angle:  85, index: 2, delay: 1.0 },
+  { label: 'Hybrid RAG',    angle: 145, index: 3, delay: 1.5 },
+  { label: 'FastAPI',       angle: 205, index: 4, delay: 2.0 },
+  { label: 'Agentic AI',    angle: 265, index: 5, delay: 2.5, isSpecial: true },
 ]
 
-function GeodesicCoreCanvas() {
+function GeodesicCoreCanvas({
+  pointerRef,
+}: {
+  pointerRef: React.MutableRefObject<{ nx: number; ny: number }>
+}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
@@ -32,7 +37,9 @@ function GeodesicCoreCanvas() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const size = 390
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    const size = 400
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
     canvas.width = size * dpr
     canvas.height = size * dpr
@@ -60,7 +67,6 @@ function GeodesicCoreCanvas() {
       }
     }
 
-    // Inner counter-rotating octahedron shell for layered 3D depth
     const innerOct: [number, number, number][] = [
       [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1],
     ]
@@ -74,6 +80,7 @@ function GeodesicCoreCanvas() {
     let isInView = true
     let angleY = 0
     let angleX = 0.35
+    let lastDraw = 0
 
     const projectSet = (
       pts: [number, number, number][],
@@ -100,22 +107,28 @@ function GeodesicCoreCanvas() {
       })
     }
 
-    const render = () => {
+    const render = (now: number) => {
       if (!isInView) return
+      if (!prefersReduced && now - lastDraw < 30) {
+        animId = requestAnimationFrame(render)
+        return
+      }
+      lastDraw = now
+
       ctx.clearRect(0, 0, size, size)
       const isDark = document.documentElement.classList.contains('dark')
-      angleY += 0.0075
-      angleX += 0.0038
+      const { nx, ny } = pointerRef.current
+      angleY += 0.009 + nx * 0.014
+      angleX += 0.0045 + ny * 0.009
 
       const cx = size * 0.5
       const cy = size * 0.5
 
-      const proj = projectSet(rawVertices, angleY, angleX, 158, cx, cy)
-      const projInner = projectSet(innerOct, -angleY * 1.25, angleX * 0.85, 118, cx, cy)
+      const proj = projectSet(rawVertices, angleY, angleX, 168, cx, cy)
+      const projInner = projectSet(innerOct, -angleY * 1.25, angleX * 0.85, 126, cx, cy)
 
-      // Outer icosahedron wireframe
-      ctx.lineWidth = 1.25
-      ctx.strokeStyle = isDark ? 'rgba(61, 220, 132, 0.30)' : 'rgba(4, 120, 87, 0.25)'
+      ctx.lineWidth = 1.2
+      ctx.strokeStyle = isDark ? 'rgba(245, 185, 66, 0.28)' : 'rgba(180, 83, 9, 0.22)'
       ctx.beginPath()
       for (const [i, j] of edges) {
         ctx.moveTo(proj[i].sx, proj[i].sy)
@@ -123,9 +136,8 @@ function GeodesicCoreCanvas() {
       }
       ctx.stroke()
 
-      // Inner counter-rotating octahedron wireframe
-      ctx.lineWidth = 1.05
-      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.26)' : 'rgba(3, 105, 161, 0.22)'
+      ctx.lineWidth = 1.0
+      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.22)' : 'rgba(29, 78, 216, 0.18)'
       ctx.beginPath()
       for (const [i, j] of innerEdges) {
         ctx.moveTo(projInner[i].sx, projInner[i].sy)
@@ -133,22 +145,23 @@ function GeodesicCoreCanvas() {
       }
       ctx.stroke()
 
-      // Vertices
-      ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.82)' : 'rgba(4, 120, 87, 0.78)'
+      ctx.fillStyle = isDark ? 'rgba(245, 185, 66, 0.80)' : 'rgba(180, 83, 9, 0.72)'
       for (const p of proj) {
         ctx.beginPath()
-        ctx.arc(p.sx, p.sy, 2.7 * p.scale, 0, Math.PI * 2)
+        ctx.arc(p.sx, p.sy, 2.4 * p.scale, 0, Math.PI * 2)
         ctx.fill()
       }
 
-      ctx.fillStyle = isDark ? 'rgba(167, 139, 250, 0.72)' : 'rgba(3, 105, 161, 0.65)'
+      ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.72)' : 'rgba(29, 78, 216, 0.62)'
       for (const p of projInner) {
         ctx.beginPath()
-        ctx.arc(p.sx, p.sy, 2.1 * p.scale, 0, Math.PI * 2)
+        ctx.arc(p.sx, p.sy, 2.0 * p.scale, 0, Math.PI * 2)
         ctx.fill()
       }
 
-      animId = requestAnimationFrame(render)
+      if (!prefersReduced) {
+        animId = requestAnimationFrame(render)
+      }
     }
 
     const obs = new IntersectionObserver(
@@ -169,12 +182,12 @@ function GeodesicCoreCanvas() {
       obs.disconnect()
       cancelAnimationFrame(animId)
     }
-  }, [])
+  }, [pointerRef])
 
   return (
     <canvas
       ref={canvasRef}
-      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] sm:w-[390px] sm:h-[390px] pointer-events-none"
+      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] h-[340px] sm:w-[400px] sm:h-[400px] pointer-events-none"
       aria-hidden="true"
     />
   )
@@ -188,10 +201,7 @@ function OrbitingBadge({ item }: { item: TechBadgeItem }) {
   return (
     <div
       className="hero-orbit-counter absolute pointer-events-auto"
-      style={{
-        left: `${x}%`,
-        top: `${y}%`,
-      }}
+      style={{ left: `${x}%`, top: `${y}%` }}
     >
       <div
         style={{
@@ -199,7 +209,7 @@ function OrbitingBadge({ item }: { item: TechBadgeItem }) {
         }}
       >
         <span
-          className={`skill-pill orbit-pill orbit-pill-${item.index} inline-flex items-center gap-1.5 text-[10.5px] sm:text-[11.5px] px-3.5 py-1.5 whitespace-nowrap shadow-lg`}
+          className={`skill-pill orbit-pill orbit-pill-${item.index} inline-flex items-center gap-1.5 text-[11px] sm:text-[12px] px-3 py-1.5 whitespace-nowrap shadow-lg`}
         >
           {item.isSpecial ? (
             <span className="relative flex h-2 w-2 flex-shrink-0" aria-hidden="true">
@@ -208,12 +218,12 @@ function OrbitingBadge({ item }: { item: TechBadgeItem }) {
             </span>
           ) : (
             <span
-              className="w-1.5 h-1.5 rounded-full flex-shrink-0 animate-pulse"
+              className="w-1.5 h-1.5 rounded-full flex-shrink-0"
               style={{ background: 'currentColor' }}
               aria-hidden="true"
             />
           )}
-          <span className="font-extrabold tracking-[-0.01em]">{item.label}</span>
+          <span className="font-extrabold tracking-tight">{item.label}</span>
         </span>
       </div>
     </div>
@@ -222,6 +232,7 @@ function OrbitingBadge({ item }: { item: TechBadgeItem }) {
 
 export default function HeroAvatar3D() {
   const containerRef = useRef<HTMLDivElement>(null)
+  const pointerRef = useRef({ nx: 0, ny: 0 })
   const { db } = usePortfolioData()
   const { profile } = db
 
@@ -234,13 +245,19 @@ export default function HeroAvatar3D() {
   const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     const rect = containerRef.current?.getBoundingClientRect()
     if (!rect) return
-    mouseX.set((e.clientX - rect.left) / rect.width - 0.5)
-    mouseY.set((e.clientY - rect.top) / rect.height - 0.5)
+    const nx = (e.clientX - rect.left) / rect.width - 0.5
+    const ny = (e.clientY - rect.top) / rect.height - 0.5
+    mouseX.set(nx)
+    mouseY.set(ny)
+    pointerRef.current.nx = nx
+    pointerRef.current.ny = ny
   }, [mouseX, mouseY])
 
   const handlePointerLeave = useCallback(() => {
     mouseX.set(0)
     mouseY.set(0)
+    pointerRef.current.nx = 0
+    pointerRef.current.ny = 0
   }, [mouseX, mouseY])
 
   const customAvatar =
@@ -249,11 +266,14 @@ export default function HeroAvatar3D() {
       : null
 
   return (
-    <div
+    <motion.div
       ref={containerRef}
+      initial={{ opacity: 0, scale: 0.94, y: 18 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ duration: 0.65, ease: ATELIER_EASE }}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="hero-orbit-stage relative flex flex-col items-center w-full pt-8 select-none"
+      className="hero-orbit-stage relative flex flex-col items-center w-full pt-8 sm:pt-10 select-none"
       style={{ perspective: 1200 }}
     >
       <motion.div
@@ -265,86 +285,77 @@ export default function HeroAvatar3D() {
         className="relative flex flex-col items-center"
       >
         <div
-          className="relative w-56 h-56 sm:w-64 sm:h-64 lg:w-72 lg:h-72"
+          className="relative w-52 h-52 sm:w-60 sm:h-60 lg:w-64 lg:h-64"
           style={{ transformStyle: 'preserve-3d' }}
         >
-          {/* Layer 0: 3D Rotating Geodesic Icosahedron Wireframe */}
-          <GeodesicCoreCanvas />
+          {/* Layer 0: Interactive 3D Geodesic Core */}
+          <GeodesicCoreCanvas pointerRef={pointerRef} />
 
-          {/* Layer 1: Expanding Live Sonar Pulse Rings */}
+          {/* Layer 1: Clean Circular Sonar & Gyro Rings (zero rotating square corners) */}
           <div
-            className="hero-sonar-ring absolute -inset-4 rounded-full pointer-events-none"
-            style={{ border: '1.5px solid rgb(var(--accent-rgb) / 0.38)' }}
+            className="hero-sonar-ring absolute -inset-5 rounded-full pointer-events-none"
+            style={{ border: '1.5px solid rgb(var(--accent-rgb) / 0.34)' }}
             aria-hidden="true"
           />
           <div
-            className="hero-sonar-ring-delayed absolute -inset-4 rounded-full pointer-events-none"
-            style={{ border: '1.5px solid rgb(var(--cyber-rgb) / 0.32)' }}
+            className="hero-sonar-ring-delayed absolute -inset-5 rounded-full pointer-events-none"
+            style={{ border: '1.5px solid rgb(var(--cyber-rgb) / 0.26)' }}
             aria-hidden="true"
           />
 
-          {/* Layer 2: Live Spinning Conic Energy Halo */}
+          {/* Layer 2: Circular Spinning Conic Energy Halo */}
           <div
-            className="absolute -inset-3 rounded-full animate-spin-slow pointer-events-none opacity-75"
+            className="absolute -inset-4 rounded-full animate-spin-slow pointer-events-none opacity-75"
             style={{
-              background: 'conic-gradient(from 0deg, transparent 0deg, var(--accent) 90deg, var(--cyber) 180deg, transparent 260deg, var(--signal) 330deg, transparent 360deg)',
+              background: 'conic-gradient(from 0deg, transparent 0deg, var(--accent) 85deg, var(--cyber) 175deg, transparent 255deg, var(--signal) 325deg, transparent 360deg)',
               maskImage: 'radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px))',
               WebkitMaskImage: 'radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px))',
             }}
             aria-hidden="true"
           />
 
-          {/* Layer 3: Outer Dashed Orbital Track with Travelling Satellites */}
+          {/* Layer 3: Outer Dashed Circular Orbital Track */}
           <div
             className="absolute rounded-full border border-dashed animate-spin-slow pointer-events-none"
             style={{
-              inset: '-38px',
+              inset: '-48px',
               borderColor: 'rgb(var(--accent-rgb) / 0.32)',
             }}
             aria-hidden="true"
           >
             <span
               className="absolute w-3 h-3 rounded-full -top-1.5 left-1/2 -translate-x-1/2"
-              style={{
-                background: 'var(--accent)',
-                boxShadow: '0 0 12px var(--accent)',
-              }}
+              style={{ background: 'var(--accent)', boxShadow: '0 0 12px var(--accent)' }}
             />
             <span
               className="absolute w-2.5 h-2.5 rounded-full -bottom-1.5 left-1/2 -translate-x-1/2"
-              style={{
-                background: 'var(--cyber)',
-                boxShadow: '0 0 10px var(--cyber)',
-              }}
+              style={{ background: 'var(--cyber)', boxShadow: '0 0 10px var(--cyber)' }}
             />
           </div>
 
-          {/* Layer 4: Inner Counter-Rotating Dashed Track */}
+          {/* Layer 4: Inner Counter-Rotating Dashed Circular Track */}
           <div
             className="absolute rounded-full border border-dashed animate-spin-rev pointer-events-none"
             style={{
-              inset: '-18px',
-              borderColor: 'rgb(var(--cyber-rgb) / 0.24)',
+              inset: '-26px',
+              borderColor: 'rgb(var(--cyber-rgb) / 0.26)',
             }}
             aria-hidden="true"
           >
             <span
               className="absolute w-2 h-2 rounded-full top-1/2 -left-1 -translate-y-1/2"
-              style={{
-                background: 'var(--signal)',
-                boxShadow: '0 0 8px var(--signal)',
-              }}
+              style={{ background: 'var(--signal)', boxShadow: '0 0 8px var(--signal)' }}
             />
           </div>
 
-          {/* Layer 5: Live Floating Central Portrait Frame */}
+          {/* Layer 5: Clean 3D Portrait Viewport (unobstructed face & shoulders) */}
           <motion.div
-            animate={{ y: [0, -7, 0] }}
+            animate={{ y: [0, -6, 0] }}
             transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
-            className="relative w-full h-full rounded-full overflow-hidden hero-photo-ring cursor-pointer group"
+            className="relative w-full h-full rounded-[32px] overflow-hidden hero-photo-ring cursor-pointer group"
             style={{
-              border: '3px solid var(--border-hi)',
-              boxShadow: 'var(--sh-3), 0 0 0 7px rgb(var(--accent-rgb) / 0.12)',
+              border: '2.5px solid var(--border-hi)',
+              boxShadow: 'var(--sh-3), 0 0 0 6px rgb(var(--accent-rgb) / 0.12)',
               transform: 'translateZ(30px)',
             }}
           >
@@ -356,7 +367,7 @@ export default function HeroAvatar3D() {
                 priority
                 unoptimized
                 className="object-cover transition-transform duration-500 group-hover:scale-105"
-                sizes="(max-width:640px) 224px, (max-width:1024px) 256px, 288px"
+                sizes="(max-width:640px) 208px, (max-width:1024px) 240px, 256px"
               />
             ) : (
               <Image
@@ -367,26 +378,23 @@ export default function HeroAvatar3D() {
                 fetchPriority="high"
                 quality={90}
                 className="object-cover transition-transform duration-500 group-hover:scale-105"
-                sizes="(max-width:640px) 224px, (max-width:1024px) 256px, 288px"
+                sizes="(max-width:640px) 208px, (max-width:1024px) 240px, 256px"
               />
             )}
 
-            {/* Subtle animated scanning light sheen */}
             <div
-              className="absolute inset-0 pointer-events-none opacity-25 group-hover:opacity-45 transition-opacity"
+              className="absolute inset-0 pointer-events-none opacity-20 group-hover:opacity-40 transition-opacity"
               style={{
-                background: 'linear-gradient(135deg, rgba(61, 220, 132, 0.22) 0%, transparent 50%, rgba(56, 189, 248, 0.22) 100%)',
+                background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.20) 0%, transparent 50%, rgba(56, 189, 248, 0.20) 100%)',
               }}
               aria-hidden="true"
             />
           </motion.div>
 
-          {/* Layer 6: Continuously Revolving 360° Orbital Tech Badges */}
+          {/* Layer 6: Clean Wide Orbit Track (zero overlap with portrait or nameplate) */}
           <div
             className="hero-orbit-ring absolute pointer-events-none"
-            style={{
-              inset: '-44px',
-            }}
+            style={{ inset: '-56px' }}
           >
             {TECH_STACK.map(item => (
               <OrbitingBadge key={item.label} item={item} />
@@ -394,34 +402,34 @@ export default function HeroAvatar3D() {
           </div>
         </div>
 
-        {/* Floating Nameplate */}
+        {/* Nameplate cleanly cleared below the outer orbital track */}
         <motion.div
           animate={{ y: [0, -4, 0] }}
           transition={{ duration: 4.6, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
-          className="relative z-10 -mt-5 px-6 py-2.5 glass-card border-beam text-center"
+          className="relative z-10 mt-14 sm:mt-16 px-6 py-3 glass-card border-beam text-center"
           style={{
             borderColor: 'var(--border-hi)',
             boxShadow: 'var(--sh-3)',
-            transform: 'translateZ(50px)',
+            transform: 'translateZ(46px)',
           }}
         >
           <div className="flex items-center justify-center gap-2 mb-0.5">
             <span className="status-dot" aria-hidden="true" />
             <span
-              className="font-extrabold text-[13.5px] sm:text-[14.5px] tracking-tight"
+              className="font-extrabold text-[14.5px] sm:text-[15.5px] tracking-tight"
               style={{ fontFamily: 'var(--font-display)', color: 'var(--text)' }}
             >
               {profile.name}
             </span>
           </div>
           <div
-            className="font-mono text-[10.5px] sm:text-[11.5px] font-extrabold tracking-wide"
+            className="font-mono text-[11px] sm:text-[12px] font-extrabold tracking-wide"
             style={{ color: 'var(--accent)' }}
           >
             {profile.currentRole} @ {profile.currentCompany}
           </div>
         </motion.div>
       </motion.div>
-    </div>
+    </motion.div>
   )
 }
