@@ -1,33 +1,20 @@
 'use client'
 import { useEffect } from 'react'
+import { motion, useScroll, useSpring } from 'framer-motion'
 
 /**
- * Lightweight, zero-lag page effects:
- *   • Scroll-progress bar (rAF throttled)
- *   • Card-scoped 3D tilt & spotlight (only updates the hovered card, never mutates documentElement)
- *   • No custom mouse cursor ring/dot (native OS cursor only)
+ * Full-site Framer Motion scroll-progress ribbon + lightweight .tilt-3d pointer fallback.
  */
 export default function SiteEffects() {
+  const { scrollYProgress } = useScroll()
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 220,
+    damping: 30,
+    restDelta: 0.001,
+  })
+
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-
-    const bar = document.getElementById('scroll-progress')
-    const doc = document.documentElement
-    let frame = 0
-    let queued = false
-
-    const paintScroll = () => {
-      queued = false
-      if (!bar) return
-      const max = doc.scrollHeight - window.innerHeight
-      bar.style.setProperty('--p', String(max > 0 ? Math.min(1, window.scrollY / max) : 0))
-    }
-
-    const onScroll = () => {
-      if (queued) return
-      queued = true
-      frame = requestAnimationFrame(paintScroll)
-    }
 
     let pointerQueued = false
     let lastEvent: PointerEvent | null = null
@@ -83,20 +70,21 @@ export default function SiteEffects() {
       }
     }
 
-    paintScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll, { passive: true })
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     document.addEventListener('pointerleave', onPointerLeave, { passive: true })
 
     return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
       window.removeEventListener('pointermove', onPointerMove)
       document.removeEventListener('pointerleave', onPointerLeave)
     }
   }, [])
 
-  return <div id="scroll-progress" className="scroll-progress" aria-hidden="true" />
+  return (
+    <motion.div
+      id="scroll-progress"
+      className="scroll-progress"
+      style={{ scaleX, transformOrigin: 'left' }}
+      aria-hidden="true"
+    />
+  )
 }

@@ -2,34 +2,17 @@
 import { useEffect, useRef, memo } from 'react'
 import { useTheme } from '@/context/ThemeContext'
 
-const AI_NODE_LABELS = [
-  'LLM::Core',
-  'LangGraph',
-  'Hybrid_RAG',
-  'Attn(Q,K,V)',
-  'Multi-Agent',
-  'Ragas::0.98',
-  'vLLM',
-  'Embed[1536]',
-  'Guardrail',
-  'Qdrant_DB',
-  'FastAPI',
-  'Token_Stream',
-]
-
-interface AINode {
+interface ConstellationNode {
   x: number
   y: number
-  z: number
   vx: number
   vy: number
   radius: number
   colorIdx: number
-  label: string | null
   isHub: boolean
 }
 
-interface TokenPulse {
+interface SignalPulse {
   fromIdx: number
   toIdx: number
   progress: number
@@ -38,11 +21,10 @@ interface TokenPulse {
 }
 
 /**
- * LiveBackground — Ultra-Smooth, Zero-Lag Live AI Neural & Token Network
- * Engineered for 60fps performance:
- *   • Uses 1x native CSS resolution (no 4x Retina pixel fill overhead)
- *   • Lean 24-node AI topology (14 on mobile) with zero per-frame gradient allocations
- *   • Crisp, luminous Light Mode (Alabaster Pearl + Emerald/Sky wash) & Obsidian Dark Mode
+ * LiveBackground v2 (Lightweight Edition):
+ * - 14 nodes desktop / 8 mobile (~91 pair checks, <0.04ms)
+ * - Throttled to ~24fps to maximize scrolling speed & battery life
+ * - Clean dot-constellation mesh without cluttered floating text labels
  */
 function LiveBackgroundComponent() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -68,8 +50,8 @@ function LiveBackgroundComponent() {
     let animFrame = 0
     let isVisible = true
 
-    let nodes: AINode[] = []
-    let pulses: TokenPulse[] = []
+    let nodes: ConstellationNode[] = []
+    let pulses: SignalPulse[] = []
     let maxDist = 210
     let pulseTimer = 0
 
@@ -77,16 +59,15 @@ function LiveBackgroundComponent() {
       width = window.innerWidth
       height = window.innerHeight
 
-      // 1x resolution keeps GPU fill-rate minimal and eliminates scroll/animation lag
       canvas.width = width
       canvas.height = height
       canvas.style.width = `${width}px`
       canvas.style.height = `${height}px`
 
       const isMobile = width < 768
-      maxDist = isMobile ? 150 : 225
-      const count = isMobile ? 14 : 24
-      const hubCount = isMobile ? 6 : 11
+      maxDist = isMobile ? 140 : 210
+      const count = isMobile ? 8 : 14
+      const hubCount = isMobile ? 3 : 5
 
       nodes = []
       for (let i = 0; i < count; i++) {
@@ -94,12 +75,10 @@ function LiveBackgroundComponent() {
         nodes.push({
           x: Math.random() * width,
           y: Math.random() * height,
-          z: isHub ? 1 : 0.72,
-          vx: (Math.random() - 0.5) * 0.38,
-          vy: (Math.random() - 0.5) * 0.38,
-          radius: isHub ? 3.2 : 2.0,
+          vx: (Math.random() - 0.5) * 0.28,
+          vy: (Math.random() - 0.5) * 0.28,
+          radius: isHub ? 2.6 : 1.7,
           colorIdx: i % 3,
-          label: isHub ? AI_NODE_LABELS[i % AI_NODE_LABELS.length] : null,
           isHub,
         })
       }
@@ -119,30 +98,34 @@ function LiveBackgroundComponent() {
     document.addEventListener('visibilitychange', handleVisibilityChange)
 
     let lastTime = performance.now()
+    let lastDraw = 0
 
     const render = (now: number) => {
       if (!isVisible) return
 
-      const dt = Math.min(now - lastTime, 50)
+      // ~24fps cap keeps CPU & GPU idle for smooth 60/120fps scrolling
+      if (!prefersReducedMotion && now - lastDraw < 40) {
+        animFrame = requestAnimationFrame(render)
+        return
+      }
+      lastDraw = now
+
+      const dt = Math.min(now - lastTime, 60)
       lastTime = now
       const step = dt / 16.666
 
       ctx.clearRect(0, 0, width, height)
-
       const dark = isDarkRef.current
 
-      // Pre-computed palette strings (zero string/gradient allocation overhead)
       const nodePalette = dark
-        ? ['rgba(61, 220, 132, 0.85)', 'rgba(56, 189, 248, 0.82)', 'rgba(167, 139, 250, 0.80)']
-        : ['rgba(16, 185, 129, 0.72)', 'rgba(14, 165, 233, 0.68)', 'rgba(99, 102, 241, 0.65)']
+        ? ['rgba(245, 185, 66, 0.68)', 'rgba(56, 189, 248, 0.62)', 'rgba(167, 139, 250, 0.58)']
+        : ['rgba(180, 83, 9, 0.55)', 'rgba(29, 78, 216, 0.50)', 'rgba(109, 40, 217, 0.45)']
 
-      const ringColor = dark ? 'rgba(61, 220, 132, 0.26)' : 'rgba(16, 185, 129, 0.24)'
-      const labelColor = dark ? 'rgba(110, 231, 183, 0.52)' : 'rgba(15, 23, 42, 0.46)'
+      const ringColor = dark ? 'rgba(245, 185, 66, 0.20)' : 'rgba(180, 83, 9, 0.18)'
       const pulseColors = dark
-        ? ['#3ddc84', '#38bdf8', '#a78bfa']
-        : ['#10b981', '#0284c7', '#6366f1']
+        ? ['#f5b942', '#38bdf8', '#a78bfa']
+        : ['#b45309', '#1d4ed8', '#6d28d9']
 
-      // 1. Update positions
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i]
         n.x += n.vx * step
@@ -154,7 +137,6 @@ function LiveBackgroundComponent() {
         else if (n.y > height + 20) n.y = -20
       }
 
-      // 2. Draw AI neural edges (O(N^2) on N=24 is only 276 checks — <0.1ms!)
       const connectedPairs: Array<[number, number]> = []
       ctx.lineWidth = 1
 
@@ -162,16 +144,14 @@ function LiveBackgroundComponent() {
         const n1 = nodes[i]
         for (let j = i + 1; j < nodes.length; j++) {
           const n2 = nodes[j]
-          const dx = n2.x - n1.x
-          const dy = n2.y - n1.y
-          const dist = Math.hypot(dx, dy)
+          const dist = Math.hypot(n2.x - n1.x, n2.y - n1.y)
 
           if (dist < maxDist) {
             connectedPairs.push([i, j])
-            const alpha = (1 - dist / maxDist) * (dark ? 0.18 : 0.14)
+            const alpha = (1 - dist / maxDist) * (dark ? 0.11 : 0.08)
             ctx.strokeStyle = dark
-              ? `rgba(61, 220, 132, ${alpha.toFixed(3)})`
-              : `rgba(16, 185, 129, ${alpha.toFixed(3)})`
+              ? `rgba(245, 185, 66, ${alpha.toFixed(3)})`
+              : `rgba(180, 83, 9, ${alpha.toFixed(3)})`
             ctx.beginPath()
             ctx.moveTo(n1.x, n1.y)
             ctx.lineTo(n2.x, n2.y)
@@ -180,9 +160,8 @@ function LiveBackgroundComponent() {
         }
       }
 
-      // 3. Spawn & draw live AI token pulses along edges
       pulseTimer += step
-      if (pulseTimer > 22 && connectedPairs.length > 0 && pulses.length < 8) {
+      if (pulseTimer > 28 && connectedPairs.length > 0 && pulses.length < 5) {
         pulseTimer = 0
         const pair = connectedPairs[Math.floor(Math.random() * connectedPairs.length)]
         const flip = Math.random() > 0.5
@@ -190,7 +169,7 @@ function LiveBackgroundComponent() {
           fromIdx: flip ? pair[0] : pair[1],
           toIdx: flip ? pair[1] : pair[0],
           progress: 0,
-          speed: 0.012 + Math.random() * 0.012,
+          speed: 0.011 + Math.random() * 0.009,
           colorIdx: Math.floor(Math.random() * 3),
         })
       }
@@ -214,13 +193,9 @@ function LiveBackgroundComponent() {
 
         ctx.fillStyle = pulseColors[pkt.colorIdx]
         ctx.beginPath()
-        ctx.arc(px, py, 2.4, 0, Math.PI * 2)
+        ctx.arc(px, py, 2.0, 0, Math.PI * 2)
         ctx.fill()
       }
-
-      // 4. Draw AI nodes and subtle telemetry labels
-      ctx.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace'
-      ctx.textAlign = 'left'
 
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i]
@@ -228,7 +203,7 @@ function LiveBackgroundComponent() {
         if (n.isHub) {
           ctx.strokeStyle = ringColor
           ctx.beginPath()
-          ctx.arc(n.x, n.y, n.radius * 2.3, 0, Math.PI * 2)
+          ctx.arc(n.x, n.y, n.radius * 2.4, 0, Math.PI * 2)
           ctx.stroke()
         }
 
@@ -236,11 +211,6 @@ function LiveBackgroundComponent() {
         ctx.beginPath()
         ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2)
         ctx.fill()
-
-        if (n.label) {
-          ctx.fillStyle = labelColor
-          ctx.fillText(n.label, n.x + 9, n.y + 3)
-        }
       }
 
       if (!prefersReducedMotion) {
@@ -266,37 +236,37 @@ function LiveBackgroundComponent() {
       className="fixed inset-0 pointer-events-none -z-10 overflow-hidden"
       aria-hidden="true"
     >
-      {/* ── Layer 1: Zero-Lag GPU-Composited Ambient Mesh Wash (Dark & Light Modes) ── */}
+      {/* Layer 1: GPU-Composited Ambient Studio Wash */}
       <div
         className="absolute inset-0 transition-opacity duration-500"
         style={{
           background: isDark
-            ? 'radial-gradient(circle at 14% 16%, rgba(61, 220, 132, 0.11) 0%, transparent 42%), ' +
-              'radial-gradient(circle at 86% 24%, rgba(56, 189, 248, 0.09) 0%, transparent 42%), ' +
-              'radial-gradient(circle at 22% 82%, rgba(167, 139, 250, 0.07) 0%, transparent 45%), ' +
-              'radial-gradient(circle at 82% 84%, rgba(45, 212, 191, 0.08) 0%, transparent 42%)'
-            : 'radial-gradient(circle at 12% 14%, rgba(16, 185, 129, 0.11) 0%, transparent 44%), ' +
-              'radial-gradient(circle at 88% 18%, rgba(14, 165, 233, 0.10) 0%, transparent 44%), ' +
-              'radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.90) 0%, transparent 65%), ' +
-              'radial-gradient(circle at 18% 85%, rgba(99, 102, 241, 0.07) 0%, transparent 45%), ' +
-              'radial-gradient(circle at 85% 86%, rgba(16, 185, 129, 0.09) 0%, transparent 45%)',
+            ? 'radial-gradient(circle at 14% 14%, rgba(245, 185, 66, 0.10) 0%, transparent 44%), ' +
+              'radial-gradient(circle at 86% 20%, rgba(56, 189, 248, 0.08) 0%, transparent 44%), ' +
+              'radial-gradient(circle at 22% 84%, rgba(167, 139, 250, 0.06) 0%, transparent 46%), ' +
+              'radial-gradient(circle at 82% 86%, rgba(251, 113, 133, 0.05) 0%, transparent 44%)'
+            : 'radial-gradient(circle at 12% 14%, rgba(180, 83, 9, 0.08) 0%, transparent 46%), ' +
+              'radial-gradient(circle at 88% 18%, rgba(29, 78, 216, 0.07) 0%, transparent 46%), ' +
+              'radial-gradient(circle at 50% 50%, rgba(255, 253, 249, 0.88) 0%, transparent 65%), ' +
+              'radial-gradient(circle at 18% 85%, rgba(109, 40, 217, 0.05) 0%, transparent 46%), ' +
+              'radial-gradient(circle at 85% 86%, rgba(180, 83, 9, 0.06) 0%, transparent 46%)',
         }}
       />
 
-      {/* ── Layer 2: Subtle Architectural Dot/Grid Matrix ── */}
+      {/* Layer 2: Precision Architectural Dot Matrix */}
       <div
         className="absolute inset-0"
         style={{
           backgroundImage: isDark
-            ? 'radial-gradient(rgba(61, 220, 132, 0.12) 1px, transparent 1px)'
-            : 'radial-gradient(rgba(15, 23, 42, 0.075) 1px, transparent 1px)',
-          backgroundSize: '32px 32px',
-          maskImage: 'radial-gradient(ellipse 85% 75% at 50% 45%, #000 30%, transparent 90%)',
-          WebkitMaskImage: 'radial-gradient(ellipse 85% 75% at 50% 45%, #000 30%, transparent 90%)',
+            ? 'radial-gradient(rgba(245, 185, 66, 0.10) 1px, transparent 1px)'
+            : 'radial-gradient(rgba(16, 18, 24, 0.07) 1px, transparent 1px)',
+          backgroundSize: '36px 36px',
+          maskImage: 'radial-gradient(ellipse 86% 78% at 50% 45%, #000 30%, transparent 90%)',
+          WebkitMaskImage: 'radial-gradient(ellipse 86% 78% at 50% 45%, #000 30%, transparent 90%)',
         }}
       />
 
-      {/* ── Layer 3: Lightweight 60fps Live AI Neural & Token Stream Canvas ── */}
+      {/* Layer 3: Lightweight Constellation Canvas */}
       <canvas
         ref={canvasRef}
         className="absolute inset-0 pointer-events-none block"

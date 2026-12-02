@@ -14,8 +14,9 @@ module.exports = {
       fontFamily: {
         sans:    ['var(--font-body)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         body:    ['var(--font-body)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        italic:  ['var(--font-italic)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['var(--font-display)', 'ui-monospace', 'monospace'],
+        serif:   ['var(--font-serif)', 'Georgia', 'serif'],
+        italic:  ['var(--font-serif)', 'Georgia', 'serif'],
+        display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono:    ['var(--font-mono)', 'ui-monospace', 'monospace'],
       },
       colors: {

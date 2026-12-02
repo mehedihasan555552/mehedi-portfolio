@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BLOG_CATEGORIES } from '@/data/blogs'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
+import { safeImageSrc } from '@/lib/sanitize'
+import { SpatialCard3D, MotionReveal3D, ATELIER_EASE } from '@/components/Spatial3D'
 
 const ClockIcon = () => (
   <svg className="w-3.5 h-3.5 inline-block mr-1 opacity-70" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
@@ -38,34 +40,37 @@ export default function BlogListClient() {
   return (
     <div className="container-x">
       {/* ── Page Header ── */}
-      <div className="max-w-3xl mb-12">
+      <MotionReveal3D className="max-w-3xl mb-12">
         <div className="announce-badge font-bold mb-4" style={{ borderColor: 'var(--accent-line)', color: 'var(--accent)' }}>
           <span className="status-dot" aria-hidden="true" />
-          Technical Engineering Notebook · 10 Production Playbooks
+          Engineering Notebook · {blogs.length} Production Playbooks
         </div>
 
         <h1
-          className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-[-0.025em] mb-4"
+          className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.03em] mb-4"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Agentic AI &amp; <span className="gradient-text">Systems Architecture</span>
+          Agentic AI &amp;{' '}
+          <span className="editorial-serif font-normal text-[1.12em] gradient-text">
+            Systems Architecture
+          </span>
         </h1>
 
-        <p className="text-base sm:text-[18.5px] font-medium text-[--text-muted] leading-relaxed">
-          Deep architectural breakdowns by a Senior AI/LLM Engineer with 5+ years building production AI systems and scalable Python backends. Exploring multi-agent orchestration, hybrid RAG, tool-enabled agents, guardrails, and evaluation frameworks.
+        <p className="text-base sm:text-[18.5px] font-semibold text-[--text-muted] leading-relaxed">
+          Architectural playbooks from 5+ years building production AI systems and scalable Python backends — covering multi-agent orchestration, hybrid RAG, sandboxed tool calling, guardrails, and automated evaluations.
         </p>
-      </div>
+      </MotionReveal3D>
 
       {/* ── Featured Spotlight (Hero Post) ── */}
       {featuredPost && activeCategory === 'All' && !search && (
         <section aria-label="Featured Article" className="mb-16">
-          <motion.div
-            whileHover={{ y: -4 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-            className="group relative glass-card glass-card-hover spotlight overflow-hidden grid lg:grid-cols-12 gap-0 tilt-3d"
+          <SpatialCard3D
+            reveal
+            intensity={3.5}
+            lift={-4}
+            className="group relative glass-card border-beam atelier-reticle overflow-hidden grid lg:grid-cols-12 gap-0"
             style={{ borderRadius: 'var(--r-xl)' }}
           >
-            <div className="tilt-glare" />
 
             <Link
               href={`/blog/${featuredPost.slug}`}
@@ -77,7 +82,7 @@ export default function BlogListClient() {
             {/* Image side */}
             <div className="relative lg:col-span-7 h-64 sm:h-80 lg:h-full min-h-[300px] overflow-hidden">
               <Image
-                src={featuredPost.image}
+                src={safeImageSrc(featuredPost.image)}
                 alt={featuredPost.imageAlt}
                 fill
                 priority
@@ -90,10 +95,10 @@ export default function BlogListClient() {
                 aria-hidden="true"
               />
               <span
-                className="absolute top-4 left-4 px-4 py-1.5 text-[12px] font-extrabold uppercase tracking-[0.06em] backdrop-blur-md"
+                className="absolute top-4 left-4 px-3.5 py-1.5 text-[11px] font-mono font-bold uppercase tracking-[0.08em] backdrop-blur-md"
                 style={{
-                  borderRadius: '9999px',
-                  background: 'rgb(2 8 5 / 0.82)',
+                  borderRadius: '7px',
+                  background: 'rgb(7 8 13 / 0.84)',
                   border: '1px solid rgb(var(--accent-rgb) / 0.55)',
                   color: 'var(--accent)',
                   boxShadow: '0 0 16px -2px rgb(var(--accent-rgb) / 0.35)',
@@ -145,7 +150,7 @@ export default function BlogListClient() {
                 </span>
               </div>
             </div>
-          </motion.div>
+          </SpatialCard3D>
         </section>
       )}
 
@@ -202,7 +207,7 @@ export default function BlogListClient() {
           <div className="relative min-w-[260px] md:w-80">
             <input
               type="text"
-              placeholder="Search across all 10 articles..."
+              placeholder={`Search across ${blogs.length} playbooks...`}
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="w-full px-4 py-2.5 pl-10 text-[14px] rounded-full outline-none transition-all duration-200"
@@ -240,30 +245,35 @@ export default function BlogListClient() {
       {filteredPosts.length > 0 ? (
         <motion.div layout className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           <AnimatePresence mode="popLayout">
-            {filteredPosts.map(post => (
-              <motion.article
+            {filteredPosts.map((post, idx) => (
+              <motion.div
                 key={post.slug}
                 layout
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, y: 18, rotateX: 6 }}
+                whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
                 exit={{ opacity: 0, scale: 0.94 }}
-                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                whileHover={{ y: -6 }}
-                className="group relative glass-card glass-card-hover spotlight overflow-hidden flex flex-col h-full tilt-3d"
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ duration: 0.45, delay: Math.min(idx * 0.04, 0.24), ease: ATELIER_EASE }}
+                style={{ transformPerspective: 1100 }}
+                className="h-full"
               >
-                <div className="tilt-glare" />
+                <SpatialCard3D
+                  intensity={5.5}
+                  lift={-5}
+                  className="group relative glass-card overflow-hidden flex flex-col h-full"
+                >
 
-                <Link
-                  href={`/blog/${post.slug}`}
-                  className="absolute inset-0 z-10 focus-visible:outline-none"
-                  aria-label={`Read ${post.title}`}
-                  prefetch
-                />
+                  <Link
+                    href={`/blog/${post.slug}`}
+                    className="absolute inset-0 z-10 focus-visible:outline-none"
+                    aria-label={`Read ${post.title}`}
+                    prefetch
+                  />
 
                 {/* Cover image */}
                 <div className="relative h-52 overflow-hidden flex-shrink-0">
                   <Image
-                    src={post.image}
+                    src={safeImageSrc(post.image)}
                     alt={post.imageAlt}
                     fill
                     loading="lazy"
@@ -273,16 +283,16 @@ export default function BlogListClient() {
                   />
                   <span
                     className="absolute inset-0"
-                    style={{ background: 'linear-gradient(to top, rgb(3 8 6 / 0.88), rgb(3 8 6 / 0.22) 55%, transparent)' }}
+                    style={{ background: 'linear-gradient(to top, rgb(7 8 13 / 0.88), rgb(7 8 13 / 0.22) 55%, transparent)' }}
                     aria-hidden="true"
                   />
 
                   <span
                     className="absolute top-3 left-3 px-2.5 py-1 text-[11px] font-mono font-bold uppercase tracking-[0.08em] backdrop-blur-md"
                     style={{
-                      borderRadius: 'var(--r-sm)',
-                      background: 'rgb(2 8 5 / 0.72)',
-                      border: '1px solid rgb(var(--accent-rgb) / 0.45)',
+                      borderRadius: 'var(--r-xs)',
+                      background: 'rgb(7 8 13 / 0.80)',
+                      border: '1px solid rgb(var(--accent-rgb) / 0.50)',
                       color: 'var(--accent)',
                     }}
                   >
@@ -363,7 +373,8 @@ export default function BlogListClient() {
                     </span>
                   </div>
                 </div>
-              </motion.article>
+                </SpatialCard3D>
+              </motion.div>
             ))}
           </AnimatePresence>
         </motion.div>

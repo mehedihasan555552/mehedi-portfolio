@@ -2,8 +2,11 @@
 import { useState, useEffect, useCallback, useMemo, memo } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { motion, useScroll, useSpring } from 'framer-motion'
 import type { BlogPost } from '@/data/blogs'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
+import { safeHref, safeImageSrc } from '@/lib/sanitize'
+import { SpatialCard3D, MotionReveal3D } from '@/components/Spatial3D'
 import me from '@/../images/professional-mehedi.png'
 
 /* ─── Copy Button for Code Blocks ─── */
@@ -232,7 +235,7 @@ function MarkdownRenderer({ content }: { content: string }) {
               {block.items.map((item, liIdx) => (
                 <li key={liIdx} className="flex items-start gap-3">
                   <span className="w-1.5 h-1.5 rounded-full mt-3 flex-shrink-0" style={{ background: 'var(--accent)' }} />
-                  <span className="flex-1" dangerouslySetInnerHTML={{ __html: formatInline(item) }} />
+                  <span className="flex-1">{renderInline(item)}</span>
                 </li>
               ))}
             </ul>
@@ -292,22 +295,90 @@ function MarkdownRenderer({ content }: { content: string }) {
           <p
             key={idx}
             className="text-[16.5px] sm:text-[17.5px] leading-[1.8] text-[--text-muted]"
-            dangerouslySetInnerHTML={{ __html: formatInline(block.text) }}
-          />
+          >
+            {renderInline(block.text)}
+          </p>
         )
       })}
     </div>
   )
 }
 
-/* Format bold, italic, inline code, images, and links in markdown text */
-function formatInline(text: string): string {
-  return text
-    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" class="my-5 rounded-xl border border-[var(--border)] max-h-[460px] w-auto object-cover shadow-md" />')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="text-[var(--accent)] underline underline-offset-4 font-semibold">$1</a>')
-    .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-[--text]">$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em class="italic text-[--text]">$1</em>')
-    .replace(/`([^`]+)`/g, '<code class="px-2 py-0.5 rounded text-[13.5px] font-mono bg-[var(--bg-2)] text-[var(--accent)] border border-[var(--border)]">$1</code>')
+/* Safely render inline markdown (images, links, bold, italic, inline code) as React nodes without dangerouslySetInnerHTML */
+const INLINE_TOKEN_RE = /(!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g
+
+function renderInline(text: string): React.ReactNode[] {
+  const parts = text.split(INLINE_TOKEN_RE)
+  return parts.map((part, idx) => {
+    if (!part) return null
+
+    if (part.startsWith('![')) {
+      const m = part.match(/^!\[([^\]]*)\]\(([^)]+)\)$/)
+      if (m) {
+        const src = safeImageSrc(m[2], '')
+        if (!src) return part
+        return (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={idx}
+            src={src}
+            alt={m[1]}
+            className="my-5 rounded-xl border border-[var(--border)] max-h-[460px] w-auto object-cover shadow-md"
+          />
+        )
+      }
+    }
+
+    if (part.startsWith('[')) {
+      const m = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/)
+      if (m) {
+        const href = safeHref(m[2], { allowHash: true })
+        if (href === '#') {
+          return <span key={idx}>{m[1]}</span>
+        }
+        return (
+          <a
+            key={idx}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[var(--accent)] underline underline-offset-4 font-semibold"
+          >
+            {m[1]}
+          </a>
+        )
+      }
+    }
+
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold text-[--text]">
+          {part.slice(2, -2)}
+        </strong>
+      )
+    }
+
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <em key={idx} className="italic text-[--text]">
+          {part.slice(1, -1)}
+        </em>
+      )
+    }
+
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="px-2 py-0.5 rounded text-[13.5px] font-mono bg-[var(--bg-2)] text-[var(--accent)] border border-[var(--border)]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      )
+    }
+
+    return part
+  })
 }
 
 /* ─── Main Client Component ─── */
@@ -330,16 +401,12 @@ export default memo(function BlogPostClient({
     [db.blogs, blog?.slug, initialRelated]
   )
   const [activeSection, setActiveSection] = useState<string>('')
-  const [readingProgress, setReadingProgress] = useState(0)
+  const { scrollYProgress } = useScroll()
+  const readingScaleX = useSpring(scrollYProgress, { stiffness: 220, damping: 30, restDelta: 0.001 })
 
-  // Track scroll position to update reading progress & active TOC item
+  // Track active TOC item on scroll
   useEffect(() => {
     const handleScroll = () => {
-      const totalHeight = document.documentElement.scrollHeight - window.innerHeight
-      if (totalHeight > 0) {
-        setReadingProgress(Math.min(100, Math.max(0, (window.scrollY / totalHeight) * 100)))
-      }
-
       const headings = blog.tableOfContents.map(h => document.getElementById(h.id)).filter(Boolean) as HTMLElement[]
       for (let i = headings.length - 1; i >= 0; i--) {
         const el = headings[i]
@@ -357,11 +424,11 @@ export default memo(function BlogPostClient({
   return (
     <>
       {/* ── Reading Progress Bar ── */}
-      <div
-        className="fixed top-0 left-0 right-0 h-[3px] z-[60] pointer-events-none transition-all duration-75"
+      <motion.div
+        className="fixed top-0 left-0 right-0 h-[3px] z-[60] pointer-events-none origin-left"
         style={{
           background: 'linear-gradient(90deg, var(--accent-deep), var(--accent) 70%, var(--signal))',
-          width: `${readingProgress}%`,
+          scaleX: readingScaleX,
           boxShadow: '0 0 10px rgb(var(--accent-rgb) / 0.65)',
         }}
         aria-hidden="true"
@@ -403,15 +470,14 @@ export default memo(function BlogPostClient({
               </div>
 
               <h1
-                className="text-3xl sm:text-4xl md:text-5xl font-black tracking-[-0.025em] leading-[1.12] mb-4 text-[--text]"
+                className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-[-0.03em] leading-[1.08] mb-4 text-[--text]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 {blog.title}
               </h1>
 
               <p
-                className="text-lg sm:text-xl font-medium italic text-[--text-muted] leading-relaxed mb-6"
-                style={{ fontFamily: 'var(--font-italic)' }}
+                className="editorial-serif text-xl sm:text-2xl text-[--text-muted] leading-relaxed mb-6"
               >
                 {blog.tagline}
               </p>
@@ -441,9 +507,13 @@ export default memo(function BlogPostClient({
             </div>
 
             {/* Hero image preview */}
-            <div className="lg:col-span-4 relative h-64 sm:h-72 rounded-xl overflow-hidden glass-card border border-[--border]">
+            <SpatialCard3D
+              intensity={6}
+              lift={-4}
+              className="lg:col-span-4 relative h-64 sm:h-72 rounded-xl overflow-hidden glass-card border border-[--border] atelier-reticle"
+            >
               <Image
-                src={blog.image}
+                src={safeImageSrc(blog.image)}
                 alt={blog.imageAlt}
                 fill
                 priority
@@ -455,7 +525,7 @@ export default memo(function BlogPostClient({
                 className="absolute inset-0 bg-gradient-to-t from-[--bg]/80 via-transparent to-transparent"
                 aria-hidden="true"
               />
-            </div>
+            </SpatialCard3D>
           </div>
         </div>
       </header>
@@ -467,13 +537,12 @@ export default memo(function BlogPostClient({
           {/* ══ Sticky Sidebar (TOC + Scorecard) ══ */}
           <aside className="lg:col-span-4 lg:sticky lg:top-28 space-y-6 order-2 lg:order-1">
             {/* Executive Key Takeaways */}
-            <div className="glass-card spotlight p-5 sm:p-6 rounded-lg border border-[--border] tilt-3d">
-              <div className="tilt-glare" />
-              <h3 className="text-[12.5px] font-mono font-bold uppercase tracking-wider text-[--accent] mb-3.5 flex items-center gap-2">
+            <SpatialCard3D reveal intensity={5} lift={-3} className="glass-card p-5 sm:p-6 rounded-lg border border-[--border]">
+              <h3 className="text-[12.5px] font-mono font-bold uppercase tracking-wider text-[--accent] mb-3.5 flex items-center gap-2 relative z-10">
                 <span className="w-1.5 h-3.5 rounded-full bg-[--accent]" />
                 Executive Takeaways
               </h3>
-              <ul className="space-y-2.5">
+              <ul className="space-y-2.5 relative z-10">
                 {blog.keyTakeaways.map((takeaway, i) => (
                   <li key={i} className="flex items-start gap-2.5 text-[14px] font-medium text-[--text-muted] leading-relaxed">
                     <span className="text-[--accent] font-mono font-bold mt-0.5">0{i + 1}</span>
@@ -481,16 +550,15 @@ export default memo(function BlogPostClient({
                   </li>
                 ))}
               </ul>
-            </div>
+            </SpatialCard3D>
 
             {/* Performance Metrics Scorecard */}
             {blog.metrics && blog.metrics.length > 0 && (
-              <div className="glass-card spotlight p-5 sm:p-6 rounded-lg border border-[--border] tilt-3d">
-                <div className="tilt-glare" />
-                <h3 className="text-[12px] font-mono font-bold uppercase tracking-wider text-[--text-dim] mb-3.5">
-                  // Production Benchmarks
+              <SpatialCard3D reveal revealDelay={0.05} intensity={5} lift={-3} className="glass-card p-5 sm:p-6 rounded-lg border border-[--border]">
+                <h3 className="text-[12px] font-mono font-bold uppercase tracking-wider text-[--text-dim] mb-3.5 relative z-10">
+                  Production Benchmarks
                 </h3>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2.5 relative z-10">
                   {blog.metrics.map(metric => (
                     <div
                       key={metric.label}
@@ -506,7 +574,7 @@ export default memo(function BlogPostClient({
                     </div>
                   ))}
                 </div>
-              </div>
+              </SpatialCard3D>
             )}
 
             {/* Table of Contents */}
@@ -539,17 +607,16 @@ export default memo(function BlogPostClient({
             )}
 
             {/* Author Profile Card */}
-            <div className="glass-card spotlight p-6 rounded-lg border border-[--border] text-center tilt-3d">
-              <div className="tilt-glare" />
-              <div className="relative w-16 h-16 mx-auto rounded-full overflow-hidden mb-3 border-2 border-[--accent]">
+            <SpatialCard3D reveal revealDelay={0.1} intensity={5} lift={-3} className="glass-card p-6 rounded-lg border border-[--border] text-center">
+              <div className="relative w-16 h-16 mx-auto rounded-full overflow-hidden mb-3 border-2 border-[--accent] z-10">
                 <Image src={me} alt="Mehedi Hasan" fill className="object-cover" sizes="64px" />
               </div>
-              <div className="font-extrabold text-[16px] text-[--text]">Md Mehedi Hasan</div>
-              <div className="text-[12.5px] font-mono font-bold text-[--accent] mt-0.5">Sr. AI/LLM Engineer</div>
-              <p className="text-[13.5px] font-medium text-[--text-muted] mt-2 leading-relaxed">
+              <div className="font-extrabold text-[16px] text-[--text] relative z-10">Md Mehedi Hasan</div>
+              <div className="text-[12.5px] font-mono font-bold text-[--accent] mt-0.5 relative z-10">Sr. AI/LLM Engineer</div>
+              <p className="text-[13.5px] font-medium text-[--text-muted] mt-2 leading-relaxed relative z-10">
                 Specialized in multi-agent systems, RAG pipelines, agent orchestration, and scalable Python backends.
               </p>
-              <div className="mt-4 flex justify-center gap-2">
+              <div className="mt-4 flex justify-center gap-2 relative z-10">
                 <a
                   href="https://www.linkedin.com/in/mehedihasan555552/"
                   target="_blank"
@@ -565,7 +632,7 @@ export default memo(function BlogPostClient({
                   Hire Me
                 </a>
               </div>
-            </div>
+            </SpatialCard3D>
           </aside>
 
           {/* ══ Main Column (Article Content) ══ */}
@@ -590,10 +657,10 @@ export default memo(function BlogPostClient({
             <div className="mt-8 p-6 glass-card rounded-lg flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
                 <h4 className="font-extrabold text-[17px] text-[--text]">Enjoyed this engineering playbook?</h4>
-                <p className="text-[13.5px] font-medium text-[--text-muted] mt-0.5">Explore our other in-depth articles on production AI.</p>
+                <p className="text-[14px] font-semibold text-[--text-muted] mt-0.5">Explore more deep-dive guides on production AI architecture.</p>
               </div>
               <Link href="/blog" className="btn btn-primary text-[13.5px] font-bold">
-                View All 10 Playbooks →
+                View All {db.blogs.length} Playbooks →
               </Link>
             </div>
           </main>
@@ -616,39 +683,41 @@ export default memo(function BlogPostClient({
             </div>
 
             <div className="grid md:grid-cols-3 gap-6">
-              {related.map(rel => (
-                <Link
-                  key={rel.slug}
-                  href={`/blog/${rel.slug}`}
-                  prefetch
-                  className="group glass-card glass-card-hover spotlight rounded-lg overflow-hidden flex flex-col tilt-3d"
-                >
-                  <div className="tilt-glare" />
-                  <div className="relative h-40 overflow-hidden">
-                    <Image
-                      src={rel.image}
-                      alt={rel.imageAlt}
-                      fill
-                      loading="lazy"
-                      className="object-cover transition-transform duration-700 group-hover:scale-105"
-                      sizes="(max-width:768px) 100vw, 33vw"
-                    />
-                    <span className="absolute bottom-2 left-2 text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-black/70 text-white">
-                      {rel.category}
-                    </span>
-                  </div>
-                  <div className="p-4 sm:p-5 flex flex-col flex-1">
-                    <h3
-                      className="font-extrabold text-[16px] leading-snug group-hover:text-[--accent] transition-colors line-clamp-2 mb-2"
-                      style={{ fontFamily: 'var(--font-display)' }}
+              {related.map((rel, idx) => (
+                <MotionReveal3D key={rel.slug} delay={idx * 0.06} className="h-full">
+                  <SpatialCard3D intensity={5} lift={-4} className="h-full">
+                    <Link
+                      href={`/blog/${rel.slug}`}
+                      prefetch
+                      className="group glass-card rounded-lg overflow-hidden flex flex-col h-full"
                     >
-                      {rel.title}
-                    </h3>
-                    <p className="text-[13.5px] sm:text-[14px] font-medium text-[--text-muted] line-clamp-2 mt-auto">
-                      {rel.excerpt}
-                    </p>
-                  </div>
-                </Link>
+                      <div className="relative h-40 overflow-hidden">
+                        <Image
+                          src={safeImageSrc(rel.image)}
+                          alt={rel.imageAlt}
+                          fill
+                          loading="lazy"
+                          className="object-cover transition-transform duration-700 group-hover:scale-105"
+                          sizes="(max-width:768px) 100vw, 33vw"
+                        />
+                        <span className="absolute bottom-2 left-2 text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-black/70 text-white">
+                          {rel.category}
+                        </span>
+                      </div>
+                      <div className="p-4 sm:p-5 flex flex-col flex-1 relative z-10">
+                        <h3
+                          className="font-bold text-[16px] leading-snug group-hover:text-[--accent] transition-colors line-clamp-2 mb-2"
+                          style={{ fontFamily: 'var(--font-display)' }}
+                        >
+                          {rel.title}
+                        </h3>
+                        <p className="text-[13.5px] sm:text-[14px] font-medium text-[--text-muted] line-clamp-2 mt-auto">
+                          {rel.excerpt}
+                        </p>
+                      </div>
+                    </Link>
+                  </SpatialCard3D>
+                </MotionReveal3D>
               ))}
             </div>
           </section>

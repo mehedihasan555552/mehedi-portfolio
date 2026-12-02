@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
 import { useTheme } from '@/context/ThemeContext'
 import RichTextEditor from '@/components/RichTextEditor'
+import { SpatialCard3D } from '@/components/Spatial3D'
 import type { BlogPost, TableOfContentItem } from '@/data/blogs'
 import type {
   ProjectItem,
@@ -12,10 +13,11 @@ import type {
   CertificationItem,
 } from '@/data/defaultDb'
 import type { VisitorRecord } from '@/app/api/visitors/route'
-
-const DEFAULT_ADMIN_EMAIL = 'mehedi@gmail.com'
-const DEFAULT_ADMIN_PASS = 'Mehedihasan1.###'
-const AUTH_SESSION_KEY = 'mehedi_admin_session_v1'
+import {
+  escapeCsvCell,
+  hasPrototypePollutionKey,
+  validatePortfolioDb,
+} from '@/lib/sanitize'
 
 type AdminTab =
   | 'overview'
@@ -60,8 +62,12 @@ export default function AdminDashboardPage() {
   const { db, isLoaded, updateDb, resetToDefaults } = usePortfolioData()
   const { theme, toggle } = useTheme()
 
-  // Authentication state
+  // Authentication state (server-backed HttpOnly cookie session)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [authChecking, setAuthChecking] = useState(true)
+  const [authConfigured, setAuthConfigured] = useState(true)
+  const [authSubmitting, setAuthSubmitting] = useState(false)
+  const [adminEmail, setAdminEmail] = useState('')
   const [emailInput, setEmailInput] = useState('')
   const [passwordInput, setPasswordInput] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -223,14 +229,28 @@ export default function AdminDashboardPage() {
     setStatsText(db.profile.stats.map(s => `${s.label}: ${s.value}`).join('\n'))
   }, [db.profile])
 
-  // Restore session
+  // Verify active server session cookie on mount
   useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(AUTH_SESSION_KEY)
-      if (saved === 'authenticated') {
-        setIsAuthenticated(true)
-      }
-    } catch {}
+    let active = true
+    fetch('/api/auth', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(data => {
+        if (!active) return
+        setAuthConfigured(data?.configured !== false)
+        if (data?.authenticated) {
+          setIsAuthenticated(true)
+          setAdminEmail(String(data.email || ''))
+        } else {
+          setIsAuthenticated(false)
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setAuthChecking(false)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   const notify = (type: 'success' | 'error' | 'info', text: string) => {
@@ -245,6 +265,10 @@ export default function AdminDashboardPage() {
     setLoadingMedia(true)
     try {
       const res = await fetch('/api/upload', { cache: 'no-store' })
+      if (res.status === 401) {
+        setIsAuthenticated(false)
+        return
+      }
       const data = await res.json()
       if (data?.ok && Array.isArray(data.images)) {
         setMediaImages(data.images)
@@ -261,6 +285,10 @@ export default function AdminDashboardPage() {
     setLoadingVisitors(true)
     try {
       const res = await fetch('/api/visitors', { cache: 'no-store' })
+      if (res.status === 401) {
+        setIsAuthenticated(false)
+        return
+      }
       const data = await res.json()
       if (data?.ok && Array.isArray(data.visitors)) {
         setVisitors(data.visitors)
@@ -293,6 +321,11 @@ export default function AdminDashboardPage() {
         method: 'POST',
         body: formData,
       })
+      if (res.status === 401) {
+        setIsAuthenticated(false)
+        notify('error', 'Session expired. Please sign in again.')
+        return
+      }
       const data = await res.json()
       if (data?.ok && data?.url) {
         onSuccessUrl(data.url)
@@ -314,30 +347,42 @@ export default function AdminDashboardPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setAuthError('')
+    setAuthSubmitting(true)
 
-    const cleanEmail = emailInput.trim().toLowerCase()
-    const cleanPass = passwordInput
-
-    if (
-      cleanEmail === DEFAULT_ADMIN_EMAIL.toLowerCase() &&
-      cleanPass === DEFAULT_ADMIN_PASS
-    ) {
-      setIsAuthenticated(true)
-      try {
-        sessionStorage.setItem(AUTH_SESSION_KEY, 'authenticated')
-      } catch {}
-      notify('success', 'Signed in to Full-Page Admin Studio (mehedi@gmail.com).')
-    } else {
-      setAuthError('Invalid credentials. Please check your admin email and password.')
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: emailInput.trim(),
+          password: passwordInput,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && data?.ok && data?.authenticated) {
+        setIsAuthenticated(true)
+        setAdminEmail(String(data.email || emailInput.trim()))
+        setPasswordInput('')
+        notify('success', `Signed in to Full-Page Admin Studio (${data.email || 'Admin'}).`)
+      } else {
+        setAuthError(
+          data?.error || 'Invalid credentials. Please check your admin email and password.'
+        )
+      }
+    } catch {
+      setAuthError('Unable to reach authentication service.')
+    } finally {
+      setAuthSubmitting(false)
     }
   }
 
-  const handleLogout = () => {
-    setIsAuthenticated(false)
-    setPasswordInput('')
+  const handleLogout = async () => {
     try {
-      sessionStorage.removeItem(AUTH_SESSION_KEY)
+      await fetch('/api/auth', { method: 'DELETE' })
     } catch {}
+    setIsAuthenticated(false)
+    setAdminEmail('')
+    setPasswordInput('')
   }
 
   /* ─── BLOG CRUD HANDLERS ─── */
@@ -457,11 +502,17 @@ export default function AdminDashboardPage() {
       return { ...prev, blogs: updatedBlogs }
     })
 
+    if (!res.ok) {
+      notify('error', res.error || 'Failed to save blog post.')
+      if (res.status === 401) setIsAuthenticated(false)
+      return
+    }
+
     setShowBlogModal(false)
     setEditingBlogSlug(null)
     notify(
       'success',
-      `Blog "${newPost.title}" published & saved (${res.savedLocation || 'localStorage'})!`
+      `Blog "${newPost.title}" published & saved (${res.savedLocation || 'server'})!`
     )
   }
 
@@ -587,11 +638,17 @@ export default function AdminDashboardPage() {
       return { ...prev, projects: updated }
     })
 
+    if (!res.ok) {
+      notify('error', res.error || 'Failed to save project.')
+      if (res.status === 401) setIsAuthenticated(false)
+      return
+    }
+
     setShowProjectModal(false)
     setEditingProjectId(null)
     notify(
       'success',
-      `Project "${newProj.title}" saved to database (${res.savedLocation || 'localStorage'})!`
+      `Project "${newProj.title}" saved to database (${res.savedLocation || 'server'})!`
     )
   }
 
@@ -638,9 +695,15 @@ export default function AdminDashboardPage() {
       profile: updatedProfile,
     }))
 
+    if (!res.ok) {
+      notify('error', res.error || 'Failed to save profile.')
+      if (res.status === 401) setIsAuthenticated(false)
+      return
+    }
+
     notify(
       'success',
-      `Profile, Hero Orbit Photo & Contact info saved (${res.savedLocation || 'localStorage'})!`
+      `Profile, Hero Orbit Photo & Contact info saved (${res.savedLocation || 'server'})!`
     )
   }
 
@@ -856,11 +919,20 @@ export default function AdminDashboardPage() {
     reader.onload = async event => {
       try {
         const parsed = JSON.parse(String(event.target?.result || '{}'))
-        if (parsed && parsed.profile && Array.isArray(parsed.blogs)) {
-          await updateDb(parsed)
+        if (hasPrototypePollutionKey(parsed)) {
+          notify('error', 'Rejected JSON file containing forbidden keys.')
+          return
+        }
+        const validated = validatePortfolioDb(parsed)
+        if (!validated.ok) {
+          notify('error', validated.error || 'Invalid JSON format.')
+          return
+        }
+        const res = await updateDb(validated.data)
+        if (res.ok) {
           notify('success', 'Imported local-db.json successfully!')
         } else {
-          notify('error', 'Invalid JSON format.')
+          notify('error', res.error || 'Failed to import database.')
         }
       } catch {
         notify('error', 'Could not parse JSON file.')
@@ -923,6 +995,7 @@ export default function AdminDashboardPage() {
   const handleSimulateVisitor = async () => {
     const sampleMocks = [
       {
+        simulate: true,
         visitorId: `v-sim-${Date.now()}`,
         ip: `104.28.${Math.floor(Math.random() * 220) + 10}.${Math.floor(Math.random() * 240) + 10}`,
         city: 'Toronto',
@@ -941,6 +1014,7 @@ export default function AdminDashboardPage() {
         path: '/blog/production-multi-agent-orchestration',
       },
       {
+        simulate: true,
         visitorId: `v-sim-${Date.now()}`,
         ip: `118.179.${Math.floor(Math.random() * 200) + 15}.${Math.floor(Math.random() * 240) + 10}`,
         city: 'Dhaka',
@@ -959,6 +1033,7 @@ export default function AdminDashboardPage() {
         path: '/',
       },
       {
+        simulate: true,
         visitorId: `v-sim-${Date.now()}`,
         ip: `35.198.${Math.floor(Math.random() * 200) + 10}.${Math.floor(Math.random() * 240) + 10}`,
         city: 'Tokyo',
@@ -1014,24 +1089,24 @@ export default function AdminDashboardPage() {
       'Last Active',
     ]
     const rows = visitors.map(v => [
-      v.visitorId,
-      v.ip,
-      v.city,
-      v.region,
-      v.country,
-      formatCoord(v.latitude, 23.8103),
-      formatCoord(v.longitude, 90.4125),
-      v.timezone,
-      `"${String(v.isp || '').replace(/"/g, '""')}"`,
-      v.deviceType,
-      v.os,
-      v.browser,
-      v.screen,
-      v.visitCount || 1,
-      `"${safePages(v.pagesVisited).join(' | ')}"`,
-      v.lastActive,
+      escapeCsvCell(v.visitorId),
+      escapeCsvCell(v.ip),
+      escapeCsvCell(v.city),
+      escapeCsvCell(v.region),
+      escapeCsvCell(v.country),
+      escapeCsvCell(formatCoord(v.latitude, 23.8103)),
+      escapeCsvCell(formatCoord(v.longitude, 90.4125)),
+      escapeCsvCell(v.timezone),
+      escapeCsvCell(v.isp),
+      escapeCsvCell(v.deviceType),
+      escapeCsvCell(v.os),
+      escapeCsvCell(v.browser),
+      escapeCsvCell(v.screen),
+      escapeCsvCell(v.visitCount || 1),
+      escapeCsvCell(safePages(v.pagesVisited).join(' | ')),
+      escapeCsvCell(v.lastActive),
     ])
-    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
+    const csv = [headers.map(escapeCsvCell).join(','), ...rows.map(r => r.join(','))].join('\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -1150,7 +1225,12 @@ export default function AdminDashboardPage() {
            FULL-SCREEN ADMIN LOGIN PORTAL (HIGH CONTRAST & EASY TO READ)
            ══════════════════════════════════════════════════════════════ */
         <main className="flex-1 flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden">
-          <div className="w-full max-w-lg glass-card p-8 sm:p-10 rounded-3xl border border-[--border] shadow-2xl relative z-10">
+          <SpatialCard3D
+            reveal
+            intensity={4}
+            lift={-2}
+            className="w-full max-w-lg glass-card border-beam atelier-reticle p-8 sm:p-10 rounded-3xl border border-[--border] shadow-2xl relative z-10"
+          >
             <div className="flex items-center justify-between mb-6">
               <Link
                 href="/"
@@ -1221,9 +1301,10 @@ export default function AdminDashboardPage() {
                 <input
                   type="email"
                   required
+                  autoComplete="username"
                   value={emailInput}
                   onChange={e => setEmailInput(e.target.value)}
-                  placeholder="mehedi@gmail.com"
+                  placeholder="admin@example.com"
                   className="w-full px-4 py-3.5 rounded-xl text-sm font-bold outline-none transition-all bg-[--bg-2] border border-[--border] text-[--text]"
                 />
               </div>
@@ -1253,26 +1334,38 @@ export default function AdminDashboardPage() {
 
               <button
                 type="submit"
+                disabled={authSubmitting || authChecking}
                 className="btn btn-primary w-full justify-center py-4 text-sm font-extrabold mt-2"
               >
-                Sign In to Admin Studio →
+                {authChecking
+                  ? 'Verifying Session...'
+                  : authSubmitting
+                  ? 'Signing In...'
+                  : 'Sign In to Admin Studio →'}
               </button>
             </form>
 
-            <div className="mt-6 pt-5 border-t border-[--border] flex items-center justify-between text-xs font-mono font-bold text-[--text-muted]">
-              <span>Default Admin Credentials</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmailInput(DEFAULT_ADMIN_EMAIL)
-                  setPasswordInput(DEFAULT_ADMIN_PASS)
+            {!authConfigured && (
+              <div
+                className="mt-5 p-3.5 rounded-xl text-xs font-mono font-semibold"
+                style={{
+                  background: 'rgb(245 158 11 / 0.12)',
+                  border: '1px solid rgb(245 158 11 / 0.4)',
+                  color: '#d97706',
                 }}
-                className="text-[--accent] hover:underline font-extrabold"
               >
-                1-Click Auto-Fill Login ⚡
-              </button>
+                Server authentication is not configured. Set{' '}
+                <code>ADMIN_EMAIL</code>, <code>ADMIN_PASSWORD</code> (or{' '}
+                <code>ADMIN_PASSWORD_HASH</code>), and{' '}
+                <code>ADMIN_SESSION_SECRET</code> in your environment.
+              </div>
+            )}
+
+            <div className="mt-6 pt-5 border-t border-[--border] flex items-center justify-between text-xs font-mono font-bold text-[--text-muted]">
+              <span>Protected by HttpOnly Signed Session</span>
+              <span className="text-[--accent]">Rate-Limited</span>
             </div>
-          </div>
+          </SpatialCard3D>
         </main>
       ) : (
         /* ══════════════════════════════════════════════════════════════
@@ -1310,7 +1403,7 @@ export default function AdminDashboardPage() {
                     </div>
                     <span className="text-xs font-mono font-bold text-[--text-muted] flex items-center gap-1.5 mt-1">
                       <span className="w-2 h-2 rounded-full bg-[--accent] animate-pulse" />
-                      mehedi@gmail.com
+                      {adminEmail || 'Authenticated Admin'}
                     </span>
                   </div>
                 </div>
@@ -3779,11 +3872,13 @@ export default function AdminDashboardPage() {
                           )
                         )
                           return
-                        await resetToDefaults({
-                          email: DEFAULT_ADMIN_EMAIL,
-                          password: DEFAULT_ADMIN_PASS,
-                        })
-                        notify('info', 'Database reset to default portfolio content.')
+                        const res = await resetToDefaults()
+                        if (res.ok) {
+                          notify('info', 'Database reset to default portfolio content.')
+                        } else {
+                          notify('error', res.error || 'Failed to reset database.')
+                          if (res.status === 401) setIsAuthenticated(false)
+                        }
                       }}
                       className="px-4 py-3 rounded-xl text-xs font-mono font-extrabold ml-auto"
                       style={{

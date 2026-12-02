@@ -1,5 +1,6 @@
 'use client'
 import React, { useState, useRef, useMemo } from 'react'
+import { safeImageSrc } from '@/lib/sanitize'
 
 interface RichTextEditorProps {
   label?: string
@@ -119,15 +120,18 @@ export default function RichTextEditor({
       if (line.trim().startsWith('![')) {
         const match = line.match(/!\[(.*?)\]\((.*?)\)/)
         if (match) {
-          elements.push(
-            <figure key={i} className="my-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={match[2]} alt={match[1]} className="rounded-xl max-h-72 object-cover border border-[--border]" />
-              {match[1] && <figcaption className="text-xs font-mono text-[--text-dim] mt-1">{match[1]}</figcaption>}
-            </figure>
-          )
-          i++
-          continue
+          const safeSrc = safeImageSrc(match[2], '')
+          if (safeSrc) {
+            elements.push(
+              <figure key={i} className="my-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={safeSrc} alt={match[1]} className="rounded-xl max-h-72 object-cover border border-[--border]" />
+                {match[1] && <figcaption className="text-xs font-mono text-[--text-dim] mt-1">{match[1]}</figcaption>}
+              </figure>
+            )
+            i++
+            continue
+          }
         }
       }
 

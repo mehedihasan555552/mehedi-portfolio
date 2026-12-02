@@ -24,7 +24,7 @@ const AGENT_NODES: AgentNode3D[] = [
     x: 0,
     y: 0,
     z: 0,
-    color: '#3ddc84',
+    color: '#f5b942',
   },
   {
     id: 'rag',
@@ -57,7 +57,7 @@ const AGENT_NODES: AgentNode3D[] = [
     x: 0.85,
     y: -0.68,
     z: -0.6,
-    color: '#ffa657',
+    color: '#fb7185',
   },
   {
     id: 'guardrails',
@@ -68,7 +68,7 @@ const AGENT_NODES: AgentNode3D[] = [
     x: -0.9,
     y: -0.62,
     z: -0.55,
-    color: '#2dd4bf',
+    color: '#34d399',
   },
   {
     id: 'gateway',
@@ -79,7 +79,7 @@ const AGENT_NODES: AgentNode3D[] = [
     x: 0,
     y: 1.08,
     z: -0.75,
-    color: '#a3e635',
+    color: '#fb923c',
   },
 ]
 
@@ -128,7 +128,7 @@ export default function AgenticHolodeck3D() {
       const rect = canvas.parentElement?.getBoundingClientRect()
       width = rect ? rect.width : 540
       height = 340
-      dpr = 1
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = width * dpr
       canvas.height = height * dpr
       canvas.style.width = `${width}px`
@@ -139,7 +139,10 @@ export default function AgenticHolodeck3D() {
     resize()
     window.addEventListener('resize', resize, { passive: true })
 
+    let isInView = true
+
     const render = (now: number) => {
+      if (!isInView) return
       ctx.clearRect(0, 0, width, height)
       const isDark = document.documentElement.classList.contains('dark')
       const rot = rotRef.current
@@ -185,7 +188,7 @@ export default function AgenticHolodeck3D() {
       ctx.scale(1, Math.max(0.28, Math.abs(Math.sin(rot.x)) * 0.65 + 0.25))
       ctx.beginPath()
       ctx.arc(0, 0, scaleRadius * 1.12, 0, Math.PI * 2)
-      ctx.strokeStyle = isDark ? 'rgba(61, 220, 132, 0.14)' : 'rgba(45, 55, 72, 0.12)'
+      ctx.strokeStyle = isDark ? 'rgba(245, 185, 66, 0.16)' : 'rgba(180, 83, 9, 0.14)'
       ctx.lineWidth = 1
       ctx.setLineDash([5, 6])
       ctx.stroke()
@@ -195,11 +198,11 @@ export default function AgenticHolodeck3D() {
         const p1 = proj[i]
         const p2 = proj[j]
         const isHighlighted = p1.id === selectedRef.current || p2.id === selectedRef.current
-        const alpha = isHighlighted ? (isDark ? 0.58 : 0.45) : (isDark ? 0.20 : 0.14)
+        const alpha = isHighlighted ? (isDark ? 0.62 : 0.48) : (isDark ? 0.20 : 0.14)
 
         ctx.strokeStyle = isHighlighted
-          ? (isDark ? '#3ddc84' : '#16a34a')
-          : (isDark ? `rgba(148, 163, 184, ${alpha})` : `rgba(45, 55, 72, ${alpha})`)
+          ? (isDark ? '#f5b942' : '#b45309')
+          : (isDark ? `rgba(148, 163, 184, ${alpha})` : `rgba(38, 42, 54, ${alpha})`)
         ctx.lineWidth = isHighlighted ? 1.8 : 1.1
         ctx.beginPath()
         ctx.moveTo(p1.sx, p1.sy)
@@ -214,7 +217,7 @@ export default function AgenticHolodeck3D() {
         const px = p1.sx + (p2.sx - p1.sx) * pulse.t
         const py = p1.sy + (p2.sy - p1.sy) * pulse.t
 
-        ctx.fillStyle = isDark ? '#3ddc84' : '#16a34a'
+        ctx.fillStyle = isDark ? '#f5b942' : '#b45309'
         ctx.beginPath()
         ctx.arc(px, py, 2.6, 0, Math.PI * 2)
         ctx.fill()
@@ -227,7 +230,7 @@ export default function AgenticHolodeck3D() {
 
         if (isSel) {
           const halo = ctx.createRadialGradient(node.sx, node.sy, 2, node.sx, node.sy, node.r * 2.8)
-          halo.addColorStop(0, isDark ? 'rgba(61, 220, 132, 0.42)' : 'rgba(22, 163, 74, 0.28)')
+          halo.addColorStop(0, isDark ? 'rgba(245, 185, 66, 0.42)' : 'rgba(180, 83, 9, 0.28)')
           halo.addColorStop(1, 'transparent')
           ctx.fillStyle = halo
           ctx.beginPath()
@@ -245,7 +248,7 @@ export default function AgenticHolodeck3D() {
         )
         sphereGrad.addColorStop(0, '#ffffff')
         sphereGrad.addColorStop(0.35, node.color)
-        sphereGrad.addColorStop(1, isDark ? '#06140d' : '#1e293b')
+        sphereGrad.addColorStop(1, isDark ? '#0b0d14' : '#1e293b')
 
         ctx.fillStyle = sphereGrad
         ctx.beginPath()
@@ -259,16 +262,30 @@ export default function AgenticHolodeck3D() {
         ctx.font = `${isSel ? '700' : '600'} ${Math.round(11 * node.persp)}px ui-monospace, monospace`
         ctx.textAlign = 'center'
         ctx.fillStyle = isSel
-          ? (isDark ? '#3ddc84' : '#15803d')
-          : (isDark ? 'rgba(226, 232, 240, 0.88)' : 'rgba(17, 24, 39, 0.88)')
+          ? (isDark ? '#f5b942' : '#b45309')
+          : (isDark ? 'rgba(226, 232, 240, 0.88)' : 'rgba(16, 18, 24, 0.88)')
         ctx.fillText(node.label, node.sx, node.sy + node.r + 14)
       }
 
       animId = requestAnimationFrame(render)
     }
 
-    animId = requestAnimationFrame(render)
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        isInView = entry.isIntersecting
+        if (isInView) {
+          cancelAnimationFrame(animId)
+          animId = requestAnimationFrame(render)
+        } else {
+          cancelAnimationFrame(animId)
+        }
+      },
+      { threshold: 0.05 }
+    )
+    obs.observe(canvas)
+
     return () => {
+      obs.disconnect()
       cancelAnimationFrame(animId)
       window.removeEventListener('resize', resize)
     }
@@ -316,16 +333,19 @@ export default function AgenticHolodeck3D() {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className="mt-16 glass-card spotlight border-beam p-6 sm:p-8 overflow-hidden"
+      className="mt-16 glass-card spotlight border-beam atelier-reticle p-6 sm:p-8 overflow-hidden"
     >
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
           <span className="eyebrow mb-2">Interactive 3D Topology</span>
           <h3
-            className="text-xl sm:text-2xl font-extrabold tracking-tight"
+            className="text-xl sm:text-2xl font-bold tracking-tight"
             style={{ fontFamily: 'var(--font-display)', color: 'var(--text)' }}
           >
-            Production Multi-Agent &amp; Hybrid RAG <span style={{ color: 'var(--accent)' }}>3D Holodeck</span>
+            Production Multi-Agent &amp; Hybrid RAG{' '}
+            <span className="editorial-serif font-normal text-[1.15em]" style={{ color: 'var(--accent)' }}>
+              3D Holodeck
+            </span>
           </h3>
         </div>
         <div className="flex items-center gap-2.5">
@@ -374,11 +394,14 @@ export default function AgenticHolodeck3D() {
             {AGENT_NODES.map(node => {
               const on = node.id === selectedId
               return (
-                <button
+                <motion.button
                   key={node.id}
+                  whileHover={{ y: -2, scale: 1.02 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 450, damping: 24 }}
                   type="button"
                   onClick={() => setSelectedId(node.id)}
-                  className="text-left px-3 py-2.5 rounded-xl font-mono text-xs font-bold transition-all cursor-pointer flex items-center gap-2"
+                  className="text-left px-3 py-2.5 rounded-xl font-mono text-xs font-bold transition-colors cursor-pointer flex items-center gap-2"
                   style={{
                     background: on ? 'var(--accent-soft)' : 'var(--bg-2)',
                     border: `1.5px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
@@ -390,7 +413,7 @@ export default function AgenticHolodeck3D() {
                     style={{ background: node.color, boxShadow: on ? `0 0 8px ${node.color}` : 'none' }}
                   />
                   <span className="truncate">{node.label}</span>
-                </button>
+                </motion.button>
               )
             })}
           </div>
@@ -398,14 +421,15 @@ export default function AgenticHolodeck3D() {
           <AnimatePresence mode="wait">
             <motion.div
               key={activeNode.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.25 }}
+              initial={{ opacity: 0, y: 12, rotateX: 8 }}
+              animate={{ opacity: 1, y: 0, rotateX: 0 }}
+              exit={{ opacity: 0, y: -12, rotateX: -8 }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
               className="p-5 rounded-2xl"
               style={{
                 background: 'var(--bg-2)',
                 border: '1px solid var(--border-hi)',
+                transformPerspective: 900,
               }}
             >
               <div className="flex items-center justify-between gap-2 mb-2">

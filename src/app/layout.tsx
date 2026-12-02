@@ -1,11 +1,42 @@
 import type { Metadata } from 'next'
-import Script from 'next/script'
+import { Space_Grotesk, Instrument_Serif, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { PortfolioDataProvider } from '@/context/PortfolioDataContext'
 import SiteEffects from '@/components/SiteEffects'
 import VisitorTracker from '@/components/VisitorTracker'
-import LiveBackground from '@/components/LiveBackground'
+import AnalyticsScript from '@/components/AnalyticsScript'
+import MotionProvider from '@/components/MotionProvider'
+import AppShellClients from '@/components/AppShellClients'
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-space',
+  display: 'swap',
+})
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  variable: '--font-serif',
+  display: 'swap',
+})
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-jakarta',
+  display: 'swap',
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-jetbrains',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://mehediswpu.vercel.app'),
@@ -16,7 +47,7 @@ export const metadata: Metadata = {
   },
 
   description:
-    'Senior AI/LLM Engineer with 5+ years building production AI systems and scalable Python backends. Specialised in LLM-powered multi-agent systems, RAG pipelines, agent orchestration, and AI evaluation frameworks.',
+    'Senior AI/LLM Engineer with 5+ years building production AI systems and scalable Python backends. Specialized in multi-agent orchestration, hybrid RAG pipelines, LLM gateways, and AI evaluation frameworks.',
 
   keywords: [
     'Mehedi Hasan',
@@ -58,7 +89,7 @@ export const metadata: Metadata = {
       {
         rel: 'mask-icon',
         url: '/favicon.svg',
-        color: '#3ddc84',
+        color: '#f5b942',
       },
     ],
   },
@@ -67,8 +98,8 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: 'https://mehediswpu.vercel.app',
-    title: 'Md Mehedi Hasan | Sr. Full-Stack & LLM Engineer',
-    description: 'Building smart solutions with code & AI. Full-Stack · AI/ML · LLM.',
+    title: 'Md Mehedi Hasan | Senior AI/LLM Engineer & Systems Architect',
+    description: 'Architecting multi-agent systems, hybrid RAG pipelines, and resilient Python AI infrastructure.',
     siteName: 'Mehedi Hasan Portfolio',
     images: [
       {
@@ -82,7 +113,7 @@ export const metadata: Metadata = {
 
   twitter: {
     card: 'summary_large_image',
-    title: 'Md Mehedi Hasan | Sr. Full-Stack & LLM Engineer',
+    title: 'Md Mehedi Hasan | Senior AI/LLM Engineer & Systems Architect',
     creator: '@ridoy123439',
   },
 
@@ -119,28 +150,6 @@ const themeScript = `
 })();
 `
 
-const reb2bScript = `
-!function(key) {
-  if (window.reb2b) return;
-
-  window.reb2b = { loaded: true };
-
-  var s = document.createElement("script");
-  s.async = true;
-  s.src =
-    "https://ddwl4m2hdecbv.cloudfront.net/b/" +
-    key +
-    "/" +
-    key +
-    ".js.gz";
-
-  document
-    .getElementsByTagName("script")[0]
-    .parentNode
-    .insertBefore(s, document.getElementsByTagName("script")[0]);
-}("9NMMZHXX8YNW");
-`
-
 export default function RootLayout({
   children,
 }: {
@@ -150,32 +159,26 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className="dark scroll-smooth"
+      className={`${spaceGrotesk.variable} ${instrumentSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} dark scroll-smooth`}
       suppressHydrationWarning
     >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
 
       <body className="antialiased" suppressHydrationWarning>
         <ThemeProvider>
-          <PortfolioDataProvider>
-            <LiveBackground />
-            <SiteEffects />
-            <VisitorTracker />
-            {children}
-          </PortfolioDataProvider>
+          <MotionProvider>
+            <PortfolioDataProvider>
+              <AppShellClients />
+              <SiteEffects />
+              <VisitorTracker />
+              {children}
+            </PortfolioDataProvider>
+          </MotionProvider>
         </ThemeProvider>
 
-        <Script id="reb2b-snippet" strategy="beforeInteractive">
-          {reb2bScript}
-        </Script>
+        <AnalyticsScript />
       </body>
     </html>
   )

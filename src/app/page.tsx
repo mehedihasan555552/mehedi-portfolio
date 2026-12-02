@@ -1,29 +1,15 @@
 import Navbar from '@/components/Navbar'
 import Hero from '@/components/Hero'
-import About from '@/components/About'
-import Experience from '@/components/Experience'
-import Skills from '@/components/Skills'
-import Projects from '@/components/Projects'
-import BlogSection from '@/components/BlogSection'
-import Education from '@/components/Education'
-import Contact from '@/components/Contact'
-import Footer from '@/components/Footer'
+import HomeSections from '@/components/HomeSections'
 
 export default function Home() {
   return (
     <main>
-      {/* Navbar and Hero are SSR'd — visible immediately */}
+      {/* Navbar and Hero load immediately for instant LCP */}
       <Navbar />
       <Hero />
-      {/* Rest lazy-loads after initial paint */}
-      <About />
-      <Experience />
-      <Skills />
-      <Projects />
-      <BlogSection />
-      <Education />
-      <Contact />
-      <Footer />
+      {/* True Client-boundary code-split below-the-fold sections */}
+      <HomeSections />
     </main>
   )
 }
