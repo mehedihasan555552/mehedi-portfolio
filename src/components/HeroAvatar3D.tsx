@@ -127,8 +127,8 @@ function GeodesicCoreCanvas({
       const proj = projectSet(rawVertices, angleY, angleX, 168, cx, cy)
       const projInner = projectSet(innerOct, -angleY * 1.25, angleX * 0.85, 126, cx, cy)
 
-      ctx.lineWidth = 1.2
-      ctx.strokeStyle = isDark ? 'rgba(245, 185, 66, 0.28)' : 'rgba(180, 83, 9, 0.22)'
+      ctx.lineWidth = 1.15
+      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.24)' : 'rgba(37, 99, 235, 0.18)'
       ctx.beginPath()
       for (const [i, j] of edges) {
         ctx.moveTo(proj[i].sx, proj[i].sy)
@@ -137,7 +137,7 @@ function GeodesicCoreCanvas({
       ctx.stroke()
 
       ctx.lineWidth = 1.0
-      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.22)' : 'rgba(29, 78, 216, 0.18)'
+      ctx.strokeStyle = isDark ? 'rgba(129, 140, 248, 0.22)' : 'rgba(79, 70, 229, 0.16)'
       ctx.beginPath()
       for (const [i, j] of innerEdges) {
         ctx.moveTo(projInner[i].sx, projInner[i].sy)
@@ -145,17 +145,17 @@ function GeodesicCoreCanvas({
       }
       ctx.stroke()
 
-      ctx.fillStyle = isDark ? 'rgba(245, 185, 66, 0.80)' : 'rgba(180, 83, 9, 0.72)'
+      ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.82)' : 'rgba(37, 99, 235, 0.72)'
       for (const p of proj) {
         ctx.beginPath()
-        ctx.arc(p.sx, p.sy, 2.4 * p.scale, 0, Math.PI * 2)
+        ctx.arc(p.sx, p.sy, 2.3 * p.scale, 0, Math.PI * 2)
         ctx.fill()
       }
 
-      ctx.fillStyle = isDark ? 'rgba(56, 189, 248, 0.72)' : 'rgba(29, 78, 216, 0.62)'
+      ctx.fillStyle = isDark ? 'rgba(167, 139, 250, 0.76)' : 'rgba(124, 58, 237, 0.62)'
       for (const p of projInner) {
         ctx.beginPath()
-        ctx.arc(p.sx, p.sy, 2.0 * p.scale, 0, Math.PI * 2)
+        ctx.arc(p.sx, p.sy, 1.9 * p.scale, 0, Math.PI * 2)
         ctx.fill()
       }
 
@@ -209,21 +209,21 @@ function OrbitingBadge({ item }: { item: TechBadgeItem }) {
         }}
       >
         <span
-          className={`skill-pill orbit-pill orbit-pill-${item.index} inline-flex items-center gap-1.5 text-[11px] sm:text-[12px] px-3 py-1.5 whitespace-nowrap shadow-lg`}
+          className={`skill-pill orbit-pill orbit-pill-${item.index} inline-flex items-center gap-2 text-[11px] sm:text-[12px] px-3.5 py-1.5 whitespace-nowrap`}
         >
           {item.isSpecial ? (
             <span className="relative flex h-2 w-2 flex-shrink-0" aria-hidden="true">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: 'currentColor' }} />
-              <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: 'currentColor' }} />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ background: 'var(--emerald)' }} />
+              <span className="relative inline-flex rounded-full h-2 w-2" style={{ background: 'var(--emerald)' }} />
             </span>
           ) : (
             <span
               className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-              style={{ background: 'currentColor' }}
+              style={{ background: 'var(--dot, var(--accent))', boxShadow: '0 0 8px var(--dot, var(--accent))' }}
               aria-hidden="true"
             />
           )}
-          <span className="font-extrabold tracking-tight">{item.label}</span>
+          <span className="font-semibold tracking-tight">{item.label}</span>
         </span>
       </div>
     </div>
@@ -291,71 +291,58 @@ export default function HeroAvatar3D() {
           {/* Layer 0: Interactive 3D Geodesic Core */}
           <GeodesicCoreCanvas pointerRef={pointerRef} />
 
-          {/* Layer 1: Clean Circular Sonar & Gyro Rings (zero rotating square corners) */}
+          {/* Layer 1: Subtle Ambient Back-Glow & Precision Sonar Pulse */}
           <div
-            className="hero-sonar-ring absolute -inset-5 rounded-full pointer-events-none"
-            style={{ border: '1.5px solid rgb(var(--accent-rgb) / 0.34)' }}
+            className="absolute -inset-6 rounded-full pointer-events-none opacity-45 blur-2xl"
+            style={{
+              background: 'radial-gradient(circle, rgb(var(--accent-rgb) / 0.35) 0%, rgb(var(--cyber-rgb) / 0.22) 55%, transparent 75%)',
+            }}
             aria-hidden="true"
           />
           <div
-            className="hero-sonar-ring-delayed absolute -inset-5 rounded-full pointer-events-none"
-            style={{ border: '1.5px solid rgb(var(--cyber-rgb) / 0.26)' }}
+            className="hero-sonar-ring absolute -inset-5 rounded-full pointer-events-none"
+            style={{ border: '1px solid rgb(var(--accent-rgb) / 0.32)' }}
             aria-hidden="true"
           />
 
-          {/* Layer 2: Circular Spinning Conic Energy Halo */}
+          {/* Layer 2: Circular Spinning Prismatic Energy Halo */}
           <div
-            className="absolute -inset-4 rounded-full animate-spin-slow pointer-events-none opacity-75"
+            className="absolute -inset-3.5 rounded-full animate-spin-slow pointer-events-none opacity-80"
             style={{
-              background: 'conic-gradient(from 0deg, transparent 0deg, var(--accent) 85deg, var(--cyber) 175deg, transparent 255deg, var(--signal) 325deg, transparent 360deg)',
-              maskImage: 'radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px))',
-              WebkitMaskImage: 'radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px))',
+              background: 'conic-gradient(from 0deg, transparent 0deg, var(--accent) 90deg, var(--cyber) 180deg, transparent 260deg, var(--signal) 330deg, transparent 360deg)',
+              maskImage: 'radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px))',
+              WebkitMaskImage: 'radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px))',
             }}
             aria-hidden="true"
           />
 
-          {/* Layer 3: Outer Dashed Circular Orbital Track */}
+          {/* Layer 3: Precision Orbital Track */}
           <div
             className="absolute rounded-full border border-dashed animate-spin-slow pointer-events-none"
             style={{
-              inset: '-48px',
-              borderColor: 'rgb(var(--accent-rgb) / 0.32)',
+              inset: '-46px',
+              borderColor: 'rgb(var(--accent-rgb) / 0.26)',
             }}
             aria-hidden="true"
           >
             <span
-              className="absolute w-3 h-3 rounded-full -top-1.5 left-1/2 -translate-x-1/2"
+              className="absolute w-2.5 h-2.5 rounded-full -top-1.5 left-1/2 -translate-x-1/2"
               style={{ background: 'var(--accent)', boxShadow: '0 0 12px var(--accent)' }}
             />
             <span
-              className="absolute w-2.5 h-2.5 rounded-full -bottom-1.5 left-1/2 -translate-x-1/2"
-              style={{ background: 'var(--cyber)', boxShadow: '0 0 10px var(--cyber)' }}
+              className="absolute w-2 h-2 rounded-full -bottom-1 left-1/2 -translate-x-1/2"
+              style={{ background: 'var(--signal)', boxShadow: '0 0 10px var(--signal)' }}
             />
           </div>
 
-          {/* Layer 4: Inner Counter-Rotating Dashed Circular Track */}
-          <div
-            className="absolute rounded-full border border-dashed animate-spin-rev pointer-events-none"
-            style={{
-              inset: '-26px',
-              borderColor: 'rgb(var(--cyber-rgb) / 0.26)',
-            }}
-            aria-hidden="true"
-          >
-            <span
-              className="absolute w-2 h-2 rounded-full top-1/2 -left-1 -translate-y-1/2"
-              style={{ background: 'var(--signal)', boxShadow: '0 0 8px var(--signal)' }}
-            />
-          </div>
-
-          {/* Layer 5: Clean 3D Portrait Viewport (unobstructed face & shoulders) */}
+          {/* Layer 4: Sculpted 3D Portrait Frame */}
           <motion.div
             animate={{ y: [0, -6, 0] }}
-            transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
-            className="relative w-full h-full rounded-[32px] overflow-hidden hero-photo-ring cursor-pointer group"
+            transition={{ duration: 5.4, repeat: Infinity, ease: 'easeInOut' }}
+            className="relative w-full h-full rounded-[30px] overflow-hidden hero-photo-ring cursor-pointer group"
             style={{
-              border: '2.5px solid var(--border-hi)',
-              boxShadow: 'var(--sh-3), 0 0 0 6px rgb(var(--accent-rgb) / 0.12)',
+              border: '2px solid var(--border-hi)',
+              boxShadow: 'var(--sh-3), 0 0 0 6px rgb(var(--accent-rgb) / 0.10)',
               transform: 'translateZ(30px)',
             }}
           >
@@ -383,9 +370,9 @@ export default function HeroAvatar3D() {
             )}
 
             <div
-              className="absolute inset-0 pointer-events-none opacity-20 group-hover:opacity-40 transition-opacity"
+              className="absolute inset-0 pointer-events-none opacity-20 group-hover:opacity-35 transition-opacity"
               style={{
-                background: 'linear-gradient(135deg, rgba(245, 185, 66, 0.20) 0%, transparent 50%, rgba(56, 189, 248, 0.20) 100%)',
+                background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.22) 0%, transparent 50%, rgba(129, 140, 248, 0.22) 100%)',
               }}
               aria-hidden="true"
             />
@@ -402,11 +389,11 @@ export default function HeroAvatar3D() {
           </div>
         </div>
 
-        {/* Nameplate cleanly cleared below the outer orbital track */}
+        {/* Executive Nameplate below the outer orbital track */}
         <motion.div
           animate={{ y: [0, -4, 0] }}
-          transition={{ duration: 4.6, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
-          className="relative z-10 mt-14 sm:mt-16 px-6 py-3 glass-card border-beam text-center"
+          transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+          className="relative z-10 mt-14 sm:mt-16 px-6 py-3 glass-card border-beam atelier-reticle text-center"
           style={{
             borderColor: 'var(--border-hi)',
             boxShadow: 'var(--sh-3)',
@@ -416,14 +403,17 @@ export default function HeroAvatar3D() {
           <div className="flex items-center justify-center gap-2 mb-0.5">
             <span className="status-dot" aria-hidden="true" />
             <span
-              className="font-extrabold text-[14.5px] sm:text-[15.5px] tracking-tight"
+              className="font-bold text-[15px] sm:text-[16px] tracking-tight"
               style={{ fontFamily: 'var(--font-display)', color: 'var(--text)' }}
             >
               {profile.name}
             </span>
+            <svg className="w-4 h-4 flex-shrink-0" style={{ color: 'var(--accent)' }} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M8.603 3.799A4.49 4.49 0 0112 2.25c1.357 0 2.573.6 3.397 1.549a4.49 4.49 0 013.498 1.307 4.491 4.491 0 011.307 3.497A4.49 4.49 0 0121.75 12a4.49 4.49 0 01-1.549 3.397 4.491 4.491 0 01-1.307 3.497 4.491 4.491 0 01-3.497 1.307A4.49 4.49 0 0112 21.75a4.49 4.49 0 01-3.397-1.549 4.49 4.49 0 01-3.498-1.306 4.491 4.491 0 01-1.307-3.498A4.49 4.49 0 012.25 12c0-1.357.6-2.573 1.549-3.397a4.49 4.49 0 011.307-3.497 4.49 4.49 0 013.497-1.307zm7.007 6.387a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" clipRule="evenodd" />
+            </svg>
           </div>
           <div
-            className="font-mono text-[11px] sm:text-[12px] font-extrabold tracking-wide"
+            className="font-mono text-[11px] sm:text-[12px] font-semibold tracking-wide"
             style={{ color: 'var(--accent)' }}
           >
             {profile.currentRole} @ {profile.currentCompany}

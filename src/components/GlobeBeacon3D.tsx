@@ -92,7 +92,7 @@ export default function GlobeBeacon3D() {
 
       ctx.beginPath()
       ctx.arc(cx, cy, r, 0, Math.PI * 2)
-      ctx.strokeStyle = isDark ? 'rgba(245, 185, 66, 0.28)' : 'rgba(180, 83, 9, 0.26)'
+      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.28)' : 'rgba(37, 99, 235, 0.24)'
       ctx.lineWidth = 1.2
       ctx.stroke()
 
@@ -100,7 +100,7 @@ export default function GlobeBeacon3D() {
         const p = project(d)
         if (p.z > 0.15) continue
         const alpha = Math.max(0.12, (0.2 - p.z) * (isDark ? 0.55 : 0.42))
-        ctx.fillStyle = isDark ? `rgba(207, 213, 226, ${alpha})` : `rgba(38, 42, 54, ${alpha})`
+        ctx.fillStyle = isDark ? `rgba(203, 213, 225, ${alpha})` : `rgba(51, 65, 85, ${alpha})`
         ctx.beginPath()
         ctx.arc(p.sx, p.sy, 1.35, 0, Math.PI * 2)
         ctx.fill()
@@ -116,14 +116,14 @@ export default function GlobeBeacon3D() {
         ctx.beginPath()
         ctx.moveTo(homeProj.sx, homeProj.sy)
         ctx.quadraticCurveTo(midX, midY, target.sx, target.sy)
-        ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.42)' : 'rgba(29, 78, 216, 0.36)'
+        ctx.strokeStyle = isDark ? 'rgba(129, 140, 248, 0.42)' : 'rgba(79, 70, 229, 0.34)'
         ctx.lineWidth = 1.2
         ctx.stroke()
 
         const t = ((now * 0.0006 + i * 0.25) % 1)
         const px = (1 - t) * (1 - t) * homeProj.sx + 2 * (1 - t) * t * midX + t * t * target.sx
         const py = (1 - t) * (1 - t) * homeProj.sy + 2 * (1 - t) * t * midY + t * t * target.sy
-        ctx.fillStyle = isDark ? '#f5b942' : '#b45309'
+        ctx.fillStyle = isDark ? '#38bdf8' : '#2563eb'
         ctx.beginPath()
         ctx.arc(px, py, 2.3, 0, Math.PI * 2)
         ctx.fill()
@@ -132,21 +132,21 @@ export default function GlobeBeacon3D() {
       for (const h of hubVecs) {
         const p = project(h.vec)
         if (p.z > 0.35 && !h.isHome) continue
-        ctx.fillStyle = h.isHome ? (isDark ? '#f5b942' : '#b45309') : (isDark ? '#38bdf8' : '#1d4ed8')
+        ctx.fillStyle = h.isHome ? (isDark ? '#34d399' : '#059669') : (isDark ? '#38bdf8' : '#2563eb')
         ctx.beginPath()
         ctx.arc(p.sx, p.sy, h.isHome ? 4 : 2.5, 0, Math.PI * 2)
         ctx.fill()
 
         if (h.isHome) {
           const pulseR = 4 + ((now * 0.012) % 12)
-          ctx.strokeStyle = isDark ? 'rgba(245, 185, 66, 0.52)' : 'rgba(180, 83, 9, 0.46)'
+          ctx.strokeStyle = isDark ? 'rgba(52, 211, 153, 0.52)' : 'rgba(5, 150, 105, 0.45)'
           ctx.lineWidth = 1.2
           ctx.beginPath()
           ctx.arc(p.sx, p.sy, pulseR, 0, Math.PI * 2)
           ctx.stroke()
 
           ctx.font = '700 10px ui-monospace, monospace'
-          ctx.fillStyle = isDark ? '#f5b942' : '#b45309'
+          ctx.fillStyle = isDark ? '#34d399' : '#059669'
           ctx.fillText('● DHAKA, BD (UTC+6)', p.sx + 8, p.sy + 3)
         }
       }

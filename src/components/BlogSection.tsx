@@ -101,7 +101,7 @@ const BlogCard = memo(function BlogCard({
             {blog.title}
           </h3>
 
-          <p className="text-[15.5px] sm:text-[16px] font-semibold leading-relaxed text-[--text-muted] line-clamp-2 mb-4">
+          <p className="text-[14.5px] sm:text-[15.5px] font-normal leading-relaxed text-[--text-muted] line-clamp-2 mb-4">
             {blog.excerpt}
           </p>
 
@@ -190,23 +190,23 @@ export default function BlogSection() {
                   role="tab"
                   aria-selected={on}
                   onClick={() => setSelectedCategory(cat)}
-                  className="relative px-4 py-2 text-[12.5px] font-mono font-bold rounded-lg whitespace-nowrap transition-colors duration-200 cursor-pointer"
-                  style={{ color: on ? 'var(--on-accent)' : 'var(--text-muted)' }}
+                  className="relative px-4 py-2 text-[12.5px] font-mono font-semibold rounded-full whitespace-nowrap transition-colors duration-200 cursor-pointer"
+                  style={{ color: on ? 'var(--pill-active-fg)' : 'var(--text-muted)' }}
                 >
                   {on && (
                     <motion.span
                       layoutId="home-blog-filter-pill"
-                      className="absolute inset-0 rounded-lg -z-10"
+                      className="absolute inset-0 rounded-full -z-10"
                       style={{
-                        background: 'var(--accent)',
-                        boxShadow: '0 6px 18px -4px rgb(var(--accent-rgb) / 0.50)',
+                        background: 'var(--pill-active-bg)',
+                        boxShadow: 'var(--pill-active-sh)',
                       }}
                       transition={{ type: 'spring', stiffness: 460, damping: 32 }}
                     />
                   )}
                   {!on && (
                     <span
-                      className="absolute inset-0 rounded-lg -z-10 border border-[--border]"
+                      className="absolute inset-0 rounded-full -z-10 border border-[--border]"
                       style={{ background: 'var(--card)' }}
                     />
                   )}

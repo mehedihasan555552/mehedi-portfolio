@@ -53,6 +53,7 @@ function Field({
           borderRadius: 'var(--r-md)',
           background: 'var(--bg-2)',
           border: `1px solid ${focused ? 'var(--accent)' : 'var(--border)'}`,
+          boxShadow: focused ? '0 0 0 3px rgb(var(--accent-rgb) / 0.14)' : 'none',
         }}
       >
         {rows ? <textarea {...shared} rows={rows} /> : <input {...shared} type={type} />}
@@ -267,7 +268,7 @@ export default function Contact() {
                   Inquiry
                 </span>
               </h3>
-              <p className="text-[15.5px] sm:text-[16px] font-semibold text-[--text-dim] mb-7 pl-4 relative z-10">
+              <p className="text-[15px] sm:text-[15.5px] font-normal text-[--text-dim] mb-7 pl-4 relative z-10">
                 I typically reply within 24 hours.
               </p>
 

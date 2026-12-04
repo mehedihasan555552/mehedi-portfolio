@@ -127,8 +127,8 @@ export default function ProjectDetailClient({
                     className="glass-card p-4 text-center"
                   >
                     <dd
-                      className="text-2xl sm:text-3xl font-bold mb-1 relative z-10"
-                      style={{ fontFamily: 'var(--font-display)', color: 'var(--accent)' }}
+                      className="text-2xl sm:text-3xl font-bold mb-1 gradient-text relative z-10"
+                      style={{ fontFamily: 'var(--font-display)' }}
                     >
                       {s.value}
                     </dd>

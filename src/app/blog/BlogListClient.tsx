@@ -95,14 +95,7 @@ export default function BlogListClient() {
                 aria-hidden="true"
               />
               <span
-                className="absolute top-4 left-4 px-3.5 py-1.5 text-[11px] font-mono font-bold uppercase tracking-[0.08em] backdrop-blur-md"
-                style={{
-                  borderRadius: '7px',
-                  background: 'rgb(7 8 13 / 0.84)',
-                  border: '1px solid rgb(var(--accent-rgb) / 0.55)',
-                  color: 'var(--accent)',
-                  boxShadow: '0 0 16px -2px rgb(var(--accent-rgb) / 0.35)',
-                }}
+                className="card-category-badge absolute top-4 left-4 px-3.5 py-1.5 text-[11px] font-mono uppercase tracking-[0.08em]"
               >
                 ★ Featured Deep-Dive
               </span>
@@ -174,9 +167,9 @@ export default function BlogListClient() {
                   onClick={() => setActiveCategory(category)}
                   whileHover={{ y: -1 }}
                   whileTap={{ scale: 0.96 }}
-                  className="relative px-4.5 py-2 text-[13.5px] font-bold rounded-full whitespace-nowrap transition-colors duration-200"
+                  className="relative px-4.5 py-2 text-[13px] font-mono font-semibold rounded-full whitespace-nowrap transition-colors duration-200 cursor-pointer"
                   style={{
-                    color: active ? 'var(--on-accent)' : 'var(--text-muted)',
+                    color: active ? 'var(--pill-active-fg)' : 'var(--text-muted)',
                   }}
                 >
                   {active && (
@@ -184,8 +177,8 @@ export default function BlogListClient() {
                       layoutId="active-blog-list-pill"
                       className="absolute inset-0 rounded-full -z-10"
                       style={{
-                        background: 'var(--accent)',
-                        boxShadow: '0 4px 14px -4px rgb(var(--accent-rgb) / 0.55)',
+                        background: 'var(--pill-active-bg)',
+                        boxShadow: 'var(--pill-active-sh)',
                       }}
                       transition={{ type: 'spring', stiffness: 500, damping: 35 }}
                     />
@@ -288,13 +281,7 @@ export default function BlogListClient() {
                   />
 
                   <span
-                    className="absolute top-3 left-3 px-2.5 py-1 text-[11px] font-mono font-bold uppercase tracking-[0.08em] backdrop-blur-md"
-                    style={{
-                      borderRadius: 'var(--r-xs)',
-                      background: 'rgb(7 8 13 / 0.80)',
-                      border: '1px solid rgb(var(--accent-rgb) / 0.50)',
-                      color: 'var(--accent)',
-                    }}
+                    className="blog-category-badge absolute top-3 left-3 px-3 py-1 text-[11px] font-mono uppercase tracking-[0.08em]"
                   >
                     {post.category}
                   </span>

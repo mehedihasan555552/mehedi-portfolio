@@ -188,15 +188,15 @@ export default function Navbar() {
         className="fixed top-0 left-0 right-0 z-50 px-3 sm:px-6 pt-3 pointer-events-none"
       >
         <div
-          className="max-w-[1260px] mx-auto h-[66px] px-4 sm:px-5 rounded-2xl flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300"
+          className="max-w-[1260px] mx-auto h-[64px] px-4 sm:px-5 rounded-2xl flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300"
           style={{
             background: scrolled
               ? 'color-mix(in srgb, var(--surface) 88%, transparent)'
-              : 'color-mix(in srgb, var(--surface) 64%, transparent)',
-            backdropFilter: 'blur(16px) saturate(140%)',
-            WebkitBackdropFilter: 'blur(16px) saturate(140%)',
+              : 'color-mix(in srgb, var(--surface) 68%, transparent)',
+            backdropFilter: 'blur(18px) saturate(160%)',
+            WebkitBackdropFilter: 'blur(18px) saturate(160%)',
             border: `1px solid ${scrolled ? 'var(--border-hi)' : 'var(--border)'}`,
-            boxShadow: scrolled ? 'var(--sh-3)' : 'var(--sh-1)',
+            boxShadow: scrolled ? 'var(--sh-3), var(--ring-inset)' : 'var(--sh-1), var(--ring-inset)',
           }}
         >
           {/* Brand Lockup */}
@@ -222,7 +222,7 @@ export default function Navbar() {
               <div className="mt-1 flex items-center gap-1.5 h-[14px] overflow-hidden">
                 <span
                   className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                  style={{ background: 'var(--accent)' }}
+                  style={{ background: 'var(--emerald)' }}
                   aria-hidden="true"
                 />
                 <AnimatePresence mode="wait">
@@ -232,7 +232,7 @@ export default function Navbar() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -5 }}
                     transition={{ duration: 0.22 }}
-                    className="text-[10.5px] sm:text-[11px] font-mono font-extrabold tracking-[0.14em] uppercase whitespace-nowrap text-[--text-dim]"
+                    className="text-[10px] sm:text-[10.5px] font-mono font-bold tracking-[0.14em] uppercase whitespace-nowrap text-[--text-dim]"
                   >
                     {taglines[taglineIdx % taglines.length]}
                   </motion.span>
@@ -261,7 +261,7 @@ export default function Navbar() {
                   onMouseEnter={() => setHovered(item.id)}
                   onFocus={() => setHovered(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className="relative z-10 px-3.5 py-1.5 text-[14.5px] font-bold rounded-lg transition-colors duration-200"
+                  className="relative z-10 px-3.5 py-1.5 text-[14px] font-semibold rounded-lg transition-colors duration-200"
                   style={{ color: isActive || isHighlighted ? 'var(--accent)' : 'var(--text-muted)' }}
                 >
                   {isHighlighted && (
@@ -316,7 +316,7 @@ export default function Navbar() {
               whileTap={{ scale: 0.97 }}
               href="#contact"
               onClick={e => { e.preventDefault(); navTo('contact') }}
-              className="hidden lg:inline-flex btn btn-primary text-[14px] font-extrabold py-2 px-4.5"
+              className="hidden lg:inline-flex btn btn-primary text-[13.5px] font-bold py-2 px-4.5"
             >
               Collaborate ↗
             </motion.a>
