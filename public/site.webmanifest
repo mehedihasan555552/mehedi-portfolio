@@ -1,11 +1,11 @@
 {
-  "name": "Mehedi Hasan Portfolio",
-  "short_name": "Mehedi.dev",
-  "description": "Sr. Full-Stack & LLM Engineer — Building smart solutions with code & AI",
+  "name": "Md Mehedi Hasan | AI & Systems Architecture",
+  "short_name": "mehedi.ai",
+  "description": "Senior AI/LLM Engineer & Systems Architect — Multi-agent orchestration, hybrid RAG, and resilient AI infrastructure.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#050807",
-  "theme_color": "#3ddc84",
+  "background_color": "#060913",
+  "theme_color": "#2563eb",
   "icons": [
     {
       "src": "/icon-192.png",

@@ -24,7 +24,7 @@ const AGENT_NODES: AgentNode3D[] = [
     x: 0,
     y: 0,
     z: 0,
-    color: '#f5b942',
+    color: '#38bdf8',
   },
   {
     id: 'rag',
@@ -35,7 +35,7 @@ const AGENT_NODES: AgentNode3D[] = [
     x: 1.05,
     y: 0.45,
     z: 0.55,
-    color: '#38bdf8',
+    color: '#818cf8',
   },
   {
     id: 'sandbox',
@@ -57,7 +57,7 @@ const AGENT_NODES: AgentNode3D[] = [
     x: 0.85,
     y: -0.68,
     z: -0.6,
-    color: '#fb7185',
+    color: '#c084fc',
   },
   {
     id: 'guardrails',
@@ -79,7 +79,7 @@ const AGENT_NODES: AgentNode3D[] = [
     x: 0,
     y: 1.08,
     z: -0.75,
-    color: '#fb923c',
+    color: '#2dd4bf',
   },
 ]
 
@@ -188,7 +188,7 @@ export default function AgenticHolodeck3D() {
       ctx.scale(1, Math.max(0.28, Math.abs(Math.sin(rot.x)) * 0.65 + 0.25))
       ctx.beginPath()
       ctx.arc(0, 0, scaleRadius * 1.12, 0, Math.PI * 2)
-      ctx.strokeStyle = isDark ? 'rgba(245, 185, 66, 0.16)' : 'rgba(180, 83, 9, 0.14)'
+      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(37, 99, 235, 0.14)'
       ctx.lineWidth = 1
       ctx.setLineDash([5, 6])
       ctx.stroke()
@@ -201,8 +201,8 @@ export default function AgenticHolodeck3D() {
         const alpha = isHighlighted ? (isDark ? 0.62 : 0.48) : (isDark ? 0.20 : 0.14)
 
         ctx.strokeStyle = isHighlighted
-          ? (isDark ? '#f5b942' : '#b45309')
-          : (isDark ? `rgba(148, 163, 184, ${alpha})` : `rgba(38, 42, 54, ${alpha})`)
+          ? (isDark ? '#38bdf8' : '#2563eb')
+          : (isDark ? `rgba(148, 163, 184, ${alpha})` : `rgba(51, 65, 85, ${alpha})`)
         ctx.lineWidth = isHighlighted ? 1.8 : 1.1
         ctx.beginPath()
         ctx.moveTo(p1.sx, p1.sy)
@@ -217,9 +217,9 @@ export default function AgenticHolodeck3D() {
         const px = p1.sx + (p2.sx - p1.sx) * pulse.t
         const py = p1.sy + (p2.sy - p1.sy) * pulse.t
 
-        ctx.fillStyle = isDark ? '#f5b942' : '#b45309'
+        ctx.fillStyle = isDark ? '#7dd3fc' : '#2563eb'
         ctx.beginPath()
-        ctx.arc(px, py, 2.6, 0, Math.PI * 2)
+        ctx.arc(px, py, 2.5, 0, Math.PI * 2)
         ctx.fill()
       }
 
@@ -230,7 +230,7 @@ export default function AgenticHolodeck3D() {
 
         if (isSel) {
           const halo = ctx.createRadialGradient(node.sx, node.sy, 2, node.sx, node.sy, node.r * 2.8)
-          halo.addColorStop(0, isDark ? 'rgba(245, 185, 66, 0.42)' : 'rgba(180, 83, 9, 0.28)')
+          halo.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.42)' : 'rgba(37, 99, 235, 0.26)')
           halo.addColorStop(1, 'transparent')
           ctx.fillStyle = halo
           ctx.beginPath()
@@ -248,7 +248,7 @@ export default function AgenticHolodeck3D() {
         )
         sphereGrad.addColorStop(0, '#ffffff')
         sphereGrad.addColorStop(0.35, node.color)
-        sphereGrad.addColorStop(1, isDark ? '#0b0d14' : '#1e293b')
+        sphereGrad.addColorStop(1, isDark ? '#080d1a' : '#1e293b')
 
         ctx.fillStyle = sphereGrad
         ctx.beginPath()
@@ -262,8 +262,8 @@ export default function AgenticHolodeck3D() {
         ctx.font = `${isSel ? '700' : '600'} ${Math.round(11 * node.persp)}px ui-monospace, monospace`
         ctx.textAlign = 'center'
         ctx.fillStyle = isSel
-          ? (isDark ? '#f5b942' : '#b45309')
-          : (isDark ? 'rgba(226, 232, 240, 0.88)' : 'rgba(16, 18, 24, 0.88)')
+          ? (isDark ? '#7dd3fc' : '#2563eb')
+          : (isDark ? 'rgba(226, 232, 240, 0.88)' : 'rgba(15, 23, 42, 0.88)')
         ctx.fillText(node.label, node.sx, node.sy + node.r + 14)
       }
 

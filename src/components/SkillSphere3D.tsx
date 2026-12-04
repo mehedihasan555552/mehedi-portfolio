@@ -42,8 +42,8 @@ const SPHERE_SKILLS: Array<{ label: string; cat: number }> = [
   { label: 'Django DRF', cat: 5 },
 ]
 
-const CAT_COLORS_DARK = ['#f5b942', '#38bdf8', '#a78bfa', '#34d399', '#fb7185', '#fb923c']
-const CAT_COLORS_LIGHT = ['#b45309', '#1d4ed8', '#6d28d9', '#0f766e', '#be123c', '#0369a1']
+const CAT_COLORS_DARK = ['#38bdf8', '#818cf8', '#a78bfa', '#34d399', '#2dd4bf', '#60a5fa']
+const CAT_COLORS_LIGHT = ['#2563eb', '#4f46e5', '#7c3aed', '#059669', '#0d9488', '#0284c7']
 
 export default function SkillSphere3D({ activeCategory }: { activeCategory: number | null }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -201,7 +201,7 @@ export default function SkillSphere3D({ activeCategory }: { activeCategory: numb
         const baseAlpha = Math.max(0.03, (1 - avgZ) * (isDark ? 0.16 : 0.10))
         ctx.strokeStyle = matchCat
           ? palette[activeCat]
-          : (isDark ? `rgba(245, 185, 66, ${baseAlpha.toFixed(3)})` : `rgba(38, 42, 54, ${baseAlpha.toFixed(3)})`)
+          : (isDark ? `rgba(125, 211, 252, ${baseAlpha.toFixed(3)})` : `rgba(37, 99, 235, ${baseAlpha.toFixed(3)})`)
         ctx.lineWidth = matchCat ? 1.4 : 0.85
         ctx.beginPath()
         ctx.moveTo(p1.sx, p1.sy)
@@ -227,7 +227,7 @@ export default function SkillSphere3D({ activeCategory }: { activeCategory: numb
         ctx.font = `700 ${fontSize}px ui-monospace, monospace`
         ctx.textAlign = 'center'
         ctx.fillStyle = isHighlighted
-          ? (p.z < 0 ? (isDark ? '#f5f2eb' : '#101218') : color)
+          ? (p.z < 0 ? (isDark ? '#f8fafc' : '#0f172a') : color)
           : (isDark ? '#64748b' : '#94a3b8')
         ctx.fillText(p.label, p.sx, p.sy - 7 * p.scale)
       }

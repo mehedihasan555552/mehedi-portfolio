@@ -118,13 +118,13 @@ function LiveBackgroundComponent() {
       const dark = isDarkRef.current
 
       const nodePalette = dark
-        ? ['rgba(245, 185, 66, 0.68)', 'rgba(56, 189, 248, 0.62)', 'rgba(167, 139, 250, 0.58)']
-        : ['rgba(180, 83, 9, 0.55)', 'rgba(29, 78, 216, 0.50)', 'rgba(109, 40, 217, 0.45)']
+        ? ['rgba(56, 189, 248, 0.72)', 'rgba(129, 140, 248, 0.65)', 'rgba(192, 132, 252, 0.58)']
+        : ['rgba(37, 99, 235, 0.52)', 'rgba(79, 70, 229, 0.48)', 'rgba(124, 58, 237, 0.42)']
 
-      const ringColor = dark ? 'rgba(245, 185, 66, 0.20)' : 'rgba(180, 83, 9, 0.18)'
+      const ringColor = dark ? 'rgba(56, 189, 248, 0.22)' : 'rgba(37, 99, 235, 0.16)'
       const pulseColors = dark
-        ? ['#f5b942', '#38bdf8', '#a78bfa']
-        : ['#b45309', '#1d4ed8', '#6d28d9']
+        ? ['#38bdf8', '#818cf8', '#34d399']
+        : ['#2563eb', '#4f46e5', '#059669']
 
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i]
@@ -150,8 +150,8 @@ function LiveBackgroundComponent() {
             connectedPairs.push([i, j])
             const alpha = (1 - dist / maxDist) * (dark ? 0.11 : 0.08)
             ctx.strokeStyle = dark
-              ? `rgba(245, 185, 66, ${alpha.toFixed(3)})`
-              : `rgba(180, 83, 9, ${alpha.toFixed(3)})`
+              ? `rgba(56, 189, 248, ${alpha.toFixed(3)})`
+              : `rgba(37, 99, 235, ${alpha.toFixed(3)})`
             ctx.beginPath()
             ctx.moveTo(n1.x, n1.y)
             ctx.lineTo(n2.x, n2.y)
@@ -236,20 +236,20 @@ function LiveBackgroundComponent() {
       className="fixed inset-0 pointer-events-none -z-10 overflow-hidden"
       aria-hidden="true"
     >
-      {/* Layer 1: GPU-Composited Ambient Studio Wash */}
+      {/* Layer 1: GPU-Composited Celestial Studio Ambient Wash */}
       <div
         className="absolute inset-0 transition-opacity duration-500"
         style={{
           background: isDark
-            ? 'radial-gradient(circle at 14% 14%, rgba(245, 185, 66, 0.10) 0%, transparent 44%), ' +
-              'radial-gradient(circle at 86% 20%, rgba(56, 189, 248, 0.08) 0%, transparent 44%), ' +
-              'radial-gradient(circle at 22% 84%, rgba(167, 139, 250, 0.06) 0%, transparent 46%), ' +
-              'radial-gradient(circle at 82% 86%, rgba(251, 113, 133, 0.05) 0%, transparent 44%)'
-            : 'radial-gradient(circle at 12% 14%, rgba(180, 83, 9, 0.08) 0%, transparent 46%), ' +
-              'radial-gradient(circle at 88% 18%, rgba(29, 78, 216, 0.07) 0%, transparent 46%), ' +
-              'radial-gradient(circle at 50% 50%, rgba(255, 253, 249, 0.88) 0%, transparent 65%), ' +
-              'radial-gradient(circle at 18% 85%, rgba(109, 40, 217, 0.05) 0%, transparent 46%), ' +
-              'radial-gradient(circle at 85% 86%, rgba(180, 83, 9, 0.06) 0%, transparent 46%)',
+            ? 'radial-gradient(ellipse 65% 50% at 18% 8%, rgba(37, 99, 235, 0.16) 0%, transparent 58%), ' +
+              'radial-gradient(ellipse 55% 45% at 84% 16%, rgba(56, 189, 248, 0.11) 0%, transparent 55%), ' +
+              'radial-gradient(circle at 20% 82%, rgba(129, 140, 248, 0.08) 0%, transparent 48%), ' +
+              'radial-gradient(circle at 82% 86%, rgba(168, 85, 247, 0.07) 0%, transparent 48%)'
+            : 'radial-gradient(ellipse 65% 50% at 15% 8%, rgba(37, 99, 235, 0.08) 0%, transparent 58%), ' +
+              'radial-gradient(ellipse 55% 45% at 86% 14%, rgba(14, 165, 233, 0.07) 0%, transparent 55%), ' +
+              'radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.90) 0%, transparent 65%), ' +
+              'radial-gradient(circle at 18% 85%, rgba(99, 102, 241, 0.06) 0%, transparent 48%), ' +
+              'radial-gradient(circle at 85% 86%, rgba(124, 58, 237, 0.05) 0%, transparent 48%)',
         }}
       />
 
@@ -258,8 +258,8 @@ function LiveBackgroundComponent() {
         className="absolute inset-0"
         style={{
           backgroundImage: isDark
-            ? 'radial-gradient(rgba(245, 185, 66, 0.10) 1px, transparent 1px)'
-            : 'radial-gradient(rgba(16, 18, 24, 0.07) 1px, transparent 1px)',
+            ? 'radial-gradient(rgba(148, 163, 184, 0.11) 1px, transparent 1px)'
+            : 'radial-gradient(rgba(15, 23, 42, 0.065) 1px, transparent 1px)',
           backgroundSize: '36px 36px',
           maskImage: 'radial-gradient(ellipse 86% 78% at 50% 45%, #000 30%, transparent 90%)',
           WebkitMaskImage: 'radial-gradient(ellipse 86% 78% at 50% 45%, #000 30%, transparent 90%)',

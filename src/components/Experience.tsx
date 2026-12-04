@@ -72,11 +72,11 @@ const DetailPanel = memo(function DetailPanel({ exp }: { exp: ExperienceItem }) 
           </div>
         </div>
 
-        <p className="text-[16.5px] sm:text-[17.5px] font-semibold leading-relaxed text-[--text-muted] mb-8 relative z-10">
+        <p className="text-[16px] sm:text-[16.5px] font-normal leading-[1.76] text-[--text-muted] mb-8 relative z-10">
           {exp.description}
         </p>
 
-        <h4 className="text-[12.5px] font-mono font-extrabold uppercase tracking-[0.18em] mb-4 flex items-center gap-2 relative z-10" style={{ color: tone }}>
+        <h4 className="text-[12px] font-mono font-bold uppercase tracking-[0.18em] mb-4 flex items-center gap-2 relative z-10" style={{ color: tone }}>
           <span className="w-1.5 h-3 rounded-full" style={{ background: tone }} aria-hidden="true" />
           Engineering Impact
         </h4>
@@ -87,21 +87,21 @@ const DetailPanel = memo(function DetailPanel({ exp }: { exp: ExperienceItem }) 
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.32, delay: i * 0.05, ease: ATELIER_EASE }}
-              className="flex items-start gap-3.5 p-3 rounded-xl border border-[--border]"
+              className="flex items-start gap-3.5 p-3.5 rounded-xl border border-[--border]"
               style={{ background: 'var(--bg-2)' }}
             >
               <span
-                className="mt-[2px] flex-shrink-0 w-6 h-6 rounded-md grid place-items-center text-[11.5px] font-mono font-extrabold"
+                className="mt-[2px] flex-shrink-0 w-6 h-6 rounded-md grid place-items-center text-[11px] font-mono font-bold"
                 style={{
-                  background: `color-mix(in srgb, ${tone} 16%, transparent)`,
+                  background: `color-mix(in srgb, ${tone} 14%, transparent)`,
                   color: tone,
-                  border: `1px solid color-mix(in srgb, ${tone} 38%, transparent)`,
+                  border: `1px solid color-mix(in srgb, ${tone} 32%, transparent)`,
                 }}
                 aria-hidden="true"
               >
                 0{i + 1}
               </span>
-              <span className="text-[15.5px] sm:text-[16.5px] font-semibold leading-relaxed text-[--text-muted]">{h}</span>
+              <span className="text-[15px] sm:text-[15.5px] font-normal leading-relaxed text-[--text-muted]">{h}</span>
             </motion.li>
           ))}
         </ul>
@@ -190,8 +190,8 @@ export default function Experience() {
                     <span
                       className="mt-0.5 w-7 h-7 rounded-md grid place-items-center text-[11px] font-mono font-bold flex-shrink-0 transition-colors"
                       style={{
-                        background: on ? itemTone : 'var(--bg-2)',
-                        color: on ? 'var(--on-accent)' : 'var(--text-dim)',
+                        background: on ? 'var(--pill-active-bg)' : 'var(--bg-2)',
+                        color: on ? '#ffffff' : 'var(--text-dim)',
                         border: on ? 'none' : '1px solid var(--border)',
                       }}
                     >

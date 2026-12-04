@@ -20,11 +20,11 @@ const SkillBar = memo(function SkillBar({
   return (
     <div>
       <div className="flex justify-between items-baseline mb-2">
-        <span className="text-[15.5px] sm:text-[16.5px] font-extrabold" style={{ color: 'var(--text)' }}>
+        <span className="text-[15px] sm:text-[15.5px] font-semibold" style={{ color: 'var(--text)' }}>
           {skill.name}
         </span>
         <span
-          className="text-[14.5px] sm:text-[15.5px] font-mono font-extrabold tabular-nums"
+          className="text-[13.5px] sm:text-[14px] font-mono font-bold tabular-nums"
           style={{ color: 'var(--accent)' }}
         >
           {count}%

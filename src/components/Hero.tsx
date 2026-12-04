@@ -10,11 +10,11 @@ import { usePortfolioData } from '@/context/PortfolioDataContext'
 import { safeHref } from '@/lib/sanitize'
 
 const SYN = {
-  kw:  'var(--syn-kw, var(--accent))',
-  fn:  'var(--syn-fn, #38bdf8)',
-  str: 'var(--syn-str, #34d399)',
-  dim: 'var(--text-dim)',
-  txt: 'var(--text-muted)',
+  kw:  '#7dd3fc',
+  fn:  '#c084fc',
+  str: '#34d399',
+  dim: '#64748b',
+  txt: '#cbd5e1',
 }
 
 type TerminalTabKey = 'sysdesign' | 'orchestrator' | 'rag' | 'telemetry'
@@ -115,16 +115,21 @@ function TerminalWindow() {
     <SpatialCard3D
       intensity={4.5}
       lift={-3}
-      className="w-full overflow-hidden glass-card border-beam terminal-window relative"
-      style={{ borderRadius: 'var(--r-lg)', boxShadow: 'var(--sh-3)' }}
+      className="w-full overflow-hidden border-beam atelier-reticle terminal-window relative"
+      style={{
+        borderRadius: 'var(--r-lg)',
+        background: '#080d1a',
+        border: '1px solid rgba(56, 189, 248, 0.26)',
+        boxShadow: '0 24px 56px -12px rgba(2, 6, 23, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+      }}
     >
       <div
         className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b terminal-titlebar relative z-10"
-        style={{ background: 'var(--bg-2)', borderColor: 'var(--border)' }}
+        style={{ background: '#0c1326', borderColor: 'rgba(148, 163, 184, 0.14)' }}
       >
         <div className="flex items-center gap-1.5 flex-shrink-0">
           <span className="w-[9px] h-[9px] rounded-full" style={{ background: '#fb7185' }} />
-          <span className="w-[9px] h-[9px] rounded-full" style={{ background: '#f5b942' }} />
+          <span className="w-[9px] h-[9px] rounded-full" style={{ background: '#fbbf24' }} />
           <span className="w-[9px] h-[9px] rounded-full" style={{ background: '#34d399' }} />
         </div>
 
@@ -136,16 +141,16 @@ function TerminalWindow() {
                 key={key}
                 type="button"
                 onClick={() => setActiveTab(key)}
-                className="relative px-2.5 py-1 rounded text-[11px] font-mono font-bold transition-colors cursor-pointer whitespace-nowrap flex-shrink-0"
-                style={{ color: on ? 'var(--accent)' : 'var(--text-dim)' }}
+                className="relative px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer whitespace-nowrap flex-shrink-0"
+                style={{ color: on ? '#e0f2fe' : '#94a3b8' }}
               >
                 {on && (
                   <motion.span
                     layoutId="hero-terminal-tab-pill"
-                    className="absolute inset-0 rounded -z-10"
+                    className="absolute inset-0 rounded-md -z-10"
                     style={{
-                      background: 'var(--accent-soft)',
-                      border: '1px solid var(--accent-line)',
+                      background: 'rgba(56, 189, 248, 0.14)',
+                      border: '1px solid rgba(56, 189, 248, 0.34)',
                     }}
                     transition={{ type: 'spring', stiffness: 480, damping: 32 }}
                   />
@@ -161,7 +166,12 @@ function TerminalWindow() {
           type="button"
           onClick={handleCopy}
           aria-label="Copy snippet"
-          className="hidden sm:inline-flex px-2.5 py-0.5 rounded text-[11px] font-mono font-bold border border-[--border] text-[--text-dim] hover:text-[--accent] cursor-pointer flex-shrink-0"
+          className="hidden sm:inline-flex px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold cursor-pointer flex-shrink-0 transition-colors"
+          style={{
+            border: '1px solid rgba(148, 163, 184, 0.2)',
+            color: copied ? '#34d399' : '#94a3b8',
+            background: 'rgba(15, 23, 42, 0.6)',
+          }}
         >
           {copied ? 'Copied ✓' : 'Copy'}
         </motion.button>
@@ -169,8 +179,8 @@ function TerminalWindow() {
 
       {/* Fixed height container prevents any vertical jump when switching tabs */}
       <div
-        className="relative z-10 p-4 sm:p-5 font-mono text-[12px] sm:text-[13px] font-semibold overflow-x-auto scrollbar-none terminal-body"
-        style={{ background: 'var(--bg-2)' }}
+        className="relative z-10 p-4 sm:p-5 font-mono text-[12px] sm:text-[13px] font-medium overflow-x-auto scrollbar-none terminal-body"
+        style={{ background: '#080d1a' }}
       >
         <AnimatePresence mode="wait">
           <motion.div
@@ -192,15 +202,15 @@ function TerminalWindow() {
                   transition={{ duration: 0.24, delay: i * 0.032, ease: ATELIER_EASE }}
                   className="flex items-center h-[22px] leading-[22px] min-w-0"
                 >
-                  <span className="select-none mr-3.5 w-4 text-right flex-shrink-0 text-[10px] text-[--text-dim] opacity-60">
+                  <span className="select-none mr-3.5 w-4 text-right flex-shrink-0 text-[10px] opacity-60" style={{ color: '#64748b' }}>
                     {line ? i + 1 : ''}
                   </span>
                   <span style={{ color: line?.color || 'transparent', whiteSpace: 'pre' }}>
                     {line?.text || ' '}
                     {isLastActiveLine && (
                       <span
-                        className="inline-block w-[7px] h-[12px] ml-1 align-middle"
-                        style={{ background: 'var(--accent)', animation: 'blink 1.05s steps(1) infinite' }}
+                        className="inline-block w-[7px] h-[12px] ml-1 align-middle rounded-[1px]"
+                        style={{ background: '#38bdf8', animation: 'blink 1.05s steps(1) infinite' }}
                       />
                     )}
                   </span>
@@ -210,10 +220,14 @@ function TerminalWindow() {
           </motion.div>
         </AnimatePresence>
 
-        <div className="mt-3 pt-2.5 border-t border-[--border] flex items-center justify-between text-[11px] font-mono">
-          <span className="text-[--text-dim] font-bold">ATELIER // LIVE RUNTIME</span>
-          <span style={{ color: 'var(--accent)' }} className="font-bold">
-            ● {currentTab.badge}
+        <div
+          className="mt-3 pt-2.5 border-t flex items-center justify-between text-[11px] font-mono"
+          style={{ borderColor: 'rgba(148, 163, 184, 0.14)' }}
+        >
+          <span className="font-semibold" style={{ color: '#64748b' }}>STUDIO // LIVE RUNTIME</span>
+          <span style={{ color: '#34d399' }} className="font-semibold flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: '#34d399', boxShadow: '0 0 8px #34d399' }} />
+            {currentTab.badge}
           </span>
         </div>
       </div>
@@ -230,14 +244,20 @@ const TypedRole = memo(function TypedRole({ roles }: { roles: string[] }) {
   const text = useTypewriter(roles)
 
   return (
-    <div className="flex items-start gap-3.5 mb-5 h-[60px] sm:h-[42px] overflow-hidden">
+    <div className="flex items-start gap-3 mb-5 h-[60px] sm:h-[42px] overflow-hidden">
       <span
-        className="w-[3.5px] h-7 sm:h-8 rounded-full flex-shrink-0 mt-0.5"
-        style={{ background: 'var(--accent)' }}
+        className="px-2 py-0.5 rounded-md font-mono text-[12px] font-bold flex-shrink-0 mt-1"
+        style={{
+          background: 'var(--accent-soft)',
+          border: '1px solid var(--accent-line)',
+          color: 'var(--accent)',
+        }}
         aria-hidden="true"
-      />
+      >
+        ›_
+      </span>
       <span
-        className="text-[16.5px] sm:text-[19.5px] md:text-[21px] font-mono font-extrabold type-cursor leading-[1.35] sm:whitespace-nowrap"
+        className="text-[16px] sm:text-[18.5px] md:text-[20px] font-mono font-bold type-cursor leading-[1.45] sm:whitespace-nowrap"
         style={{ color: 'var(--accent)' }}
         aria-live="polite"
       >
@@ -375,13 +395,13 @@ export default function Hero() {
             style={{ transformPerspective: 1100 }}
             className="order-1"
           >
-            <motion.p variants={HERO_ITEM} className="font-mono text-[13px] sm:text-[14.5px] text-[--text-dim] mb-3 font-extrabold uppercase tracking-[0.18em]">
+            <motion.p variants={HERO_ITEM} className="font-mono text-[12.5px] sm:text-[13.5px] text-[--accent] mb-3 font-bold uppercase tracking-[0.2em]">
               {profile.heroGreeting}
             </motion.p>
 
             <motion.h1
               variants={HERO_ITEM}
-              className="text-[clamp(3.25rem,8.6vw,5.75rem)] font-bold leading-[0.98] tracking-[-0.035em] mb-4"
+              className="text-[clamp(3.25rem,8.4vw,5.65rem)] font-bold leading-[0.98] tracking-[-0.036em] mb-4"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               <span>{profile.firstName}</span>{' '}
@@ -391,7 +411,7 @@ export default function Hero() {
               </span>
             </motion.h1>
 
-            <motion.p variants={HERO_ITEM} className="font-mono text-[13px] sm:text-[14.5px] text-[--text-dim] mb-5 font-bold leading-relaxed">
+            <motion.p variants={HERO_ITEM} className="font-mono text-[13px] sm:text-[14px] text-[--text-dim] mb-5 font-medium leading-relaxed">
               {profile.heroSubtitle}
             </motion.p>
 
@@ -399,7 +419,7 @@ export default function Hero() {
               <TypedRole roles={roles} />
             </motion.div>
 
-            <motion.p variants={HERO_ITEM} className="text-[17px] sm:text-[18.5px] font-semibold leading-[1.75] max-w-xl mb-6 text-[--text-muted]">
+            <motion.p variants={HERO_ITEM} className="text-[16.5px] sm:text-[17.5px] font-normal leading-[1.76] max-w-xl mb-6 text-[--text-muted]">
               {profile.heroBio}
             </motion.p>
 
@@ -436,17 +456,17 @@ export default function Hero() {
               <SpatialCard3D
                 intensity={5}
                 lift={-2}
-                className="glass-card grid grid-cols-3 divide-x divide-[--border] mb-8 max-w-lg overflow-hidden"
+                className="glass-card atelier-reticle grid grid-cols-3 divide-x divide-[--border] mb-8 max-w-lg overflow-hidden"
               >
                 {profile.stats.map((st, idx) => (
                   <div key={idx} className="px-3 py-4 text-center cursor-default relative z-10">
                     <div
-                      className="text-2xl sm:text-[32px] font-bold tracking-tight"
-                      style={{ color: 'var(--accent)', fontFamily: 'var(--font-display)' }}
+                      className="text-2xl sm:text-[31px] font-bold tracking-tight gradient-text"
+                      style={{ fontFamily: 'var(--font-display)' }}
                     >
                       {st.value}
                     </div>
-                    <div className="text-[11px] sm:text-[12px] font-mono uppercase tracking-[0.14em] text-[--text-dim] mt-1 font-extrabold">
+                    <div className="text-[10.5px] sm:text-[11px] font-mono uppercase tracking-[0.13em] text-[--text-dim] mt-1 font-semibold">
                       {st.label}
                     </div>
                   </div>
@@ -461,7 +481,7 @@ export default function Hero() {
                 whileTap={{ scale: 0.97 }}
                 href="#contact"
                 onClick={handleScroll('contact')}
-                className="btn btn-primary text-[15px] sm:text-[16px] font-extrabold py-3.5 px-6"
+                className="btn btn-primary text-[14.5px] sm:text-[15.5px] font-bold py-3.5 px-6"
               >
                 Start a Project <span aria-hidden="true">↗</span>
               </motion.a>
@@ -470,7 +490,7 @@ export default function Hero() {
                 whileTap={{ scale: 0.97 }}
                 href="#architecture"
                 onClick={handleScroll('architecture')}
-                className="btn btn-ghost text-[14.5px] sm:text-[15.5px] font-extrabold py-3.5 px-5 font-mono"
+                className="btn btn-ghost text-[14px] sm:text-[14.5px] font-semibold py-3.5 px-5 font-mono"
               >
                 3D Blueprints
               </motion.a>
@@ -479,7 +499,7 @@ export default function Hero() {
                 whileTap={{ scale: 0.97 }}
                 href="#projects"
                 onClick={handleScroll('projects')}
-                className="btn btn-ghost text-[14px] sm:text-[15px] font-extrabold py-3.5 px-5 font-mono"
+                className="btn btn-ghost text-[14px] sm:text-[14.5px] font-semibold py-3.5 px-5 font-mono"
               >
                 Case Studies
               </motion.a>

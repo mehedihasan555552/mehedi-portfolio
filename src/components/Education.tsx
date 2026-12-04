@@ -91,7 +91,7 @@ export default function Education() {
                           {edu.institution}
                         </div>
 
-                        <p className="text-[15.5px] sm:text-[16px] font-semibold leading-relaxed text-[--text-muted] relative z-10">
+                        <p className="text-[15px] sm:text-[15.5px] font-normal leading-relaxed text-[--text-muted] relative z-10">
                           {edu.desc}
                         </p>
                       </SpatialCard3D>
@@ -127,13 +127,7 @@ export default function Education() {
                 aria-hidden="true"
               />
               <span
-                className="absolute top-4 left-4 px-3 py-1 text-[11.5px] font-mono font-bold z-10"
-                style={{
-                  borderRadius: 'var(--r-xs)',
-                  background: 'rgb(7 8 13 / 0.82)',
-                  border: '1px solid rgb(var(--accent-rgb) / 0.55)',
-                  color: '#f5b942',
-                }}
+                className="card-category-badge absolute top-4 left-4 px-3.5 py-1 text-[11px] font-mono z-10"
               >
                 Chengdu, China
               </span>
@@ -155,8 +149,8 @@ export default function Education() {
                   className="glass-card p-4 text-center cursor-default"
                 >
                   <div
-                    className="text-[26px] sm:text-[28px] font-bold relative z-10"
-                    style={{ color: 'var(--accent)', fontFamily: 'var(--font-display)' }}
+                    className="text-[26px] sm:text-[28px] font-bold gradient-text relative z-10"
+                    style={{ fontFamily: 'var(--font-display)' }}
                   >
                     {stat.value}
                   </div>

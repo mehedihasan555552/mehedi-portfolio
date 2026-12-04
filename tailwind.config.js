@@ -22,6 +22,8 @@ module.exports = {
       colors: {
         accent: 'var(--accent)',
         signal: 'var(--signal)',
+        cyber:  'var(--cyber)',
+        emerald:'var(--emerald)',
       },
       borderRadius: {
         xs: 'var(--r-xs)',

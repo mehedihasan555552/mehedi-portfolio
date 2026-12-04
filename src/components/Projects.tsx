@@ -98,7 +98,7 @@ const ProjectCard = memo(function ProjectCard({
             <p className="editorial-serif text-[16px] sm:text-[17.5px] mt-1 mb-3" style={{ color: 'var(--accent)' }}>
               {project.tagline}
             </p>
-            <p className={`text-[15px] sm:text-[16px] font-semibold leading-relaxed text-[--text-muted] mb-5 ${featuredWide ? 'line-clamp-3' : 'line-clamp-2'}`}>
+            <p className={`text-[14.5px] sm:text-[15.5px] font-normal leading-relaxed text-[--text-muted] mb-5 ${featuredWide ? 'line-clamp-3' : 'line-clamp-2'}`}>
               {project.description}
             </p>
           </div>
@@ -246,23 +246,23 @@ export default function Projects() {
                   role="tab"
                   aria-selected={on}
                   onClick={() => handleFilter(f)}
-                  className="relative px-4 py-2 text-[13px] font-mono font-bold rounded-lg transition-colors duration-200 cursor-pointer"
-                  style={{ color: on ? 'var(--on-accent)' : 'var(--text-muted)' }}
+                  className="relative px-4 py-2 text-[12.5px] font-mono font-semibold rounded-full transition-colors duration-200 cursor-pointer"
+                  style={{ color: on ? 'var(--pill-active-fg)' : 'var(--text-muted)' }}
                 >
                   {on && (
                     <motion.span
                       layoutId="proj-filter-pill"
-                      className="absolute inset-0 rounded-lg -z-10"
+                      className="absolute inset-0 rounded-full -z-10"
                       style={{
-                        background: 'var(--accent)',
-                        boxShadow: '0 6px 18px -4px rgb(var(--accent-rgb) / 0.50)',
+                        background: 'var(--pill-active-bg)',
+                        boxShadow: 'var(--pill-active-sh)',
                       }}
                       transition={{ type: 'spring', stiffness: 460, damping: 32 }}
                     />
                   )}
                   {!on && (
                     <span
-                      className="absolute inset-0 rounded-lg -z-10 border border-[--border]"
+                      className="absolute inset-0 rounded-full -z-10 border border-[--border]"
                       style={{ background: 'var(--card)' }}
                     />
                   )}

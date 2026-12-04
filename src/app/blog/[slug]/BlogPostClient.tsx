@@ -25,11 +25,11 @@ function CopyButton({ code }: { code: string }) {
     <button
       onClick={handleCopy}
       aria-label={copied ? 'Code copied to clipboard' : 'Copy code to clipboard'}
-      className="px-2.5 py-1 text-[11px] font-mono rounded transition-colors duration-200"
+      className="px-2.5 py-1 text-[11px] font-mono font-semibold rounded-md transition-colors duration-200 cursor-pointer"
       style={{
-        background: copied ? 'var(--accent)' : 'rgb(255 255 255 / 0.08)',
-        color: copied ? 'var(--on-accent)' : 'var(--text-muted)',
-        border: '1px solid rgb(255 255 255 / 0.12)',
+        background: copied ? 'rgba(52, 211, 153, 0.16)' : 'rgba(15, 23, 42, 0.7)',
+        color: copied ? '#34d399' : '#94a3b8',
+        border: `1px solid ${copied ? 'rgba(52, 211, 153, 0.4)' : 'rgba(148, 163, 184, 0.2)'}`,
       }}
     >
       {copied ? 'Copied ✓' : 'Copy Code'}
@@ -258,19 +258,23 @@ function MarkdownRenderer({ content }: { content: string }) {
           return (
             <div
               key={idx}
-              className="my-7 rounded-lg overflow-hidden glass-card"
-              style={{ border: '1px solid var(--border)', boxShadow: 'var(--sh-2)' }}
+              className="my-7 rounded-xl overflow-hidden"
+              style={{
+                background: '#080d1a',
+                border: '1px solid rgba(56, 189, 248, 0.22)',
+                boxShadow: 'var(--sh-2)',
+              }}
             >
               {/* Header bar */}
               <div
                 className="flex items-center justify-between px-4 py-2.5 text-xs font-mono border-b"
-                style={{ background: 'var(--bg-2)', borderColor: 'var(--border)' }}
+                style={{ background: '#0c1326', borderColor: 'rgba(148, 163, 184, 0.14)' }}
               >
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-red-500/80 inline-block" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/80 inline-block" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-green-500/80 inline-block" />
-                  <span className="ml-2 uppercase tracking-wider text-[--text-dim] text-[11px]">
+                  <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: '#fb7185' }} />
+                  <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: '#fbbf24' }} />
+                  <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ background: '#34d399' }} />
+                  <span className="ml-2 uppercase tracking-wider text-[11px] font-semibold" style={{ color: '#94a3b8' }}>
                     {block.lang}
                   </span>
                 </div>
@@ -280,10 +284,10 @@ function MarkdownRenderer({ content }: { content: string }) {
               {/* Code block */}
               <div
                 className="p-4 sm:p-5 overflow-x-auto text-[13px] sm:text-[14px] font-mono leading-relaxed"
-                style={{ background: 'var(--bg)' }}
+                style={{ background: '#080d1a' }}
               >
                 <pre style={{ margin: 0 }}>
-                  <code style={{ color: 'var(--text)' }}>{block.code}</code>
+                  <code style={{ color: '#e2e8f0' }}>{block.code}</code>
                 </pre>
               </div>
             </div>

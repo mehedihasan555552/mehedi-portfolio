@@ -50,6 +50,11 @@ export default function Footer() {
 
   return (
     <footer className="relative overflow-hidden" role="contentinfo" style={{ borderTop: '1px solid var(--border)' }}>
+      <div
+        className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[240px] pointer-events-none opacity-25 blur-[96px]"
+        style={{ background: 'radial-gradient(ellipse, var(--accent) 0%, transparent 70%)' }}
+        aria-hidden="true"
+      />
       <div className="container-x pt-14 pb-10 relative">
 
         {/* 3D Editorial Colophon CTA Banner */}
@@ -122,7 +127,7 @@ export default function Footer() {
               </span>
             </Link>
 
-            <p className="text-[15.5px] font-semibold leading-relaxed text-[--text-muted]">
+            <p className="text-[15px] font-normal leading-relaxed text-[--text-muted]">
               Designing deterministic multi-agent workflows, hybrid RAG pipelines, and resilient Python backends.
             </p>
 

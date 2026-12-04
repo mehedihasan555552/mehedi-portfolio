@@ -74,7 +74,7 @@ export default function About() {
                 aria-hidden="true"
               />
               <blockquote className="absolute bottom-7 left-7 right-7 z-10">
-                <span className="block text-[10px] font-mono font-bold uppercase tracking-[0.2em] mb-1.5" style={{ color: '#f5b942' }}>
+                <span className="block text-[10px] font-mono font-bold uppercase tracking-[0.2em] mb-1.5" style={{ color: '#7dd3fc' }}>
                   Engineering Philosophy
                 </span>
                 <p className="editorial-serif text-2xl md:text-[27px] leading-snug text-white/95">
@@ -91,8 +91,8 @@ export default function About() {
                 style={{ boxShadow: 'var(--sh-3)' }}
               >
                 <div
-                  className="text-3xl sm:text-4xl font-bold"
-                  style={{ fontFamily: 'var(--font-display)', color: 'var(--accent)' }}
+                  className="text-3xl sm:text-4xl font-bold gradient-text"
+                  style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {profile.yearsExperience}
                 </div>
@@ -140,11 +140,11 @@ export default function About() {
               </span>
             </h3>
 
-            <p className="text-[17px] sm:text-[18.5px] font-semibold leading-relaxed text-[--text-muted]">
+            <p className="text-[16.5px] sm:text-[17.5px] font-normal leading-[1.78] text-[--text-muted]">
               {profile.aboutBio1}
             </p>
 
-            <p className="text-[17px] sm:text-[18.5px] font-semibold leading-relaxed text-[--text-muted]">
+            <p className="text-[16.5px] sm:text-[17.5px] font-normal leading-[1.78] text-[--text-muted]">
               {profile.aboutBio2}
             </p>
 

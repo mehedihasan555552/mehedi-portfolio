@@ -76,8 +76,8 @@ export default function CommandPalette() {
     const actions: CommandItem[] = [
       {
         id: 'act-theme',
-        title: `Switch to ${theme === 'dark' ? 'Archival Light' : 'Obsidian Dark'} Mode`,
-        subtitle: 'Toggle Atelier visual theme',
+        title: `Switch to ${theme === 'dark' ? 'Alabaster Light' : 'Celestial Midnight'} Mode`,
+        subtitle: 'Toggle studio visual theme',
         group: 'Actions',
         shortcut: 'Theme',
         run: () => {
@@ -344,7 +344,7 @@ export default function CommandPalette() {
                   <span>↑↓ navigate</span>
                   <span>↵ open</span>
                 </div>
-                <span style={{ color: 'var(--accent)' }}>ATELIER COMMAND INDEX</span>
+                <span style={{ color: 'var(--accent)' }}>STUDIO COMMAND INDEX</span>
               </div>
             </motion.div>
           </motion.div>

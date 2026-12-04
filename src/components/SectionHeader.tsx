@@ -67,7 +67,7 @@ export default function SectionHeader({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-4 text-[17.5px] sm:text-[19px] font-semibold leading-relaxed max-w-2xl text-[--text-muted]"
+          className="mt-4 text-[16.5px] sm:text-[18px] font-normal leading-relaxed max-w-2xl text-[--text-muted]"
         >
           {standfirst}
         </motion.p>
