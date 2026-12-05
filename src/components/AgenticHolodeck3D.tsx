@@ -188,7 +188,7 @@ export default function AgenticHolodeck3D() {
       ctx.scale(1, Math.max(0.28, Math.abs(Math.sin(rot.x)) * 0.65 + 0.25))
       ctx.beginPath()
       ctx.arc(0, 0, scaleRadius * 1.12, 0, Math.PI * 2)
-      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(37, 99, 235, 0.14)'
+      ctx.strokeStyle = isDark ? 'rgba(123, 126, 255, 0.20)' : 'rgba(85, 84, 232, 0.16)'
       ctx.lineWidth = 1
       ctx.setLineDash([5, 6])
       ctx.stroke()
@@ -198,11 +198,11 @@ export default function AgenticHolodeck3D() {
         const p1 = proj[i]
         const p2 = proj[j]
         const isHighlighted = p1.id === selectedRef.current || p2.id === selectedRef.current
-        const alpha = isHighlighted ? (isDark ? 0.62 : 0.48) : (isDark ? 0.20 : 0.14)
+        const alpha = isHighlighted ? (isDark ? 0.65 : 0.50) : (isDark ? 0.18 : 0.14)
 
         ctx.strokeStyle = isHighlighted
-          ? (isDark ? '#38bdf8' : '#2563eb')
-          : (isDark ? `rgba(148, 163, 184, ${alpha})` : `rgba(51, 65, 85, ${alpha})`)
+          ? (isDark ? '#7b7eff' : '#5554e8')
+          : (isDark ? `rgba(161, 161, 170, ${alpha})` : `rgba(82, 82, 91, ${alpha})`)
         ctx.lineWidth = isHighlighted ? 1.8 : 1.1
         ctx.beginPath()
         ctx.moveTo(p1.sx, p1.sy)
@@ -217,7 +217,7 @@ export default function AgenticHolodeck3D() {
         const px = p1.sx + (p2.sx - p1.sx) * pulse.t
         const py = p1.sy + (p2.sy - p1.sy) * pulse.t
 
-        ctx.fillStyle = isDark ? '#7dd3fc' : '#2563eb'
+        ctx.fillStyle = isDark ? '#22d3ee' : '#5554e8'
         ctx.beginPath()
         ctx.arc(px, py, 2.5, 0, Math.PI * 2)
         ctx.fill()
@@ -230,7 +230,7 @@ export default function AgenticHolodeck3D() {
 
         if (isSel) {
           const halo = ctx.createRadialGradient(node.sx, node.sy, 2, node.sx, node.sy, node.r * 2.8)
-          halo.addColorStop(0, isDark ? 'rgba(56, 189, 248, 0.42)' : 'rgba(37, 99, 235, 0.26)')
+          halo.addColorStop(0, isDark ? 'rgba(123, 126, 255, 0.44)' : 'rgba(85, 84, 232, 0.28)')
           halo.addColorStop(1, 'transparent')
           ctx.fillStyle = halo
           ctx.beginPath()
@@ -248,7 +248,7 @@ export default function AgenticHolodeck3D() {
         )
         sphereGrad.addColorStop(0, '#ffffff')
         sphereGrad.addColorStop(0.35, node.color)
-        sphereGrad.addColorStop(1, isDark ? '#080d1a' : '#1e293b')
+        sphereGrad.addColorStop(1, isDark ? '#09090b' : '#18181b')
 
         ctx.fillStyle = sphereGrad
         ctx.beginPath()
@@ -256,14 +256,14 @@ export default function AgenticHolodeck3D() {
         ctx.fill()
 
         ctx.lineWidth = isSel ? 2.2 : 1.2
-        ctx.strokeStyle = isSel ? '#ffffff' : (isDark ? 'rgba(255,255,255,0.35)' : '#1e293b')
+        ctx.strokeStyle = isSel ? '#ffffff' : (isDark ? 'rgba(255,255,255,0.32)' : '#18181b')
         ctx.stroke()
 
         ctx.font = `${isSel ? '700' : '600'} ${Math.round(11 * node.persp)}px ui-monospace, monospace`
         ctx.textAlign = 'center'
         ctx.fillStyle = isSel
-          ? (isDark ? '#7dd3fc' : '#2563eb')
-          : (isDark ? 'rgba(226, 232, 240, 0.88)' : 'rgba(15, 23, 42, 0.88)')
+          ? (isDark ? '#7b7eff' : '#5554e8')
+          : (isDark ? 'rgba(244, 244, 245, 0.88)' : 'rgba(9, 9, 11, 0.88)')
         ctx.fillText(node.label, node.sx, node.sy + node.r + 14)
       }
 
@@ -329,135 +329,124 @@ export default function AgenticHolodeck3D() {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 28 }}
+      initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className="mt-16 glass-card spotlight border-beam atelier-reticle p-6 sm:p-8 overflow-hidden"
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+      className="bento-card"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <div>
-          <span className="eyebrow mb-2">Interactive 3D Topology</span>
-          <h3
-            className="text-xl sm:text-2xl font-bold tracking-tight"
-            style={{ fontFamily: 'var(--font-display)', color: 'var(--text)' }}
-          >
-            Production Multi-Agent &amp; Hybrid RAG{' '}
-            <span className="editorial-serif font-normal text-[1.15em]" style={{ color: 'var(--accent)' }}>
-              3D Holodeck
+      <div className="bento-card-inner p-6 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-5 relative z-10">
+          <div>
+            <p className="bento-kicker">INTERACTIVE 3D TOPOLOGY</p>
+            <h3 className="text-lg sm:text-xl font-semibold tracking-tight mt-1 text-[--text]">
+              Multi-Agent &amp; Hybrid RAG Holodeck
+            </h3>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs font-mono text-[--text-dim] hidden sm:inline">
+              Drag to orbit · Click nodes
             </span>
-          </h3>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <span className="text-xs font-mono text-[--text-dim] hidden sm:inline">
-            Drag to rotate 3D · Click nodes to inspect
-          </span>
-          <button
-            type="button"
-            onClick={() => setAutoRotate(v => !v)}
-            className="px-3 py-1.5 rounded-full text-xs font-mono font-bold transition-colors cursor-pointer"
-            style={{
-              background: autoRotate ? 'var(--accent-soft)' : 'var(--bg-2)',
-              color: autoRotate ? 'var(--accent)' : 'var(--text-muted)',
-              border: '1px solid var(--border)',
-            }}
-          >
-            {autoRotate ? '⟳ 3D Orbit: ON' : '⏸ 3D Orbit: PAUSED'}
-          </button>
-        </div>
-      </div>
-
-      <div className="grid lg:grid-cols-12 gap-6 items-center">
-        <div
-          className="lg:col-span-7 relative rounded-2xl overflow-hidden cursor-grab active:cursor-grabbing"
-          style={{
-            background: 'var(--bg-2)',
-            border: '1px solid var(--border)',
-          }}
-        >
-          <canvas
-            ref={canvasRef}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerLeave={handlePointerUp}
-            className="block w-full h-[340px] touch-none"
-          />
-          <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between pointer-events-none text-[11px] font-mono text-[--text-dim]">
-            <span>3D Spatial DAG Projection · 60 FPS</span>
-            <span style={{ color: 'var(--accent)' }}>Active Node: {activeNode.label}</span>
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 flex flex-col gap-4">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
-            {AGENT_NODES.map(node => {
-              const on = node.id === selectedId
-              return (
-                <motion.button
-                  key={node.id}
-                  whileHover={{ y: -2, scale: 1.02 }}
-                  whileTap={{ scale: 0.96 }}
-                  transition={{ type: 'spring', stiffness: 450, damping: 24 }}
-                  type="button"
-                  onClick={() => setSelectedId(node.id)}
-                  className="text-left px-3 py-2.5 rounded-xl font-mono text-xs font-bold transition-colors cursor-pointer flex items-center gap-2"
-                  style={{
-                    background: on ? 'var(--accent-soft)' : 'var(--bg-2)',
-                    border: `1.5px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
-                    color: on ? 'var(--accent)' : 'var(--text-muted)',
-                  }}
-                >
-                  <span
-                    className="w-2 h-2 rounded-full flex-shrink-0"
-                    style={{ background: node.color, boxShadow: on ? `0 0 8px ${node.color}` : 'none' }}
-                  />
-                  <span className="truncate">{node.label}</span>
-                </motion.button>
-              )
-            })}
-          </div>
-
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeNode.id}
-              initial={{ opacity: 0, y: 12, rotateX: 8 }}
-              animate={{ opacity: 1, y: 0, rotateX: 0 }}
-              exit={{ opacity: 0, y: -12, rotateX: -8 }}
-              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className="p-5 rounded-2xl"
+            <button
+              type="button"
+              onClick={() => setAutoRotate(v => !v)}
+              className="px-3 py-1.5 rounded-full text-xs font-mono font-semibold transition-colors cursor-pointer"
               style={{
-                background: 'var(--bg-2)',
-                border: '1px solid var(--border-hi)',
-                transformPerspective: 900,
+                background: autoRotate ? 'var(--accent-soft)' : 'var(--card)',
+                color: autoRotate ? 'var(--brand)' : 'var(--text-muted)',
+                border: '1px solid var(--hairline-strong)',
               }}
             >
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider" style={{ color: activeNode.color }}>
-                  {activeNode.role}
-                </span>
-                <span
-                  className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold"
-                  style={{
-                    background: 'var(--accent-soft)',
-                    color: 'var(--accent)',
-                    border: '1px solid var(--accent-line)',
-                  }}
-                >
-                  {activeNode.metric}
-                </span>
-              </div>
-              <h4
-                className="text-lg font-extrabold mb-2"
-                style={{ fontFamily: 'var(--font-display)', color: 'var(--text)' }}
+              {autoRotate ? '⟳ Orbit: ON' : '⏸ Orbit: PAUSED'}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid lg:grid-cols-12 gap-5 items-center relative z-10">
+          <div
+            className="lg:col-span-7 relative rounded-xl overflow-hidden cursor-grab active:cursor-grabbing"
+            style={{
+              background: 'color-mix(in srgb, var(--bg) 70%, transparent)',
+              border: '1px solid var(--hairline)',
+            }}
+          >
+            <canvas
+              ref={canvasRef}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerLeave={handlePointerUp}
+              className="block w-full h-[320px] touch-none"
+            />
+            <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between pointer-events-none text-[11px] font-mono text-[--text-dim]">
+              <span>3D Spatial DAG Projection</span>
+              <span style={{ color: 'var(--brand)' }}>Active: {activeNode.label}</span>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 flex flex-col gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
+              {AGENT_NODES.map(node => {
+                const on = node.id === selectedId
+                return (
+                  <button
+                    key={node.id}
+                    type="button"
+                    onClick={() => setSelectedId(node.id)}
+                    className="text-left px-3 py-2.5 rounded-xl font-mono text-xs font-semibold transition-all cursor-pointer flex items-center gap-2"
+                    style={{
+                      background: on ? 'var(--accent-soft)' : 'color-mix(in srgb, var(--card) 55%, transparent)',
+                      border: `1px solid ${on ? 'var(--accent-line)' : 'var(--hairline)'}`,
+                      color: on ? 'var(--text)' : 'var(--text-muted)',
+                    }}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full flex-shrink-0"
+                      style={{ background: node.color, boxShadow: on ? `0 0 8px ${node.color}` : 'none' }}
+                    />
+                    <span className="truncate">{node.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeNode.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                className="p-4 sm:p-5 rounded-xl"
+                style={{
+                  background: 'color-mix(in srgb, var(--card) 60%, transparent)',
+                  border: '1px solid var(--hairline)',
+                }}
               >
-                {activeNode.label}
-              </h4>
-              <p className="text-[14.5px] leading-relaxed text-[--text-muted]">
-                {activeNode.desc}
-              </p>
-            </motion.div>
-          </AnimatePresence>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-[11px] font-mono font-semibold uppercase tracking-wider" style={{ color: activeNode.color }}>
+                    {activeNode.role}
+                  </span>
+                  <span
+                    className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold"
+                    style={{
+                      background: 'var(--accent-soft)',
+                      color: 'var(--brand)',
+                      border: '1px solid var(--accent-line)',
+                    }}
+                  >
+                    {activeNode.metric}
+                  </span>
+                </div>
+                <h4 className="text-base font-bold mb-1.5 text-[--text]">
+                  {activeNode.label}
+                </h4>
+                <p className="text-[13.5px] leading-relaxed text-[--text-muted]">
+                  {activeNode.desc}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
       </div>
     </motion.div>

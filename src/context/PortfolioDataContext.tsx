@@ -3,8 +3,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { DEFAULT_DB, type PortfolioDatabase } from '@/data/defaultDb'
 import { hasPrototypePollutionKey, validatePortfolioDb } from '@/lib/sanitize'
 
-const STORAGE_KEY = 'mehedi_portfolio_db_v2'
-const STORAGE_TS_KEY = 'mehedi_portfolio_db_ts_v2'
+const STORAGE_KEY = 'mehedi_portfolio_db_v6'
+const STORAGE_TS_KEY = 'mehedi_portfolio_db_ts_v6'
 
 interface PortfolioDataContextValue {
   db: PortfolioDatabase

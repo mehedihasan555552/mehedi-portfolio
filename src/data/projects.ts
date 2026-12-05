@@ -170,9 +170,8 @@ export const projects = [
     description: 'Comprehensive digital library management with book tracking, member management, automated fine calculations, barcode scanning, and an analytics dashboard.',
     longDescription: `A complete digitization solution for institutional libraries. The system replaces manual record keeping with automated workflows — from book check-in/check-out with barcode scanning to automatic fine calculation and email notifications.\n\nThe analytics module provides librarians with deep insight into borrowing trends, popular titles, and membership statistics. The responsive design works seamlessly on tablets used at the front desk.`,
     tech: ['Python', 'Django', 'PostgreSQL', 'Bootstrap', 'JavaScript', 'Chart.js', 'jQuery'],
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800&q=80',
     gallery: [
-      'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800&q=80',
       'https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=800&q=80',
       'https://images.unsplash.com/photo-1568667256549-094345857637?w=800&q=80',
     ],
@@ -235,10 +234,10 @@ export const projects = [
     description: 'Intelligent chatbot using Retrieval-Augmented Generation with a custom vector knowledge base, multi-turn memory, and streaming responses.',
     longDescription: `An enterprise-ready chatbot solution powered by RAG architecture. Users can ingest any document corpus — PDFs, web pages, databases — and query it through natural language with GPT-4 or Claude as the generation backbone.\n\nThe system maintains conversational context across sessions, cites source documents for every answer, and supports both private and shared knowledge bases. Built with LangChain orchestration and Pinecone for vector search.`,
     tech: ['Python', 'LangChain', 'OpenAI', 'Pinecone', 'FastAPI', 'React', 'TypeScript'],
-    image: 'https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=800&q=80',
+    image: 'https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=800&q=80',
     gallery: [
       'https://images.unsplash.com/photo-1676299081847-824916de030a?w=800&q=80',
-      'https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=800&q=80',
+      'https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=800&q=80',
     ],
     github: 'https://github.com/mehedihasan555552',
     live: '#',
@@ -266,7 +265,7 @@ export const projects = [
     year: '2023',
     description: 'Drag-and-drop workflow automation platform with a visual builder, scheduled tasks, webhook triggers, and real-time execution monitoring.',
     longDescription: `A Zapier-like automation platform built for technical teams who need more control. The visual flow builder supports conditional branching, data transformation, and loops. Workflows trigger on webhooks, schedules (cron), or API calls.\n\nThe execution engine is built on Celery with Redis as a broker, handling thousands of scheduled tasks reliably. Each workflow execution is logged with step-by-step detail for debugging.`,
-    tech: ['Django', 'Celery', 'Redis', 'WebSocket', 'React', 'Docker', 'PostgreSQL'],
+    tech: ['Django', 'Celery', 'Redis', 'WebSockets', 'React', 'Docker', 'PostgreSQL'],
     image: 'https://images.unsplash.com/photo-1518186285589-2f7649de83e0?w=800&q=80',
     gallery: [
       'https://images.unsplash.com/photo-1504639725590-34d0984388bd?w=800&q=80',

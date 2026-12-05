@@ -62,22 +62,22 @@ export default function CommandPalette() {
 
   const items = useMemo<CommandItem[]>(() => {
     const sections: CommandItem[] = [
-      { id: 'sec-hero', title: 'Top / Hero Overview', subtitle: 'Spatial portrait & live telemetry console', group: 'Sections', shortcut: '00', run: () => navigateSection('hero') },
-      { id: 'sec-about', title: 'Who I Am & 3D Holodeck', subtitle: 'Background, stats & multi-agent topology', group: 'Sections', shortcut: '01', run: () => navigateSection('about') },
-      { id: 'sec-arch', title: 'System Design & AI Architecture', subtitle: 'Interactive 3D production blueprints', group: 'Sections', shortcut: '02', run: () => navigateSection('architecture') },
-      { id: 'sec-exp', title: 'Professional Experience', subtitle: 'Career dossier & engineering impact', group: 'Sections', shortcut: '03', run: () => navigateSection('experience') },
-      { id: 'sec-skills', title: 'Skills & 3D Constellation Sphere', subtitle: 'Core proficiencies & full tech matrix', group: 'Sections', shortcut: '04', run: () => navigateSection('skills') },
-      { id: 'sec-proj', title: 'Featured Projects & Systems', subtitle: 'Production case studies & benchmarks', group: 'Sections', shortcut: '05', run: () => navigateSection('projects') },
-      { id: 'sec-blog', title: 'Engineering Insights & Blog', subtitle: 'Deep technical playbooks', group: 'Sections', shortcut: '06', run: () => navigateSection('blog', '/blog') },
-      { id: 'sec-edu', title: 'Education & Certifications', subtitle: 'Academic journey & credentials', group: 'Sections', shortcut: '07', run: () => navigateSection('education') },
-      { id: 'sec-contact', title: 'Get In Touch', subtitle: 'Direct inquiry console & global beacon', group: 'Sections', shortcut: '08', run: () => navigateSection('contact') },
+      { id: 'sec-hero', title: 'Top / Hero Overview', subtitle: 'Aurora hero & 3D portrait card', group: 'Sections', shortcut: '00', run: () => navigateSection('hero') },
+      { id: 'sec-about', title: 'At a glance & 3D Holodeck', subtitle: 'Metrics, overview & multi-agent topology', group: 'Sections', shortcut: '01', run: () => navigateSection('about') },
+      { id: 'sec-exp', title: 'Experience & Career Timeline', subtitle: 'Interactive Gantt timeline & role dossier', group: 'Sections', shortcut: '02', run: () => navigateSection('experience') },
+      { id: 'sec-arch', title: 'Architecture & 3D Blueprints', subtitle: 'Interactive 3D system traces', group: 'Sections', shortcut: '03', run: () => navigateSection('architecture') },
+      { id: 'sec-proj', title: 'Projects & Systems', subtitle: 'Flagship builds & full case studies', group: 'Sections', shortcut: '04', run: () => navigateSection('projects') },
+      { id: 'sec-skills', title: 'Toolbox & 3D Skill Cloud', subtitle: 'Core proficiencies & full tech stack', group: 'Sections', shortcut: '05', run: () => navigateSection('skills') },
+      { id: 'sec-blog', title: 'Writing & Playbooks', subtitle: 'Deep technical engineering guides', group: 'Sections', shortcut: '06', run: () => navigateSection('blog', '/blog') },
+      { id: 'sec-edu', title: 'Education & Certifications', subtitle: 'M.Sc. / B.Sc. CSE & cloud credentials', group: 'Sections', shortcut: '07', run: () => navigateSection('education') },
+      { id: 'sec-contact', title: 'Contact & Direct Channels', subtitle: 'Inquiry console & global remote beacon', group: 'Sections', shortcut: '08', run: () => navigateSection('contact') },
     ]
 
     const actions: CommandItem[] = [
       {
         id: 'act-theme',
-        title: `Switch to ${theme === 'dark' ? 'Alabaster Light' : 'Celestial Midnight'} Mode`,
-        subtitle: 'Toggle studio visual theme',
+        title: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Theme`,
+        subtitle: 'Toggle pure dark / light appearance',
         group: 'Actions',
         shortcut: 'Theme',
         run: () => {
