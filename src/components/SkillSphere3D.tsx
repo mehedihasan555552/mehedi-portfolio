@@ -42,8 +42,8 @@ const SPHERE_SKILLS: Array<{ label: string; cat: number }> = [
   { label: 'Django DRF', cat: 5 },
 ]
 
-const CAT_COLORS_DARK = ['#38bdf8', '#818cf8', '#a78bfa', '#34d399', '#2dd4bf', '#60a5fa']
-const CAT_COLORS_LIGHT = ['#2563eb', '#4f46e5', '#7c3aed', '#059669', '#0d9488', '#0284c7']
+const CAT_COLORS_DARK = ['#7b7eff', '#22d3ee', '#a78bfa', '#34d399', '#f472b6', '#fbbf24']
+const CAT_COLORS_LIGHT = ['#5554e8', '#0891b2', '#7c3aed', '#059669', '#db2777', '#d97706']
 
 export default function SkillSphere3D({ activeCategory }: { activeCategory: number | null }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -170,8 +170,8 @@ export default function SkillSphere3D({ activeCategory }: { activeCategory: numb
 
       const cx = width * 0.5
       const cy = height * 0.5
-      const radius = Math.min(width, height) * 0.36
-      const fov = 2.6
+      const radius = Math.min(width, height) * 0.40
+      const fov = 2.8
 
       const proj = tags.map(t => {
         const cosY = Math.cos(rot.y), sinY = Math.sin(rot.y)
@@ -201,7 +201,7 @@ export default function SkillSphere3D({ activeCategory }: { activeCategory: numb
         const baseAlpha = Math.max(0.03, (1 - avgZ) * (isDark ? 0.16 : 0.10))
         ctx.strokeStyle = matchCat
           ? palette[activeCat]
-          : (isDark ? `rgba(125, 211, 252, ${baseAlpha.toFixed(3)})` : `rgba(37, 99, 235, ${baseAlpha.toFixed(3)})`)
+          : (isDark ? `rgba(123, 126, 255, ${baseAlpha.toFixed(3)})` : `rgba(85, 84, 232, ${baseAlpha.toFixed(3)})`)
         ctx.lineWidth = matchCat ? 1.4 : 0.85
         ctx.beginPath()
         ctx.moveTo(p1.sx, p1.sy)
@@ -213,17 +213,19 @@ export default function SkillSphere3D({ activeCategory }: { activeCategory: numb
 
       for (const p of sorted) {
         const isHighlighted = activeCat === null || p.catIndex === activeCat
-        const depthAlpha = Math.max(0.18, Math.min(1, (1.35 - p.z) * 0.68))
-        const finalAlpha = isHighlighted ? depthAlpha : depthAlpha * 0.25
+        const depthAlpha = p.z > 0.28
+          ? Math.max(0.10, (1.15 - p.z) * 0.32)
+          : Math.max(0.28, Math.min(1, (1.3 - p.z) * 0.72))
+        const finalAlpha = isHighlighted ? depthAlpha : depthAlpha * 0.22
         const color = palette[p.catIndex % palette.length]
 
         ctx.globalAlpha = finalAlpha
         ctx.fillStyle = color
         ctx.beginPath()
-        ctx.arc(p.sx, p.sy, 3.2 * p.scale, 0, Math.PI * 2)
+        ctx.arc(p.sx, p.sy, 3.0 * p.scale, 0, Math.PI * 2)
         ctx.fill()
 
-        const fontSize = Math.max(9.5, Math.round(12 * p.scale))
+        const fontSize = Math.max(8.5, Math.round(10.5 * p.scale))
         ctx.font = `700 ${fontSize}px ui-monospace, monospace`
         ctx.textAlign = 'center'
         ctx.fillStyle = isHighlighted
@@ -261,18 +263,22 @@ export default function SkillSphere3D({ activeCategory }: { activeCategory: numb
   }, [])
 
   return (
-    <div className="glass-card spotlight border-beam atelier-reticle p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between h-full">
-      <div className="flex items-center justify-between px-2 pt-1">
-        <span className="text-[11.5px] font-mono font-bold uppercase tracking-[0.16em] text-[--accent] flex items-center gap-2">
-          <span className="status-dot" />
-          3D Interactive Skill Sphere
-        </span>
-        <span className="text-[11px] font-mono text-[--text-dim]">
-          Drag or hover to spin 3D
-        </span>
-      </div>
-      <div className="relative w-full h-[360px] cursor-grab active:cursor-grabbing">
-        <canvas ref={canvasRef} className="block w-full h-full touch-none" />
+    <div className="bento-card h-full">
+      <div className="bento-card-inner p-6 flex flex-col justify-between h-full">
+        <div className="flex items-start justify-between gap-2 relative z-10">
+          <div>
+            <p className="bento-kicker">TOOLBOX</p>
+            <h3 className="text-lg font-semibold tracking-tight text-[--text] mt-1">
+              The stack I reach for
+            </h3>
+          </div>
+          <span className="text-[11px] font-mono text-[--text-dim]">
+            Drag or hover 3D
+          </span>
+        </div>
+        <div className="relative w-full h-[320px] cursor-grab active:cursor-grabbing z-10">
+          <canvas ref={canvasRef} className="block w-full h-full touch-none" />
+        </div>
       </div>
     </div>
   )

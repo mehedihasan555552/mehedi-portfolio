@@ -1,37 +1,29 @@
 'use client'
+import { useRef } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { motion } from 'framer-motion'
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
 import FooterSocials from '@/components/FooterSocials'
-import { MehediLogo } from '@/components/Navbar'
 import { openCommandPalette } from '@/components/CommandPalette'
-import { SpatialCard3D, MotionReveal3D } from '@/components/Spatial3D'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
 import { safeHref } from '@/lib/sanitize'
 
 const YEAR = 2026
-const QUICK_LINKS = [
-  { label: 'About', href: '/#about' },
-  { label: 'System Design', href: '/#architecture' },
-  { label: 'Experience', href: '/#experience' },
-  { label: 'Skills & 3D', href: '/#skills' },
-  { label: 'Projects', href: '/#projects' },
-  { label: 'Blog', href: '/blog' },
-  { label: 'Education', href: '/#education' },
-  { label: 'Contact', href: '/#contact' },
-]
+const EASE = [0.16, 1, 0.3, 1] as const
 
 export default function Footer() {
   const pathname = usePathname()
   const router = useRouter()
   const { db } = usePortfolioData()
   const { profile } = db
+  const ctaRef = useRef<HTMLElement>(null)
 
-  const contactItems = [
-    { value: profile.email,          href: safeHref(`mailto:${profile.email}`, { allowMailto: true }) },
-    { value: profile.phoneSecondary, href: safeHref(`tel:${profile.phoneSecondary.replace(/[^+\d]/g, '')}`, { allowTel: true }) },
-    { value: profile.location,       href: null },
-  ]
+  const { scrollYProgress } = useScroll({
+    target: ctaRef,
+    offset: ['start end', 'end start'],
+  })
+  const rawX = useTransform(scrollYProgress, [0, 1], [-42, 42])
+  const watermarkX = useSpring(rawX, { stiffness: 120, damping: 26 })
 
   const scrollToTop = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -42,192 +34,161 @@ export default function Footer() {
       } catch {}
     } else {
       router.push('/')
-      setTimeout(() => {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }, 50)
     }
   }
 
   return (
-    <footer className="relative overflow-hidden" role="contentinfo" style={{ borderTop: '1px solid var(--border)' }}>
-      <div
-        className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] h-[240px] pointer-events-none opacity-25 blur-[96px]"
-        style={{ background: 'radial-gradient(ellipse, var(--accent) 0%, transparent 70%)' }}
-        aria-hidden="true"
-      />
-      <div className="container-x pt-14 pb-10 relative">
-
-        {/* 3D Editorial Colophon CTA Banner */}
-        <SpatialCard3D
-          reveal
-          intensity={4}
-          lift={-3}
-          className="glass-card border-beam atelier-reticle p-6 sm:p-8 mb-12 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
-        >
-          <div>
-            <div className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-[--accent] mb-2">
-              23.8103° N, 90.4125° E · ARCHITECTURAL STUDIO
-            </div>
-            <h2
-              className="text-2xl sm:text-3xl font-bold tracking-tight"
-              style={{ fontFamily: 'var(--font-display)', color: 'var(--text)' }}
-            >
-              Building deterministic{' '}
-              <span className="editorial-serif text-[1.15em] gradient-text font-normal">
-                intelligence
-              </span>{' '}
-              at scale.
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 relative z-10">
-            <motion.a
-              whileHover={{ y: -2, scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
-              href={safeHref(`mailto:${profile.email}`, { allowMailto: true })}
-              className="btn btn-primary text-xs sm:text-sm py-2.5 px-5"
-            >
-              Email Mehedi ↗
-            </motion.a>
-            <motion.button
-              whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.97 }}
-              type="button"
-              onClick={openCommandPalette}
-              className="btn btn-ghost text-xs sm:text-sm py-2.5 px-4 font-mono"
-            >
-              ⌘K Command Index
-            </motion.button>
-          </div>
-        </SpatialCard3D>
-
-        <div className="grid md:grid-cols-3 gap-10 mb-12">
-          {/* Brand */}
-          <MotionReveal3D delay={0.05} className="space-y-4">
-            <Link
-              href="/"
-              onClick={scrollToTop}
-              className="inline-flex items-center gap-3.5 group cursor-pointer"
-              aria-label={`${profile.name} — Back to top`}
-            >
-              <MehediLogo size={42} />
-              <span>
-                <span
-                  className="block font-bold text-[19px] tracking-[-0.02em] leading-tight transition-colors duration-200 group-hover:text-[--accent]"
-                  style={{ fontFamily: 'var(--font-display)', color: 'var(--text)' }}
-                >
-                  {profile.brandName}
-                  <span className="editorial-serif text-[22px] font-normal" style={{ color: 'var(--accent)' }}>
-                    {profile.brandHighlight}
-                  </span>
-                </span>
-                <span className="block text-[10.5px] font-mono font-bold tracking-[0.14em] uppercase text-[--text-dim] mt-1">
-                  {profile.navTaglines?.[0] || 'AGENTIC AI · LLM ARCHITECT'}
-                </span>
-              </span>
-            </Link>
-
-            <p className="text-[15px] font-normal leading-relaxed text-[--text-muted]">
-              Designing deterministic multi-agent workflows, hybrid RAG pipelines, and resilient Python backends.
-            </p>
-
-            <div className="announce-badge font-bold">
-              <span className="status-dot" aria-hidden="true" />
-              {profile.heroBadge}
-            </div>
-          </MotionReveal3D>
-
-          {/* Quick links */}
-          <MotionReveal3D delay={0.12}>
-            <nav aria-label="Footer navigation">
-              <h3 className="flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-[--text-muted] mb-5">
-                <span className="w-1 h-3.5 rounded-full" style={{ background: 'var(--accent)' }} aria-hidden="true" />
-                Studio Directory
-              </h3>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2.5">
-                {QUICK_LINKS.map(l => (
-                  <Link
-                    key={l.label}
-                    href={l.href}
-                    className="group inline-flex items-center gap-2 text-[14.5px] font-semibold text-[--text-muted] hover:text-[--accent] transition-colors duration-200"
-                  >
-                    <span
-                      className="w-1 h-1 rounded-full flex-shrink-0 transition-all duration-300 group-hover:w-3"
-                      style={{ background: 'currentColor', opacity: 0.5 }}
-                      aria-hidden="true"
-                    />
-                    {l.label}
-                  </Link>
-                ))}
-              </div>
-            </nav>
-          </MotionReveal3D>
-
-          {/* Contact */}
-          <MotionReveal3D delay={0.18}>
-            <h3 className="flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-[--text-muted] mb-5">
-              <span className="w-1 h-3.5 rounded-full" style={{ background: 'var(--accent)' }} aria-hidden="true" />
-              Direct Channels
-            </h3>
-            <address className="not-italic space-y-2.5">
-              {contactItems.map(item => (
-                <div key={item.value}>
-                  {item.href ? (
-                    <a
-                      href={item.href}
-                      className="text-[14.5px] font-semibold text-[--text-muted] hover:text-[--accent] transition-colors duration-200 break-all"
-                    >
-                      {item.value}
-                    </a>
-                  ) : (
-                    <span className="text-[14.5px] font-medium text-[--text-muted]">{item.value}</span>
-                  )}
-                </div>
-              ))}
-            </address>
-          </MotionReveal3D>
-        </div>
-
+    <footer className="relative w-full overflow-hidden border-t border-[--hairline]" role="contentinfo">
+      {/* Full-Bleed Atmospheric Aurora Get-In-Touch CTA Band */}
+      <section ref={ctaRef} className="relative w-full overflow-hidden">
+        {/* Multi-Color Aurora Nebula Orbs matching Hero */}
         <div
-          className="h-px w-full mb-8"
-          style={{ background: 'linear-gradient(90deg, transparent, var(--border) 18%, var(--border) 82%, transparent)' }}
+          className="absolute -top-44 left-1/2 -translate-x-1/2 w-[920px] h-[500px] rounded-full blur-[130px] opacity-35 pointer-events-none"
+          style={{ background: 'radial-gradient(circle, #6366f1 0%, #a855f7 52%, transparent 78%)' }}
+          aria-hidden="true"
+        />
+        <div
+          className="absolute top-12 -left-24 w-[480px] h-[380px] rounded-full blur-[120px] opacity-25 pointer-events-none"
+          style={{ background: 'radial-gradient(circle, #22d3ee 0%, #34d399 55%, transparent 78%)' }}
+          aria-hidden="true"
+        />
+        <div
+          className="absolute top-6 -right-24 w-[460px] h-[380px] rounded-full blur-[120px] opacity-25 pointer-events-none"
+          style={{ background: 'radial-gradient(circle, #f472b6 0%, #fb923c 55%, transparent 78%)' }}
           aria-hidden="true"
         />
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-5">
-          <p className="text-[12.5px] font-mono font-semibold text-[--text-dim] order-2 sm:order-1">
-            © {YEAR} {profile.name} · All rights reserved.
+        {/* Radial-Masked 48x48 Grid Lines */}
+        <div
+          className="absolute inset-0 cta-grid-bg pointer-events-none opacity-85"
+          aria-hidden="true"
+        />
+
+        <div className="container-x relative z-10 pt-24 md:pt-32 pb-10 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ duration: 0.5, ease: EASE }}
+            className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full font-mono text-[11px] font-bold uppercase tracking-[0.2em] mb-6"
+            style={{
+              background: 'rgba(129, 140, 248, 0.14)',
+              border: '1px solid rgba(129, 140, 248, 0.36)',
+              color: '#818cf8',
+            }}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-[#22d3ee]" style={{ boxShadow: '0 0 10px #22d3ee' }} aria-hidden="true" />
+            GET IN TOUCH
+          </motion.div>
+
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ duration: 0.6, delay: 0.06, ease: EASE }}
+            className="text-[clamp(2.4rem,6vw,5.4rem)] font-bold leading-[0.96] tracking-[-0.04em] max-w-5xl mx-auto"
+          >
+            <span className="block text-[--text]">Have an AI system in mind?</span>
+            <span className="block gradient-text mt-1">Let&apos;s build it.</span>
+          </motion.h2>
+
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ duration: 0.55, delay: 0.12, ease: EASE }}
+            className="text-[15px] sm:text-[16.5px] text-[--text-muted] max-w-xl mx-auto mt-6 mb-9"
+          >
+            Open to high-impact roles and technical advisory in multi-agent AI, hybrid RAG, and distributed systems.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ duration: 0.55, delay: 0.18, ease: EASE }}
+            className="flex flex-wrap items-center justify-center gap-3"
+          >
+            <motion.a
+              whileHover={{ scale: 1.03, y: -2 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+              href={safeHref(`mailto:${profile.email}`, { allowMailto: true })}
+              className="btn btn-primary h-12 px-6 text-sm font-semibold"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24" aria-hidden="true">
+                <rect width="20" height="16" x="2" y="4" rx="2" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+              </svg>
+              <span>{profile.email}</span>
+            </motion.a>
+
+            <motion.a
+              whileHover={{ scale: 1.03, y: -2 }}
+              whileTap={{ scale: 0.97 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+              href={safeHref(profile.linkedin)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-ghost h-12 px-6 text-sm font-medium"
+            >
+              <span>Connect on LinkedIn</span>
+              <span aria-hidden="true">↗</span>
+            </motion.a>
+          </motion.div>
+        </div>
+
+        {/* Giant Outlined Edge-Clipped Watermark with Scroll Parallax */}
+        <div
+          className="relative z-10 w-full overflow-hidden text-center pointer-events-none select-none mt-4"
+          aria-hidden="true"
+        >
+          <motion.div
+            style={{ x: watermarkX }}
+            className="cta-watermark-text font-extrabold uppercase text-[18.5vw] leading-[0.80] tracking-[-0.04em] whitespace-nowrap translate-y-[18%]"
+          >
+            LET&apos;S BUILD
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Luminous Aurora Hairline Divider */}
+      <div
+        className="h-[1.5px] w-full opacity-55"
+        style={{ background: 'linear-gradient(90deg, transparent, #6366f1, #a855f7, #22d3ee, #f472b6, transparent)' }}
+        aria-hidden="true"
+      />
+
+      {/* Clean Minimal Copyright & Utility Strip */}
+      <div className="relative z-10 bg-[--bg]">
+        <div className="container-x py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-[12.5px] text-[--text-dim] order-2 sm:order-1">
+            © {YEAR} {profile.name}. All rights reserved.
           </p>
 
           <div className="order-1 sm:order-2">
             <FooterSocials />
           </div>
 
-          <div className="order-3 flex items-center gap-4">
-            <Link
-              href="/admin"
-              className="text-[12px] font-mono font-bold text-[--text-dim] hover:text-[--accent] transition-colors"
+          <div className="order-3 flex items-center gap-4 text-[12px] font-mono text-[--text-dim]">
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              className="hover:text-[--brand] transition-colors cursor-pointer"
             >
-              Admin CMS
+              ⌘K Index
+            </button>
+            <Link href="/admin" className="hover:text-[--brand] transition-colors">
+              Admin
             </Link>
-            <motion.button
-              whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.95 }}
+            <button
+              type="button"
               onClick={scrollToTop}
-              className="inline-flex items-center gap-1.5 text-[12px] font-mono font-bold text-[--text-muted] hover:text-[--accent] transition-colors duration-200 group cursor-pointer"
+              className="hover:text-[--brand] transition-colors cursor-pointer"
               aria-label="Back to top"
             >
-              <span>Back to top</span>
-              <svg
-                className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-y-0.5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2.5}
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
-              </svg>
-            </motion.button>
+              Top ↑
+            </button>
           </div>
         </div>
       </div>

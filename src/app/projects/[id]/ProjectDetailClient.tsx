@@ -40,6 +40,8 @@ export default function ProjectDetailClient({
 
   if (!project) return null
 
+  const hasLiveDemo = Boolean(project.live && project.live !== '#')
+
   return (
     <main className="min-h-screen pt-24">
       <section className="relative h-[56vh] min-h-[400px] overflow-hidden" aria-label="Project hero">
@@ -53,7 +55,11 @@ export default function ProjectDetailClient({
           sizes="100vw"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[--bg] via-[--bg]/40 to-transparent" aria-hidden="true" />
-        <div className="absolute inset-0 bg-black/30" aria-hidden="true" />
+        <div
+          className="absolute inset-0"
+          style={{ background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.28) 0%, rgba(15, 23, 42, 0.35) 55%, rgba(34, 211, 238, 0.22) 100%)' }}
+          aria-hidden="true"
+        />
 
         <div className="absolute inset-0 flex items-end">
           <motion.div
@@ -61,7 +67,7 @@ export default function ProjectDetailClient({
             animate={{ opacity: 1, y: 0, rotateX: 0 }}
             transition={{ duration: 0.65, ease: ATELIER_EASE }}
             style={{ transformPerspective: 1000 }}
-            className="max-w-7xl mx-auto px-5 sm:px-8 pb-14 w-full"
+            className="container-x pb-14 w-full"
           >
             <Link
               href="/#projects"
@@ -93,7 +99,7 @@ export default function ProjectDetailClient({
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16">
+      <div className="container-x py-16">
         <div className="grid lg:grid-cols-3 gap-12 items-start">
           <div className="lg:col-span-2 space-y-14">
             <MotionReveal3D>
@@ -102,7 +108,7 @@ export default function ProjectDetailClient({
                   className="text-2xl font-bold mb-5 flex items-center gap-3"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  <span className="w-1 h-6 rounded-full flex-shrink-0" style={{ background: 'var(--accent)' }} />
+                  <span className="w-1.5 h-6 rounded-full flex-shrink-0" style={{ background: 'linear-gradient(180deg, #818cf8, #22d3ee)' }} />
                   Project Overview
                 </h2>
                 <div className="space-y-4">
@@ -147,7 +153,7 @@ export default function ProjectDetailClient({
                     className="text-2xl font-bold mb-5 flex items-center gap-3"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
-                    <span className="w-1 h-6 rounded-full flex-shrink-0" style={{ background: 'var(--accent)' }} />
+                    <span className="w-1.5 h-6 rounded-full flex-shrink-0" style={{ background: 'linear-gradient(180deg, #c084fc, #f472b6)' }} />
                     Gallery
                   </h2>
                   <div className="grid sm:grid-cols-2 gap-4">
@@ -182,7 +188,7 @@ export default function ProjectDetailClient({
                 className="text-2xl font-bold mb-5 flex items-center gap-3"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                <span className="w-1 h-6 rounded-full flex-shrink-0" style={{ background: 'var(--accent)' }} />
+                <span className="w-1.5 h-6 rounded-full flex-shrink-0" style={{ background: 'linear-gradient(180deg, #34d399, #22d3ee)' }} />
                 Key Features
               </h2>
               <ol className="space-y-3">
@@ -196,10 +202,10 @@ export default function ProjectDetailClient({
                       className="flex items-start gap-4 p-4 glass-card group"
                     >
                       <div
-                        className="w-8 h-8 rounded-md grid place-items-center text-[12px] font-mono font-semibold flex-shrink-0 relative z-10"
-                        style={{ background: 'var(--accent-soft)', border: '1px solid var(--accent-line)', color: 'var(--accent)' }}
+                        className="w-8 h-8 rounded-lg grid place-items-center text-[12px] font-mono font-extrabold text-white flex-shrink-0 relative z-10"
+                        style={{ background: 'linear-gradient(135deg, #6366f1, #22d3ee)' }}
                       >
-                        {i + 1}
+                        0{i + 1}
                       </div>
                       <span className="text-[15px] leading-relaxed pt-0.5 text-[--text-muted] relative z-10">
                         {h}
@@ -216,7 +222,7 @@ export default function ProjectDetailClient({
                   className="text-2xl font-bold mb-5 flex items-center gap-3"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  <span className="w-1 h-6 rounded-full flex-shrink-0" style={{ background: 'var(--accent)' }} />
+                  <span className="w-1.5 h-6 rounded-full flex-shrink-0" style={{ background: 'linear-gradient(180deg, #fbbf24, #f472b6)' }} />
                   Technology Stack
                 </h2>
                 <div className="flex flex-wrap gap-2.5">
@@ -237,20 +243,22 @@ export default function ProjectDetailClient({
 
           <aside className="space-y-5 lg:sticky lg:top-28 self-start">
             <SpatialCard3D reveal intensity={5} lift={-3} className="glass-card border-beam p-5 space-y-3">
-              <a
-                href={safeHref(project.live)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-primary w-full relative z-10"
-              >
-                <ExternalIcon />
-                Live Demo
-              </a>
+              {hasLiveDemo && (
+                <a
+                  href={safeHref(project.live)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary w-full relative z-10"
+                >
+                  <ExternalIcon />
+                  Live Demo
+                </a>
+              )}
               <a
                 href={safeHref(project.github)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-ghost w-full relative z-10"
+                className={`btn ${hasLiveDemo ? 'btn-ghost' : 'btn-primary'} w-full relative z-10`}
               >
                 <SocialIcon name="github" className="w-4 h-4" />
                 View Source Code

@@ -1,11 +1,11 @@
 {
   "name": "Md Mehedi Hasan | AI & Systems Architecture",
-  "short_name": "mehedi.ai",
+  "short_name": "Mehedi Hasan",
   "description": "Senior AI/LLM Engineer & Systems Architect — Multi-agent orchestration, hybrid RAG, and resilient AI infrastructure.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#060913",
-  "theme_color": "#2563eb",
+  "background_color": "#000000",
+  "theme_color": "#7b7eff",
   "icons": [
     {
       "src": "/icon-192.png",

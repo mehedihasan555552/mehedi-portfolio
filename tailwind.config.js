@@ -12,18 +12,20 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans:    ['var(--font-body)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        body:    ['var(--font-body)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        serif:   ['var(--font-serif)', 'Georgia', 'serif'],
-        italic:  ['var(--font-serif)', 'Georgia', 'serif'],
-        display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        mono:    ['var(--font-mono)', 'ui-monospace', 'monospace'],
+        sans:    ['var(--font-exo2)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        body:    ['var(--font-exo2)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-exo2)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        serif:   ['var(--font-exo2)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        italic:  ['var(--font-exo2)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono:    ['var(--font-jetbrains)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
-        accent: 'var(--accent)',
-        signal: 'var(--signal)',
-        cyber:  'var(--cyber)',
-        emerald:'var(--emerald)',
+        brand:      'var(--brand)',
+        accent:     'var(--accent)',
+        signal:     'var(--signal)',
+        cyber:      'var(--cyber)',
+        emerald:    'var(--emerald)',
+        hairline:   'var(--hairline)',
       },
       borderRadius: {
         xs: 'var(--r-xs)',
@@ -32,6 +34,7 @@ module.exports = {
         md: 'var(--r-md)',
         lg: 'var(--r-lg)',
         xl: 'var(--r-xl)',
+        card: '16px',
       },
       transitionTimingFunction: {
         expo:   'cubic-bezier(0.16, 1, 0.30, 1)',

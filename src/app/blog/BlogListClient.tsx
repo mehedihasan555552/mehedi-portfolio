@@ -167,7 +167,7 @@ export default function BlogListClient() {
                   onClick={() => setActiveCategory(category)}
                   whileHover={{ y: -1 }}
                   whileTap={{ scale: 0.96 }}
-                  className="relative px-4.5 py-2 text-[13px] font-mono font-semibold rounded-full whitespace-nowrap transition-colors duration-200 cursor-pointer"
+                  className="relative isolate px-4.5 py-2 text-[13px] font-mono font-semibold rounded-full whitespace-nowrap transition-colors duration-200 cursor-pointer"
                   style={{
                     color: active ? 'var(--pill-active-fg)' : 'var(--text-muted)',
                   }}
@@ -175,7 +175,7 @@ export default function BlogListClient() {
                   {active && (
                     <motion.span
                       layoutId="active-blog-list-pill"
-                      className="absolute inset-0 rounded-full -z-10"
+                      className="absolute inset-0 rounded-full z-0"
                       style={{
                         background: 'var(--pill-active-bg)',
                         boxShadow: 'var(--pill-active-sh)',
@@ -185,7 +185,7 @@ export default function BlogListClient() {
                   )}
                   {!active && (
                     <span
-                      className="absolute inset-0 rounded-full -z-10 border border-[--border] bg-[--card]"
+                      className="absolute inset-0 rounded-full z-0 border border-[--border] bg-[--card]"
                     />
                   )}
                   <span className="relative z-10">

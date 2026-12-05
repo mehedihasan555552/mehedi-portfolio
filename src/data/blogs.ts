@@ -24,6 +24,960 @@ export interface BlogPost {
 
 export const blogs: BlogPost[] = [
   {
+    slug: 'building-rag-applications-with-langchain-production-guide',
+    title: 'Building RAG Applications with LangChain: A Production-Ready Guide',
+    tagline: 'Bridge the gap between a weekend RAG prototype and a reliable production pipeline with LangChain, ChromaDB, and OpenAI.',
+    category: 'Advanced RAG',
+    publishedAt: 'Mar 2026',
+    readingTime: '7 min read',
+    featured: true,
+    image: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=1200&q=85&auto=format',
+    imageAlt: 'Glowing neural network visualization representing production RAG architecture with LangChain and vector search',
+    tags: ['RAG', 'LangChain', 'ChromaDB', 'OpenAI', 'Python', 'LLM'],
+    excerpt: 'Build a production RAG pipeline with LangChain, ChromaDB, and OpenAI. Covers mixed-format document loading, semantic chunking strategies, persistent vector storage, MMR and contextual compression retrieval patterns, conversational memory, and LLM-as-judge evaluation.',
+    keyTakeaways: [
+      'Chunking strategy is the single highest-leverage knob for retrieval accuracy—start around 800–1000 characters with 200 overlap and tune by document type.',
+      'Upgrade basic cosine similarity with MMR (diversity), MultiQueryRetriever (recall), and ContextualCompressionRetriever (signal-to-noise).',
+      'Conversational RAG requires a history-aware retriever that rewrites ambiguous follow-up questions into standalone queries before vector search.',
+      'Measure retrieval hits, LLM-as-judge answer quality, and end-to-end latency on a curated eval set before tweaking prompts or embeddings.',
+    ],
+    metrics: [
+      { label: 'Chunk Target', value: '800–1000' },
+      { label: 'Embed Cost', value: '$0.02/1M' },
+      { label: 'Retrievers', value: '4 Patterns' },
+      { label: 'Eval Loop', value: 'LLM Judge' },
+    ],
+    tableOfContents: [
+      { id: 'architecture-overview', title: 'Architecture Overview', level: 2 },
+      { id: 'setup-and-dependencies', title: 'Setup and Dependencies', level: 2 },
+      { id: 'step-1-document-loading', title: 'Step 1: Document Loading', level: 2 },
+      { id: 'step-2-text-chunking', title: 'Step 2: Text Chunking', level: 2 },
+      { id: 'step-3-vector-store-with-chromadb', title: 'Step 3: Vector Store with ChromaDB', level: 2 },
+      { id: 'step-4-building-the-retriever', title: 'Step 4: Building the Retriever', level: 2 },
+      { id: 'step-5-the-rag-chain', title: 'Step 5: The RAG Chain', level: 2 },
+      { id: 'step-6-adding-chat-history', title: 'Step 6: Adding Chat History', level: 2 },
+      { id: 'step-7-evaluation', title: 'Step 7: Evaluation', level: 2 },
+      { id: 'production-tips', title: 'Production Tips', level: 2 },
+      { id: 'summary', title: 'Summary', level: 2 },
+    ],
+    content: `
+Fine-tuning is expensive, slow, and usually overkill. Retrieval-Augmented Generation (RAG) lets your LLM answer questions about *your* data without touching model weights — and you can have a working prototype in an afternoon.
+
+But "working prototype" and "production system" are very different things. The gap between a demo that retrieves *something* and a pipeline that retrieves the *right* thing with good latency and manageable cost is where most teams get stuck. This guide bridges that gap.
+
+---
+
+## Architecture Overview
+
+A RAG pipeline has two phases:
+
+**Indexing (offline):**
+
+1. Load documents from various sources
+2. Split into semantically meaningful chunks
+3. Generate embedding vectors
+4. Store in a vector database
+
+**Retrieval + Generation (runtime):**
+
+1. User asks a question
+2. Embed the question using the same model
+3. Search the vector store for similar chunks
+4. Feed chunks + question to the LLM
+5. Return the generated answer with source attribution
+
+\`\`\`plaintext
+┌─────────┐    ┌──────────┐    ┌────────────┐    ┌──────────┐
+│Documents│───>│ Chunking │───>│ Embeddings │───>│VectorDB  │
+└─────────┘    └──────────┘    └────────────┘    └──────────┘
+                                                       │
+                                                       ▼
+┌─────────┐    ┌──────────┐    ┌────────────┐    ┌──────────┐
+│ Answer  │<───│   LLM    │<───│  Prompt +  │<───│Retriever │
+└─────────┘    └──────────┘    │  Context   │    └──────────┘
+                               └────────────┘
+\`\`\`
+
+---
+
+## Setup and Dependencies
+
+\`\`\`bash
+pip install langchain langchain-openai langchain-community \\
+    chromadb tiktoken unstructured pypdf
+\`\`\`
+
+\`\`\`python
+import os
+
+# Always use environment variables for credentials — never hardcode keys
+os.environ["OPENAI_API_KEY"] = "YOUR_API_KEY_HERE"
+\`\`\`
+
+---
+
+## Step 1: Document Loading
+
+LangChain supports dozens of document loaders. Here's a flexible loader that handles mixed file types from a directory:
+
+\`\`\`python
+from langchain_community.document_loaders import (
+    PyPDFLoader,
+    DirectoryLoader,
+    TextLoader,
+    UnstructuredMarkdownLoader,
+    WebBaseLoader,
+)
+
+
+def load_documents(source_dir: str) -> list:
+    """Load documents from a directory of mixed file types."""
+
+    loaders = {
+        "*.pdf": PyPDFLoader,
+        "*.txt": TextLoader,
+        "*.md": UnstructuredMarkdownLoader,
+    }
+
+    all_docs = []
+    for glob_pattern, loader_cls in loaders.items():
+        dir_loader = DirectoryLoader(
+            source_dir,
+            glob=glob_pattern,
+            loader_cls=loader_cls,
+            show_progress=True,
+            use_multithreading=True,
+        )
+        docs = dir_loader.load()
+        all_docs.extend(docs)
+        print(f"Loaded {len(docs)} documents matching {glob_pattern}")
+
+    return all_docs
+
+
+def load_web_documents(urls: list[str]) -> list:
+    """Load documents from web URLs."""
+    loader = WebBaseLoader(urls)
+    return loader.load()
+
+
+# Usage
+docs = load_documents("./data/knowledge_base/")
+print(f"Total documents loaded: {len(docs)}")
+\`\`\`
+
+---
+
+## Step 2: Text Chunking
+
+Chunking is the single most impactful decision for retrieval quality. The wrong chunk size means the LLM either gets too little context or drowns in noise.
+
+\`\`\`python
+from langchain.text_splitter import (
+    RecursiveCharacterTextSplitter,
+    MarkdownHeaderTextSplitter,
+)
+
+
+def create_chunks(
+    documents: list,
+    chunk_size: int = 1000,
+    chunk_overlap: int = 200,
+) -> list:
+    """Split documents into chunks with metadata preservation."""
+
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        length_function=len,
+        separators=["\\n\\n", "\\n", ". ", " ", ""],
+        is_separator_regex=False,
+    )
+
+    chunks = splitter.split_documents(documents)
+
+    # Attach chunk metadata for debugging and filtering
+    for i, chunk in enumerate(chunks):
+        chunk.metadata["chunk_id"] = i
+        chunk.metadata["chunk_size"] = len(chunk.page_content)
+
+    print(f"Created {len(chunks)} chunks from {len(documents)} documents")
+    print(
+        f"Avg chunk size: "
+        f"{sum(len(c.page_content) for c in chunks) / len(chunks):.0f} chars"
+    )
+
+    return chunks
+
+
+def create_markdown_chunks(documents: list) -> list:
+    """Chunk markdown by headers for better semantic boundaries."""
+
+    headers_to_split_on = [
+        ("#", "h1"),
+        ("##", "h2"),
+        ("###", "h3"),
+    ]
+
+    md_splitter = MarkdownHeaderTextSplitter(
+        headers_to_split_on=headers_to_split_on,
+        strip_headers=False,
+    )
+
+    # Further split large sections with recursive splitter
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=1000,
+        chunk_overlap=200,
+    )
+
+    all_chunks = []
+    for doc in documents:
+        md_chunks = md_splitter.split_text(doc.page_content)
+        sub_chunks = text_splitter.split_documents(md_chunks)
+        all_chunks.extend(sub_chunks)
+
+    return all_chunks
+\`\`\`
+
+### Chunking Strategy Guidelines
+
+| Content Type | Chunk Size | Overlap | Strategy |
+|-------------|-----------|---------|----------|
+| Technical docs | 800–1200 | 200 | Recursive by paragraphs |
+| Legal documents | 1000–1500 | 300 | Recursive with high overlap |
+| Code documentation | 500–800 | 100 | Markdown header splitting |
+| FAQ / Q&A | 300–500 | 50 | Per question-answer pair |
+
+---
+
+## Step 3: Vector Store with ChromaDB
+
+\`\`\`python
+from langchain_openai import OpenAIEmbeddings
+from langchain_community.vectorstores import Chroma
+
+
+def create_vector_store(
+    chunks: list,
+    persist_directory: str = "./chroma_db",
+    collection_name: str = "knowledge_base",
+) -> Chroma:
+    """Create and persist a ChromaDB vector store."""
+
+    embeddings = OpenAIEmbeddings(
+        model="text-embedding-3-small",
+        # Cost: ~$0.02 per 1M tokens — very affordable for most corpora
+    )
+
+    vector_store = Chroma.from_documents(
+        documents=chunks,
+        embedding=embeddings,
+        persist_directory=persist_directory,
+        collection_name=collection_name,
+    )
+
+    print(f"Vector store created with {vector_store._collection.count()} vectors")
+    return vector_store
+
+
+def load_vector_store(
+    persist_directory: str = "./chroma_db",
+    collection_name: str = "knowledge_base",
+) -> Chroma:
+    """Load an existing vector store from disk."""
+
+    embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+
+    return Chroma(
+        persist_directory=persist_directory,
+        embedding_function=embeddings,
+        collection_name=collection_name,
+    )
+\`\`\`
+
+---
+
+## Step 4: Building the Retriever
+
+Basic similarity search is a starting point, but production systems benefit from diversity-aware and multi-query retrieval strategies:
+
+\`\`\`python
+from langchain.retrievers import (
+    ContextualCompressionRetriever,
+    MultiQueryRetriever,
+)
+from langchain.retrievers.document_compressors import LLMChainExtractor
+from langchain_openai import ChatOpenAI
+
+
+def create_basic_retriever(vector_store: Chroma, k: int = 4):
+    """Simple similarity search retriever."""
+    return vector_store.as_retriever(
+        search_type="similarity",
+        search_kwargs={"k": k},
+    )
+
+
+def create_mmr_retriever(
+    vector_store: Chroma, k: int = 4, fetch_k: int = 20
+):
+    """MMR retriever — balances relevance with diversity to reduce redundancy."""
+    return vector_store.as_retriever(
+        search_type="mmr",
+        search_kwargs={
+            "k": k,
+            "fetch_k": fetch_k,
+            "lambda_mult": 0.7,  # 0 = max diversity, 1 = max relevance
+        },
+    )
+
+
+def create_multi_query_retriever(vector_store: Chroma):
+    """Generate multiple query variations for better recall."""
+    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0.3)
+
+    return MultiQueryRetriever.from_llm(
+        retriever=vector_store.as_retriever(search_kwargs={"k": 4}),
+        llm=llm,
+    )
+
+
+def create_compression_retriever(vector_store: Chroma):
+    """Retrieve broadly, then compress — extract only the relevant parts."""
+    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+    compressor = LLMChainExtractor.from_llm(llm)
+
+    base_retriever = vector_store.as_retriever(
+        search_kwargs={"k": 6}  # Fetch more, then compress
+    )
+
+    return ContextualCompressionRetriever(
+        base_compressor=compressor,
+        base_retriever=base_retriever,
+    )
+\`\`\`
+
+---
+
+## Step 5: The RAG Chain
+
+Now connect everything into a chain that takes a question and returns an answer with source attribution:
+
+\`\`\`python
+from langchain_openai import ChatOpenAI
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import RunnablePassthrough
+
+
+def format_docs(docs: list) -> str:
+    """Format retrieved documents for the prompt."""
+    formatted = []
+    for i, doc in enumerate(docs, 1):
+        source = doc.metadata.get("source", "Unknown")
+        formatted.append(
+            f"[Source {i}: {source}]\\n{doc.page_content}"
+        )
+    return "\\n\\n---\\n\\n".join(formatted)
+
+
+def create_rag_chain(retriever, model_name: str = "gpt-4o"):
+    """Create a complete RAG chain with source attribution."""
+
+    llm = ChatOpenAI(model=model_name, temperature=0.1)
+
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", """You are a helpful assistant that answers questions
+based on the provided context. Follow these rules:
+
+1. Only answer based on the provided context
+2. If the context doesn't contain enough information, say so
+3. Cite your sources using [Source N] notation
+4. Be concise and direct
+5. If you're unsure, express your uncertainty
+
+Context:
+{context}"""),
+        ("human", "{question}"),
+    ])
+
+    chain = (
+        {
+            "context": retriever | format_docs,
+            "question": RunnablePassthrough(),
+        }
+        | prompt
+        | llm
+        | StrOutputParser()
+    )
+
+    return chain
+
+
+# Build and use the chain
+vector_store = load_vector_store()
+retriever = create_mmr_retriever(vector_store)
+rag_chain = create_rag_chain(retriever)
+
+# Ask a question
+answer = rag_chain.invoke(
+    "How do I configure auto-scaling for the data pipeline?"
+)
+print(answer)
+\`\`\`
+
+---
+
+## Step 6: Adding Chat History
+
+For conversational RAG, follow-up questions like "Which one is fastest?" need the context of what "one" refers to. This requires rephrasing the question using chat history before retrieval:
+
+\`\`\`python
+from langchain_core.prompts import MessagesPlaceholder
+from langchain_core.messages import HumanMessage, AIMessage
+from langchain.chains.history_aware_retriever import (
+    create_history_aware_retriever,
+)
+from langchain.chains.retrieval import create_retrieval_chain
+from langchain.chains.combine_documents import (
+    create_stuff_documents_chain,
+)
+
+
+def create_conversational_rag(retriever):
+    """RAG chain with conversation history support."""
+
+    llm = ChatOpenAI(model="gpt-4o", temperature=0.1)
+
+    # Rephrase the user's question into a standalone query
+    contextualize_prompt = ChatPromptTemplate.from_messages([
+        ("system",
+         "Given the chat history and latest question, "
+         "rephrase the question to be standalone. "
+         "Do NOT answer the question."),
+        MessagesPlaceholder("chat_history"),
+        ("human", "{input}"),
+    ])
+
+    history_aware_retriever = create_history_aware_retriever(
+        llm, retriever, contextualize_prompt
+    )
+
+    # Answer using retrieved context
+    answer_prompt = ChatPromptTemplate.from_messages([
+        ("system",
+         "Answer based on the context below. "
+         "If unsure, say you don't know.\\n\\n{context}"),
+        MessagesPlaceholder("chat_history"),
+        ("human", "{input}"),
+    ])
+
+    question_answer_chain = create_stuff_documents_chain(
+        llm, answer_prompt
+    )
+
+    return create_retrieval_chain(
+        history_aware_retriever, question_answer_chain
+    )
+
+
+# Usage with history
+conversational_chain = create_conversational_rag(retriever)
+chat_history = []
+
+# First question
+result = conversational_chain.invoke({
+    "input": "What databases does the platform support?",
+    "chat_history": chat_history,
+})
+print(result["answer"])
+
+# Track history
+chat_history.extend([
+    HumanMessage(content="What databases does the platform support?"),
+    AIMessage(content=result["answer"]),
+])
+
+# Follow-up — "Which one" is resolved via history
+result = conversational_chain.invoke({
+    "input": "Which one has the best performance?",
+    "chat_history": chat_history,
+})
+print(result["answer"])
+\`\`\`
+
+---
+
+## Step 7: Evaluation
+
+You can't improve what you don't measure. Here's a practical evaluation framework using LLM-as-judge:
+
+\`\`\`python
+import time
+from dataclasses import dataclass
+
+
+@dataclass
+class EvalCase:
+    question: str
+    expected_answer: str
+    expected_sources: list[str] | None = None
+
+
+def evaluate_rag(
+    chain,
+    retriever,
+    eval_cases: list[EvalCase],
+) -> dict:
+    """Evaluate RAG pipeline on a test set."""
+
+    results = {
+        "total": len(eval_cases),
+        "retrieval_hits": 0,
+        "answer_quality": [],
+        "latencies": [],
+    }
+
+    llm_judge = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+
+    for case in eval_cases:
+        start = time.time()
+
+        retrieved_docs = retriever.invoke(case.question)
+        answer = chain.invoke(case.question)
+
+        latency = time.time() - start
+        results["latencies"].append(latency)
+
+        # Check if expected sources were retrieved
+        if case.expected_sources:
+            retrieved_sources = [
+                d.metadata.get("source", "") for d in retrieved_docs
+            ]
+            hit = any(
+                exp in src
+                for exp in case.expected_sources
+                for src in retrieved_sources
+            )
+            if hit:
+                results["retrieval_hits"] += 1
+
+        # LLM-as-judge scoring
+        judge_prompt = (
+            f"Rate this answer from 1-5:\\n"
+            f"Question: {case.question}\\n"
+            f"Expected: {case.expected_answer}\\n"
+            f"Actual: {answer}\\n\\n"
+            f"Score (1-5):"
+        )
+
+        score_response = llm_judge.invoke(judge_prompt)
+        try:
+            score = int(score_response.content.strip()[0])
+        except (ValueError, IndexError):
+            score = 3  # Default to neutral on parse failure
+        results["answer_quality"].append(score)
+
+    # Aggregate metrics
+    results["avg_quality"] = (
+        sum(results["answer_quality"]) / len(results["answer_quality"])
+    )
+    results["avg_latency"] = (
+        sum(results["latencies"]) / len(results["latencies"])
+    )
+    results["retrieval_accuracy"] = (
+        results["retrieval_hits"] / results["total"]
+    )
+
+    return results
+
+
+# Define test cases
+eval_cases = [
+    EvalCase(
+        question="How do I set up auto-scaling?",
+        expected_answer="Configure min/max instances in the scaling policy...",
+        expected_sources=["auto-scaling-guide.md"],
+    ),
+    EvalCase(
+        question="What authentication methods are supported?",
+        expected_answer="OAuth2, API keys, and SAML SSO...",
+        expected_sources=["auth-docs.md"],
+    ),
+]
+
+results = evaluate_rag(rag_chain, retriever, eval_cases)
+print(f"Retrieval Accuracy: {results['retrieval_accuracy']:.1%}")
+print(f"Answer Quality: {results['avg_quality']:.1f}/5")
+print(f"Avg Latency: {results['avg_latency']:.2f}s")
+\`\`\`
+
+---
+
+## Production Tips
+
+- **1. Chunk size matters more than you think.** Start with 800–1000 characters and experiment. Too small = missing context. Too large = noise drowning out the signal.
+- **2. Use hybrid search.** Combine vector similarity with keyword search (BM25) for better results on exact-match terms like error codes or product names.
+- **3. Cache embeddings aggressively.** Track file hashes and only re-index documents that actually changed. Re-embedding an unchanged corpus is wasted money.
+- **4. Monitor retrieval quality in production.** Log every query, the retrieved chunks, and user feedback. This data is gold for iterating on your chunking and retrieval strategy.
+- **5. Set token budgets.** Calculate: \`context_tokens + prompt_tokens + max_output_tokens < model_limit\`. Exceeding the window silently truncates context and kills answer quality.
+
+---
+
+## Summary
+
+Building a RAG pipeline is iterative. Start simple, measure quality, and improve one component at a time:
+
+1. Load and chunk your documents
+2. Build basic retrieval with similarity search
+3. Wire up a simple prompt chain
+4. Evaluate with representative test cases
+5. Improve chunking, retrieval, and prompts based on measured results
+
+Every component in this guide is modular and swappable — replace ChromaDB with Pinecone, swap OpenAI for a local model, or add a reranker between retrieval and generation. The architecture stays the same.
+`
+  },
+  {
+    slug: 'introduction-to-langgraph-stateful-workflows',
+    title: 'Introduction to LangGraph: Building Stateful Graph-Based AI Workflows',
+    tagline: 'Master the foundations of LangGraph — Nodes, Edges, TypedDict state, and your first compiled StateGraph in Python.',
+    category: 'Multi-Agent Systems',
+    publishedAt: 'Mar 2026',
+    readingTime: '6 min read',
+    featured: true,
+    image: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=1200&q=85&auto=format',
+    imageAlt: 'Interconnected geometric nodes and edges illustrating stateful LangGraph workflows',
+    tags: ['LangGraph', 'Agentic AI', 'StateGraph', 'Python', 'LangChain', 'TypedDict'],
+    excerpt: 'A hands-on foundation guide to LangGraph: understand when to use LangGraph alongside LangChain, model workflows with Nodes, Edges, and shared State, set up your environment, and compile your first typed StateGraph customer support agent.',
+    keyTakeaways: [
+      'LangGraph enables stateful, controllable, multi-step AI workflows that make dynamic execution decisions rather than running in a fixed chain.',
+      'Every LangGraph workflow is built from three primitives: Nodes (what the app does), Edges (where execution moves next), and State (what the app remembers).',
+      'LangChain and LangGraph complement each other: use LangChain for models, prompts, and tools, and LangGraph for workflow control, memory, persistence, and human-in-the-loop.',
+      'Defining graph state with Python TypedDict gives clear contracts, IDE autocomplete, and static type checking as agent graphs scale.',
+    ],
+    metrics: [
+      { label: 'Core Primitives', value: '3 Pillars' },
+      { label: 'State Typing', value: 'TypedDict' },
+      { label: 'Graph Runtime', value: 'StateGraph' },
+      { label: 'Modules', value: '7 Steps' },
+    ],
+    tableOfContents: [
+      { id: '1-what-is-langgraph', title: '1. What is LangGraph?', level: 2 },
+      { id: '2-why-langgraph-langchain-vs-langgraph', title: '2. Why LangGraph? LangChain vs LangGraph', level: 2 },
+      { id: '3-understanding-graph-based-workflows', title: '3. Understanding Graph-Based Workflows', level: 2 },
+      { id: '4-nodes-edges-and-state', title: '4. Nodes, Edges, and State', level: 2 },
+      { id: '5-installing-and-setting-up-langgraph', title: '5. Installing and Setting Up LangGraph', level: 2 },
+      { id: '6-creating-your-first-stategraph', title: '6. Creating Your First StateGraph', level: 2 },
+      { id: '7-defining-typed-state', title: '7. Defining Typed State', level: 2 },
+      { id: 'key-takeaways', title: 'Key Takeaways', level: 2 },
+    ],
+    content: `
+## 1. What is LangGraph?
+
+LangGraph is a framework for building **stateful, controllable, and multi-step AI applications** using graph-based workflows.
+
+It allows us to define how an AI application should execute tasks, make decisions, call tools, maintain memory, and move between different steps. Unlike a simple LLM application that follows a fixed sequence, LangGraph lets applications make decisions dynamically based on their current state.
+
+### Example: AI Customer Support Agent
+
+Imagine building an AI customer support system that:
+
+1. Receives a customer's question.
+2. Understands the customer's intent.
+3. Checks the order database if necessary.
+4. Generates an appropriate response.
+5. Escalates the issue to a human if needed.
+
+LangGraph helps us organize and control this entire process cleanly.
+
+---
+
+## 2. Why LangGraph? LangChain vs LangGraph
+
+LangChain and LangGraph are complementary frameworks, but they solve different problems.
+
+| LangChain | LangGraph |
+| --- | --- |
+| Build LLM applications | Build stateful AI workflows |
+| Connect models and tools | Control execution between steps |
+| Create chains and agents | Create graph-based agents |
+| Integrate data sources | Manage shared application state |
+| Simplify LLM interactions | Support persistence and human intervention |
+
+### When should you use them?
+
+- **Use LangChain** when you need to integrate LLMs, prompts, tools, and data sources.
+- **Use LangGraph** when you need control over complex workflows, agent decisions, memory, and execution.
+
+You can also use LangChain components directly inside LangGraph applications.
+
+---
+
+## 3. Understanding Graph-Based Workflows
+
+A graph is a structure consisting of connected components. In LangGraph, we use graphs to represent the execution flow of an AI application.
+
+Consider our **AI Customer Support Agent**:
+
+\`\`\`plaintext
+┌───────────────────────────┐
+│     Customer Question     │  "Where is my order?"
+└─────────────┬─────────────┘
+              ▼
+┌───────────────────────────┐
+│     Understand Intent     │  Identify the customer's request
+└─────────────┬─────────────┘
+              ▼
+┌───────────────────────────┐
+│        Check Order        │  Retrieve order information
+└─────────────┬─────────────┘
+              ▼
+┌───────────────────────────┐
+│     Generate Response     │  Answer the customer
+└─────────────┬─────────────┘
+              ▼
+┌───────────────────────────┐
+│      Final Response       │
+└───────────────────────────┘
+\`\`\`
+
+Instead of writing the entire application as one large function, we divide it into smaller steps and connect them. This makes applications easier to understand, maintain, and extend.
+
+---
+
+## 4. Nodes, Edges, and State
+
+LangGraph has three fundamental concepts.
+
+### Nodes
+
+Nodes are individual functions that perform specific tasks. For example:
+
+- \`understand_intent\`: Understand the customer's question.
+- \`check_order\`: Retrieve order information.
+- \`generate_response\`: Generate the final answer.
+
+### Edges
+
+Edges define how execution moves from one node to another. For example:
+
+\`understand_intent → check_order → generate_response\`
+
+Edges determine the execution flow of the graph.
+
+### State
+
+State is the shared data structure that stores information throughout graph execution. For our customer support application, state might contain:
+
+\`\`\`json
+{
+  "customer_message": "Where is my order?",
+  "intent": "order_tracking",
+  "order_status": "Shipped",
+  "response": ""
+}
+\`\`\`
+
+Each node can read the current state and return updates to it. In simple words:
+
+- **Nodes** = What the application does.
+- **Edges** = Where the application goes next.
+- **State** = What the application remembers.
+
+---
+
+## 5. Installing and Setting Up LangGraph
+
+First, create a Python project and virtual environment:
+
+\`\`\`bash
+mkdir langgraph-course
+cd langgraph-course
+
+python -m venv venv
+\`\`\`
+
+Activate the virtual environment on **Windows**:
+
+\`\`\`bash
+venv\\Scripts\\activate
+\`\`\`
+
+Or on **Linux / macOS**:
+
+\`\`\`bash
+source venv/bin/activate
+\`\`\`
+
+Install LangGraph:
+
+\`\`\`bash
+pip install -U langgraph
+\`\`\`
+
+Create a Python entry file:
+
+\`\`\`bash
+touch main.py
+\`\`\`
+
+Your project structure:
+
+\`\`\`plaintext
+langgraph-course/
+│
+├── venv/
+└── main.py
+\`\`\`
+
+---
+
+## 6. Creating Your First StateGraph
+
+Let's build a simple AI Customer Support workflow. First, import the required classes:
+
+\`\`\`python
+from langgraph.graph import StateGraph, START, END
+\`\`\`
+
+\`StateGraph\` allows us to create a graph-based workflow. \`START\` represents the beginning of the graph, while \`END\` represents its completion.
+
+Now define a simple node:
+
+\`\`\`python
+def customer_support(state):
+    message = state["customer_message"]
+    return {
+        "response": f"We received your message: {message}"
+    }
+\`\`\`
+
+Create and compile the graph:
+
+\`\`\`python
+# Initialize the graph
+builder = StateGraph(dict)
+
+# Register the node
+builder.add_node("customer_support", customer_support)
+
+# Connect START to our node
+builder.add_edge(START, "customer_support")
+
+# Connect our node to END
+builder.add_edge("customer_support", END)
+
+# Compile the graph
+graph = builder.compile()
+\`\`\`
+
+Invoke the graph:
+
+\`\`\`python
+result = graph.invoke({
+    "customer_message": "Where is my order?"
+})
+print(result)
+\`\`\`
+
+Output:
+
+\`\`\`text
+{
+    'customer_message': 'Where is my order?',
+    'response': 'We received your message: Where is my order?'
+}
+\`\`\`
+
+We have successfully created and executed our first LangGraph workflow.
+
+---
+
+## 7. Defining Typed State
+
+Using \`dict\` works, but it doesn't provide clear information about which fields our application expects. For larger applications, we should define a structured state using Python's \`TypedDict\`.
+
+Let's update our customer support application:
+
+\`\`\`python
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+
+# Define the graph state
+class CustomerSupportState(TypedDict):
+    customer_message: str
+    intent: str
+    response: str
+
+
+# Define a node
+def understand_customer(state: CustomerSupportState):
+    message = state["customer_message"]
+    return {
+        "intent": "order_tracking",
+        "response": f"We are checking your request: {message}"
+    }
+
+
+# Initialize the graph
+builder = StateGraph(CustomerSupportState)
+
+# Add node
+builder.add_node("understand_customer", understand_customer)
+
+# Define edges
+builder.add_edge(START, "understand_customer")
+builder.add_edge("understand_customer", END)
+
+# Compile
+graph = builder.compile()
+
+# Execute
+result = graph.invoke({
+    "customer_message": "Where is my order?"
+})
+print(result)
+\`\`\`
+
+Output:
+
+\`\`\`text
+{
+    'customer_message': 'Where is my order?',
+    'intent': 'order_tracking',
+    'response': 'We are checking your request: Where is my order?'
+}
+\`\`\`
+
+### Why use TypedDict?
+
+- Defines the structure of graph state clearly.
+- Specifies the expected data types for every field.
+- Makes code easier to understand across teams.
+- Provides better editor autocomplete and static type checking.
+- Helps maintain larger LangGraph applications cleanly.
+
+> **Note:** \`TypedDict\` provides static type information; it does not perform runtime validation automatically.
+
+---
+
+## Key Takeaways
+
+By completing this tutorial, you have learned:
+
+1. What LangGraph is and why it is useful.
+2. Differences between LangChain and LangGraph.
+3. How graph-based workflows work.
+4. The concepts of nodes, edges, and state.
+5. How to install and set up LangGraph.
+6. How to create and compile a \`StateGraph\`.
+7. How to define structured state using \`TypedDict\`.
+
+Next step: build multi-node graphs, connect them with conditional edges, and implement dynamic routing inside an AI Customer Support Agent.
+`
+  },
+  {
     slug: 'production-multi-agent-orchestration',
     title: 'Architecting Multi-Agent Systems in Production: Supervisor vs Peer-to-Peer Orchestration with LangGraph',
     tagline: 'Moving beyond naive autonomous agent loops to deterministic, state-machine driven agent architectures.',

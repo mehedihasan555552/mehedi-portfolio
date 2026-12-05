@@ -1,6 +1,5 @@
 'use client'
 import { useEffect, useRef } from 'react'
-import { SpatialCard3D } from './Spatial3D'
 
 export default function GlobeBeacon3D() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -92,7 +91,7 @@ export default function GlobeBeacon3D() {
 
       ctx.beginPath()
       ctx.arc(cx, cy, r, 0, Math.PI * 2)
-      ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.28)' : 'rgba(37, 99, 235, 0.24)'
+      ctx.strokeStyle = isDark ? 'rgba(123, 126, 255, 0.30)' : 'rgba(85, 84, 232, 0.24)'
       ctx.lineWidth = 1.2
       ctx.stroke()
 
@@ -100,7 +99,7 @@ export default function GlobeBeacon3D() {
         const p = project(d)
         if (p.z > 0.15) continue
         const alpha = Math.max(0.12, (0.2 - p.z) * (isDark ? 0.55 : 0.42))
-        ctx.fillStyle = isDark ? `rgba(203, 213, 225, ${alpha})` : `rgba(51, 65, 85, ${alpha})`
+        ctx.fillStyle = isDark ? `rgba(212, 212, 216, ${alpha})` : `rgba(82, 82, 91, ${alpha})`
         ctx.beginPath()
         ctx.arc(p.sx, p.sy, 1.35, 0, Math.PI * 2)
         ctx.fill()
@@ -116,14 +115,14 @@ export default function GlobeBeacon3D() {
         ctx.beginPath()
         ctx.moveTo(homeProj.sx, homeProj.sy)
         ctx.quadraticCurveTo(midX, midY, target.sx, target.sy)
-        ctx.strokeStyle = isDark ? 'rgba(129, 140, 248, 0.42)' : 'rgba(79, 70, 229, 0.34)'
+        ctx.strokeStyle = isDark ? 'rgba(123, 126, 255, 0.44)' : 'rgba(85, 84, 232, 0.34)'
         ctx.lineWidth = 1.2
         ctx.stroke()
 
         const t = ((now * 0.0006 + i * 0.25) % 1)
         const px = (1 - t) * (1 - t) * homeProj.sx + 2 * (1 - t) * t * midX + t * t * target.sx
         const py = (1 - t) * (1 - t) * homeProj.sy + 2 * (1 - t) * t * midY + t * t * target.sy
-        ctx.fillStyle = isDark ? '#38bdf8' : '#2563eb'
+        ctx.fillStyle = isDark ? '#22d3ee' : '#5554e8'
         ctx.beginPath()
         ctx.arc(px, py, 2.3, 0, Math.PI * 2)
         ctx.fill()
@@ -132,7 +131,7 @@ export default function GlobeBeacon3D() {
       for (const h of hubVecs) {
         const p = project(h.vec)
         if (p.z > 0.35 && !h.isHome) continue
-        ctx.fillStyle = h.isHome ? (isDark ? '#34d399' : '#059669') : (isDark ? '#38bdf8' : '#2563eb')
+        ctx.fillStyle = h.isHome ? (isDark ? '#34d399' : '#059669') : (isDark ? '#7b7eff' : '#5554e8')
         ctx.beginPath()
         ctx.arc(p.sx, p.sy, h.isHome ? 4 : 2.5, 0, Math.PI * 2)
         ctx.fill()
@@ -197,36 +196,33 @@ export default function GlobeBeacon3D() {
   }
 
   return (
-    <SpatialCard3D
-      reveal
-      intensity={4.5}
-      lift={-2}
-      className="glass-card spotlight atelier-reticle p-4 flex items-center justify-between gap-4 overflow-hidden"
-    >
-      <div className="space-y-1.5 pl-1 relative z-10">
-        <div className="inline-flex items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-[--accent]">
-          <span className="status-dot" />
-          Global Remote Telemetry
+    <div className="bento-card">
+      <div className="bento-card-inner p-5 flex items-center justify-between gap-4">
+        <div className="space-y-1.5 relative z-10">
+          <div className="inline-flex items-center gap-2 text-[11px] font-mono font-semibold uppercase tracking-[0.14em]" style={{ color: 'var(--brand)' }}>
+            <span className="status-dot" />
+            Global Remote
+          </div>
+          <div className="text-[16px] font-semibold text-[--text]">
+            Dhaka, BD → Worldwide
+          </div>
+          <p className="text-[13px] text-[--text-muted] leading-snug max-w-[220px]">
+            Shipping production AI &amp; distributed systems for teams across US, EU &amp; APAC timezones.
+          </p>
+          <div className="text-[10.5px] font-mono uppercase tracking-wider text-[--text-dim]">
+            Drag globe to orbit
+          </div>
         </div>
-        <div className="text-[15px] font-extrabold" style={{ fontFamily: 'var(--font-display)', color: 'var(--text)' }}>
-          Dhaka, BD → Worldwide
-        </div>
-        <p className="text-[13px] font-semibold text-[--text-muted] leading-snug max-w-[220px]">
-          Shipping production AI &amp; distributed systems for teams across US, EU &amp; APAC timezones.
-        </p>
-        <div className="text-[10px] font-mono uppercase tracking-wider text-[--text-dim]">
-          Drag globe to orbit
-        </div>
+        <canvas
+          ref={canvasRef}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerLeave={onPointerUp}
+          className="w-[155px] h-[110px] sm:w-[190px] sm:h-[130px] flex-shrink-0 cursor-grab active:cursor-grabbing touch-none relative z-10"
+          aria-label="Interactive 3D global remote network globe"
+        />
       </div>
-      <canvas
-        ref={canvasRef}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerLeave={onPointerUp}
-        className="w-[160px] h-[110px] sm:w-[200px] sm:h-[135px] flex-shrink-0 cursor-grab active:cursor-grabbing touch-none relative z-10"
-        aria-label="Interactive 3D global remote network globe"
-      />
-    </SpatialCard3D>
+    </div>
   )
 }

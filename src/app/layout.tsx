@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Space_Grotesk, Instrument_Serif, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google'
+import { Exo_2, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { PortfolioDataProvider } from '@/context/PortfolioDataContext'
@@ -9,31 +9,16 @@ import AnalyticsScript from '@/components/AnalyticsScript'
 import MotionProvider from '@/components/MotionProvider'
 import AppShellClients from '@/components/AppShellClients'
 
-const spaceGrotesk = Space_Grotesk({
+const exo2 = Exo_2({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
-  variable: '--font-space',
-  display: 'swap',
-})
-
-const instrumentSerif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-serif',
-  display: 'swap',
-})
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-jakarta',
+  weight: ['300', '400', '500', '600', '700', '800'],
+  variable: '--font-exo2',
   display: 'swap',
 })
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-jetbrains',
   display: 'swap',
 })
@@ -89,7 +74,7 @@ export const metadata: Metadata = {
       {
         rel: 'mask-icon',
         url: '/favicon.svg',
-        color: '#2563eb',
+        color: '#7b7eff',
       },
     ],
   },
@@ -159,7 +144,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${spaceGrotesk.variable} ${instrumentSerif.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} dark scroll-smooth`}
+      className={`${exo2.variable} ${jetbrainsMono.variable} dark scroll-smooth`}
       suppressHydrationWarning
     >
       <head>

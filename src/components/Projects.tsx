@@ -6,10 +6,25 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
 import type { ProjectItem } from '@/data/defaultDb'
 import { safeHref, safeImageSrc } from '@/lib/sanitize'
-import { SpatialCard3D, MotionReveal3D, ATELIER_EASE } from './Spatial3D'
+import { ATELIER_EASE } from './Spatial3D'
 import SectionHeader from './SectionHeader'
 
 const FILTERS = ['All', 'Agentic AI', 'RAG & LLM', 'System Design', 'AI/ML', 'Full-Stack', 'Backend']
+
+const CATEGORY_THEME: Record<string, { color: string; gradient: string }> = {
+  'Agentic AI':    { color: '#c084fc', gradient: 'linear-gradient(135deg, #6366f1, #c084fc)' },
+  'RAG & LLM':     { color: '#22d3ee', gradient: 'linear-gradient(135deg, #06b6d4, #38bdf8)' },
+  'System Design': { color: '#818cf8', gradient: 'linear-gradient(135deg, #4f46e5, #818cf8)' },
+  'AI/ML':         { color: '#f472b6', gradient: 'linear-gradient(135deg, #ec4899, #fb7185)' },
+  'Full-Stack':    { color: '#fbbf24', gradient: 'linear-gradient(135deg, #f59e0b, #fb923c)' },
+  'Backend':       { color: '#34d399', gradient: 'linear-gradient(135deg, #10b981, #2dd4bf)' },
+}
+
+const FLAGSHIP_STYLES = [
+  { color: '#818cf8', gradient: 'linear-gradient(135deg, #6366f1, #a855f7)' },
+  { color: '#22d3ee', gradient: 'linear-gradient(135deg, #0284c7, #22d3ee)' },
+  { color: '#34d399', gradient: 'linear-gradient(135deg, #059669, #34d399)' },
+]
 
 const GitHubIcon = () => (
   <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -25,179 +40,165 @@ const ExternalIcon = () => (
 
 const ProjectCard = memo(function ProjectCard({
   project,
-  featuredWide = false,
   index = 0,
   onQuickView,
 }: {
   project: ProjectItem
-  featuredWide?: boolean
   index?: number
   onQuickView: (p: ProjectItem) => void
 }) {
+  const theme = CATEGORY_THEME[project.category] || CATEGORY_THEME['System Design']
+  const hasLiveDemo = Boolean(project.live && project.live !== '#')
+
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 18, rotateX: 6 }}
-      whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+      initial={{ opacity: 0, y: 18, scale: 0.97 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95 }}
+      whileHover={{ y: -5 }}
       viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.42, delay: Math.min(index * 0.05, 0.25), ease: ATELIER_EASE }}
-      style={{ transformPerspective: 1100 }}
-      className={featuredWide ? 'md:col-span-2 lg:col-span-3' : 'h-full'}
+      transition={{ duration: 0.4, delay: Math.min(index * 0.045, 0.22), ease: ATELIER_EASE }}
+      className="h-full"
     >
-      <SpatialCard3D
-        intensity={featuredWide ? 3.5 : 5.5}
-        lift={-5}
-        className={`group relative glass-card overflow-hidden h-full ${
-          featuredWide
-            ? 'grid lg:grid-cols-12 border-beam atelier-reticle'
-            : 'flex flex-col'
-        }`}
-      >
-        <Link
-          href={`/projects/${project.id}`}
-          className="absolute inset-0 z-0 focus-visible:outline-none"
-          aria-label={`View details for ${project.title}`}
-        />
-
-        <div
-          className={`relative overflow-hidden flex-shrink-0 pointer-events-none ${
-            featuredWide ? 'lg:col-span-6 h-64 sm:h-72 lg:h-full min-h-[280px]' : 'h-48'
-          }`}
-        >
-          <Image
-            src={safeImageSrc(project.image, 'https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=800&q=80')}
-            alt={`${project.title} — ${project.tagline}`}
-            fill
-            loading="lazy"
-            unoptimized={!project.image?.includes('images.unsplash.com')}
-            className="object-cover transition-transform duration-700 group-hover:scale-105"
-            sizes={featuredWide ? '(max-width:1024px) 100vw, 50vw' : '(max-width:768px) 100vw,(max-width:1200px) 50vw,33vw'}
-          />
+      <div className="bento-card group h-full">
+        <div className="bento-card-inner flex flex-col h-full relative overflow-hidden">
           <span
-            className="absolute inset-0"
-            style={{ background: 'linear-gradient(to top, rgb(7 8 13 / 0.85), rgb(7 8 13 / 0.18) 55%, transparent)' }}
+            className="absolute top-0 inset-x-0 h-[2.5px] z-20"
+            style={{ background: theme.gradient }}
             aria-hidden="true"
           />
-          <span className="card-category-badge absolute top-3.5 left-3.5 px-3 py-1 text-[10.5px] font-mono font-bold uppercase tracking-[0.1em]">
-            {featuredWide ? `★ Flagship · ${project.category}` : project.category}
-          </span>
-          <span className="card-year-badge absolute top-3.5 right-3.5 px-2.5 py-1 text-[10.5px] font-mono">
-            {project.year}
-          </span>
-        </div>
 
-        <div className={`p-5 sm:p-6 flex flex-col flex-1 pointer-events-none ${featuredWide ? 'lg:col-span-6 lg:p-8 justify-between' : ''}`}>
-          <div>
-            <h3
-              className={`${featuredWide ? 'text-2xl sm:text-3xl' : 'text-[19px] sm:text-[21px]'} font-bold leading-snug tracking-[-0.02em] transition-colors duration-200 group-hover:text-[--accent]`}
-              style={{ fontFamily: 'var(--font-display)' }}
+          <Link
+            href={`/projects/${project.id}`}
+            className="absolute inset-0 z-0 focus-visible:outline-none"
+            aria-label={`View details for ${project.title}`}
+          />
+
+          <div className="relative h-44 overflow-hidden flex-shrink-0 pointer-events-none">
+            <Image
+              src={safeImageSrc(project.image, 'https://images.unsplash.com/photo-1677442135703-1787eea5ce01?w=800&q=80')}
+              alt={`${project.title} — ${project.tagline}`}
+              fill
+              loading="lazy"
+              unoptimized={!project.image?.includes('images.unsplash.com')}
+              className="object-cover transition-transform duration-700 group-hover:scale-105"
+              sizes="(max-width:768px) 100vw,(max-width:1536px) 50vw,33vw"
+            />
+            <span
+              className="absolute inset-0"
+              style={{ background: 'linear-gradient(to top, rgba(9, 11, 24, 0.90), rgba(9, 11, 24, 0.22) 55%, transparent)' }}
+              aria-hidden="true"
+            />
+            <span
+              className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[10.5px] font-mono font-bold uppercase tracking-wider backdrop-blur-md"
+              style={{
+                background: 'rgba(10, 12, 28, 0.85)',
+                border: `1px solid ${theme.color}`,
+                color: theme.color,
+              }}
             >
-              {project.title}
-            </h3>
-            <p className="editorial-serif text-[16px] sm:text-[17.5px] mt-1 mb-3" style={{ color: 'var(--accent)' }}>
-              {project.tagline}
-            </p>
-            <p className={`text-[14.5px] sm:text-[15.5px] font-normal leading-relaxed text-[--text-muted] mb-5 ${featuredWide ? 'line-clamp-3' : 'line-clamp-2'}`}>
-              {project.description}
-            </p>
+              {project.category}
+            </span>
+            <span className="card-year-badge absolute top-3 right-3 px-2.5 py-0.5 text-[10.5px] font-mono">
+              {project.year}
+            </span>
           </div>
 
-          <div>
+          <div className="p-5 flex flex-col flex-1 relative z-10 pointer-events-none">
+            <h3 className="text-[18px] font-bold leading-snug tracking-[-0.015em] text-[--text] group-hover:text-[--brand] transition-colors">
+              {project.title}
+            </h3>
+            <p className="text-[13px] font-semibold mt-1 mb-2.5" style={{ color: theme.color }}>
+              {project.tagline}
+            </p>
+            <p className="text-[13.5px] leading-relaxed text-[--text-muted] line-clamp-2 mb-4">
+              {project.description}
+            </p>
+
             {project.stats?.length > 0 && (
-              <div className={`grid ${featuredWide ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2'} gap-2 mb-4`}>
-                {project.stats.slice(0, featuredWide ? 4 : 2).map(s => (
+              <div className="grid grid-cols-2 gap-2 mb-4">
+                {project.stats.slice(0, 2).map(s => (
                   <div
                     key={s.label}
-                    className="text-center py-2 px-1.5"
+                    className="text-center py-2 px-2 rounded-xl border border-[--hairline]"
                     style={{
-                      borderRadius: 'var(--r-sm)',
-                      background: 'var(--bg-2)',
-                      border: '1px solid var(--border)',
+                      background: `linear-gradient(155deg, color-mix(in srgb, ${theme.color} 10%, var(--card)), color-mix(in srgb, var(--card) 55%, transparent))`,
                     }}
                   >
-                    <div className="text-[15px] sm:text-[16px] font-mono font-bold" style={{ color: 'var(--accent)' }}>
+                    <div className="text-[14.5px] font-mono font-extrabold" style={{ color: theme.color }}>
                       {s.value}
                     </div>
-                    <div className="text-[10.5px] font-bold text-[--text-dim] mt-0.5 truncate uppercase tracking-wider font-mono">{s.label}</div>
+                    <div className="text-[10px] text-[--text-dim] mt-0.5 truncate uppercase tracking-wider font-mono">
+                      {s.label}
+                    </div>
                   </div>
                 ))}
               </div>
             )}
 
-            <div className="flex flex-wrap gap-1.5 mb-5">
-              {project.tech.slice(0, featuredWide ? 6 : 4).map(t => (
-                <span
-                  key={t}
-                  className="px-2.5 py-1 text-[11.5px] font-mono font-bold text-[--text-muted]"
-                  style={{
-                    borderRadius: 'var(--r-xs)',
-                    background: 'var(--bg-2)',
-                    border: '1px solid var(--border)',
-                  }}
-                >
+            <div className="flex flex-wrap gap-1.5 mb-4">
+              {project.tech.slice(0, 4).map(t => (
+                <span key={t} className="skill-pill text-[11px] px-2.5 py-0.5">
                   {t}
                 </span>
               ))}
-              {project.tech.length > (featuredWide ? 6 : 4) && (
-                <span
-                  className="px-2.5 py-1 text-[11.5px] font-mono font-bold text-[--text-dim]"
-                  style={{
-                    borderRadius: 'var(--r-xs)',
-                    background: 'var(--bg-2)',
-                    border: '1px solid var(--border)',
-                  }}
-                >
-                  +{project.tech.length - (featuredWide ? 6 : 4)}
+              {project.tech.length > 4 && (
+                <span className="skill-pill text-[11px] px-2.5 py-0.5 text-[--text-dim]">
+                  +{project.tech.length - 4}
                 </span>
               )}
             </div>
 
-            <div
-              className="flex items-center gap-2 pt-4 mt-auto border-t pointer-events-auto relative z-10"
-              style={{ borderColor: 'var(--border)' }}
-            >
+            <div className="flex items-center gap-2 pt-3.5 mt-auto border-t border-[--hairline] pointer-events-auto relative z-10">
               <Link
                 href={`/projects/${project.id}`}
-                className="btn btn-primary text-xs flex-1 text-center py-2.5 relative z-10"
+                className="btn btn-primary text-xs flex-1 py-2"
               >
                 Case Study →
               </Link>
 
               <motion.button
+                whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.94 }}
                 type="button"
                 onClick={e => { e.stopPropagation(); onQuickView(project) }}
-                className="relative z-10 px-3 h-10 rounded-lg glass-card text-[11px] font-mono font-bold text-[--text-muted] hover:text-[--accent] transition-colors cursor-pointer"
+                className="px-3 h-9 rounded-full border border-[--hairline-strong] text-[11px] font-mono font-semibold text-[--text-muted] hover:text-[--text] hover:bg-[--accent-soft] transition-colors cursor-pointer"
               >
                 Specs
               </motion.button>
 
-              <a
+              <motion.a
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.92 }}
                 href={safeHref(project.github)}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${project.title} source code on GitHub`}
                 onClick={e => e.stopPropagation()}
-                className="relative z-10 w-10 h-10 rounded-lg glass-card grid place-items-center text-[--text-muted] hover:text-[--accent] transition-colors"
+                className="w-9 h-9 rounded-full border border-[--hairline] grid place-items-center text-[--text-muted] hover:text-[--text] hover:border-[--border-hi] hover:bg-[--accent-soft] transition-colors"
               >
                 <GitHubIcon />
-              </a>
+              </motion.a>
 
-              <a
-                href={safeHref(project.live)}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${project.title} live demo`}
-                onClick={e => e.stopPropagation()}
-                className="relative z-10 w-10 h-10 rounded-lg glass-card grid place-items-center text-[--text-muted] hover:text-[--accent] transition-colors"
-              >
-                <ExternalIcon />
-              </a>
+              {hasLiveDemo && (
+                <motion.a
+                  whileHover={{ scale: 1.08 }}
+                  whileTap={{ scale: 0.92 }}
+                  href={safeHref(project.live)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${project.title} live demo`}
+                  onClick={e => e.stopPropagation()}
+                  className="w-9 h-9 rounded-full border border-[--hairline] grid place-items-center text-[--text-muted] hover:text-[--text] hover:border-[--border-hi] hover:bg-[--accent-soft] transition-colors"
+                >
+                  <ExternalIcon />
+                </motion.a>
+              )}
             </div>
           </div>
         </div>
-      </SpatialCard3D>
+      </div>
     </motion.div>
   )
 })
@@ -225,83 +226,168 @@ export default function Projects() {
     ? projects
     : projects.filter(p => p.category === filter)
 
+  const flagships = projects.slice(0, 3)
+
   return (
     <section id="projects" className="section">
       <div className="container-x">
-        <SectionHeader
-          index="05"
-          title="Featured"
-          emphasis="Systems & Builds"
-          standfirst="Production case studies spanning Multi-Agent Orchestration, Hybrid RAG retrieval, Fault-Tolerant LLM Gateways, and Full-Stack AI platforms."
-        />
+        <div className="section-band">
+          <div className="bento-rail">
+            <SectionHeader
+              index="04"
+              title="Featured"
+              emphasis="Projects"
+              standfirst="Production case studies spanning multi-agent orchestration, hybrid RAG retrieval, LLM gateways, and full-stack AI systems."
+            />
 
-        <MotionReveal3D className="flex flex-wrap gap-2 mb-10" delay={0.04}>
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter projects by category">
-            {FILTERS.map(f => {
-              const on = filter === f
-              const count = f === 'All' ? projects.length : projects.filter(p => p.category === f).length
-              return (
-                <button
-                  key={f}
-                  role="tab"
-                  aria-selected={on}
-                  onClick={() => handleFilter(f)}
-                  className="relative px-4 py-2 text-[12.5px] font-mono font-semibold rounded-full transition-colors duration-200 cursor-pointer"
-                  style={{ color: on ? 'var(--pill-active-fg)' : 'var(--text-muted)' }}
+            <div className="space-y-4 min-w-0">
+              {/* Vibrant 3-Up Flagship Spotlight Card */}
+              {flagships.length > 0 && (
+                <motion.div
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-40px' }}
+                  transition={{ duration: 0.5, ease: ATELIER_EASE }}
+                  className="bento-card"
                 >
-                  {on && (
-                    <motion.span
-                      layoutId="proj-filter-pill"
-                      className="absolute inset-0 rounded-full -z-10"
-                      style={{
-                        background: 'var(--pill-active-bg)',
-                        boxShadow: 'var(--pill-active-sh)',
-                      }}
-                      transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                  <div className="bento-card-inner p-6 sm:p-7 relative overflow-hidden">
+                    <div className="flex items-start justify-between gap-4 mb-5 relative z-10">
+                      <div>
+                        <p className="bento-kicker">FLAGSHIP AI SYSTEMS</p>
+                        <h3 className="text-lg sm:text-xl font-bold tracking-tight text-[--text] mt-1">
+                          {projects.length} production systems, {flagships.length} flagship AI architectures
+                        </h3>
+                      </div>
+                      <a
+                        href={safeHref(db.profile.github)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Open GitHub repositories"
+                        className="bento-arrow-btn"
+                      >
+                        ↗
+                      </a>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 relative z-10">
+                      {flagships.map((p, idx) => {
+                        const style = FLAGSHIP_STYLES[idx % FLAGSHIP_STYLES.length]
+                        const initial = p.title.trim().charAt(0).toUpperCase()
+                        return (
+                          <motion.div
+                            key={p.id}
+                            initial={{ opacity: 0, y: 14 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.42, delay: idx * 0.08, ease: ATELIER_EASE }}
+                            whileHover={{ y: -4, scale: 1.01 }}
+                          >
+                            <Link
+                              href={`/projects/${p.id}`}
+                              className="bento-subcard group p-5 flex flex-col justify-between min-h-[178px] h-full"
+                            >
+                              <span
+                                className="absolute -top-10 -right-10 w-40 h-40 rounded-full opacity-35 blur-2xl pointer-events-none transition-opacity duration-300 group-hover:opacity-60"
+                                style={{ background: style.gradient }}
+                                aria-hidden="true"
+                              />
+                              <div className="relative z-10">
+                                <div className="flex items-center justify-between mb-4">
+                                  <span
+                                    className="w-10 h-10 rounded-xl grid place-items-center text-sm font-extrabold text-white shadow-md"
+                                    style={{ background: style.gradient, boxShadow: `0 8px 20px -6px ${style.color}` }}
+                                  >
+                                    {initial}
+                                  </span>
+                                  <span
+                                    className="text-[11.5px] font-mono font-bold px-2.5 py-0.5 rounded-full"
+                                    style={{
+                                      background: `color-mix(in srgb, ${style.color} 16%, transparent)`,
+                                      color: style.color,
+                                      border: `1px solid color-mix(in srgb, ${style.color} 38%, transparent)`,
+                                    }}
+                                  >
+                                    {p.stats?.[0]?.value || p.year}
+                                  </span>
+                                </div>
+                                <div className="text-[16px] font-bold text-[--text] group-hover:text-[--brand] transition-colors leading-snug">
+                                  {p.title}
+                                </div>
+                                <p className="text-[12.5px] leading-relaxed text-[--text-muted] line-clamp-2 mt-1.5">
+                                  {p.description}
+                                </p>
+                              </div>
+                            </Link>
+                          </motion.div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Colorful Aurora Filter Pills */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter projects by category">
+                  {FILTERS.map(f => {
+                    const on = filter === f
+                    const count = f === 'All' ? projects.length : projects.filter(p => p.category === f).length
+                    return (
+                      <motion.button
+                        key={f}
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.96 }}
+                        role="tab"
+                        aria-selected={on}
+                        onClick={() => handleFilter(f)}
+                        className="relative isolate px-4 py-1.5 text-[12.5px] font-semibold rounded-full transition-colors duration-200 cursor-pointer"
+                        style={{ color: on ? 'var(--pill-active-fg)' : 'var(--text-muted)' }}
+                      >
+                        {on && (
+                          <motion.span
+                            layoutId="proj-filter-pill"
+                            className="absolute inset-0 rounded-full z-0"
+                            style={{
+                              background: 'var(--pill-active-bg)',
+                              boxShadow: 'var(--pill-active-sh)',
+                            }}
+                            transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                          />
+                        )}
+                        {!on && (
+                          <span
+                            className="absolute inset-0 rounded-full z-0 border border-[--hairline]"
+                            style={{ background: 'var(--bento-bg-solid)' }}
+                          />
+                        )}
+                        <span className="relative z-10">
+                          {f} <span className="opacity-75 ml-0.5">({count})</span>
+                        </span>
+                      </motion.button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Full Filterable Bento Grid */}
+              <motion.div layout className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
+                <AnimatePresence mode="popLayout">
+                  {filtered.map((p, idx) => (
+                    <ProjectCard
+                      key={p.id}
+                      project={p}
+                      index={idx}
+                      onQuickView={setQuickProject}
                     />
-                  )}
-                  {!on && (
-                    <span
-                      className="absolute inset-0 rounded-full -z-10 border border-[--border]"
-                      style={{ background: 'var(--card)' }}
-                    />
-                  )}
-                  {f} <span className="opacity-75 ml-0.5">({count})</span>
-                </button>
-              )
-            })}
+                  ))}
+                </AnimatePresence>
+              </motion.div>
+            </div>
           </div>
-        </MotionReveal3D>
-
-        <motion.div layout className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <AnimatePresence mode="popLayout">
-            {filtered.map((p, idx) => (
-              <ProjectCard
-                key={p.id}
-                project={p}
-                index={idx}
-                featuredWide={filter === 'All' && idx === 0 && filtered.length > 2}
-                onQuickView={setQuickProject}
-              />
-            ))}
-          </AnimatePresence>
-        </motion.div>
-
-        <MotionReveal3D className="text-center mt-12" delay={0.08}>
-          <motion.a
-            whileHover={{ y: -2, scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
-            href={safeHref(db.profile.github)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-ghost inline-flex items-center gap-2 font-mono text-sm"
-          >
-            <GitHubIcon />
-            View all repositories on GitHub ↗
-          </motion.a>
-        </MotionReveal3D>
+        </div>
       </div>
 
+      {/* Specs Quick-View Modal */}
       <AnimatePresence>
         {quickProject && (
           <motion.div
@@ -315,83 +401,81 @@ export default function Projects() {
             aria-label={`${quickProject.title} technical specifications`}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.92, y: 18, rotateX: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 14, rotateX: -6 }}
+              initial={{ opacity: 0, scale: 0.92, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
               transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-              style={{ transformPerspective: 1100 }}
               onClick={e => e.stopPropagation()}
-              className="glass-card border-beam atelier-reticle max-w-2xl w-full p-6 sm:p-8 relative overflow-hidden"
+              className="bento-card max-w-2xl w-full"
             >
-              <div className="flex items-start justify-between gap-4 mb-4">
-                <div>
-                  <span className="eyebrow mb-2">{quickProject.category} · {quickProject.year}</span>
-                  <h3
-                    className="text-2xl sm:text-3xl font-bold"
-                    style={{ fontFamily: 'var(--font-display)', color: 'var(--text)' }}
-                  >
-                    {quickProject.title}
-                  </h3>
-                  <p className="editorial-serif text-lg mt-1" style={{ color: 'var(--accent)' }}>
-                    {quickProject.tagline}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setQuickProject(null)}
-                  className="w-9 h-9 rounded-lg glass-card grid place-items-center text-sm font-mono cursor-pointer hover:text-[--accent]"
-                  aria-label="Close modal"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <p className="text-[15px] text-[--text-muted] leading-relaxed mb-5">
-                {quickProject.description}
-              </p>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
-                {quickProject.stats.map(s => (
-                  <div
-                    key={s.label}
-                    className="p-3 rounded-xl text-center"
-                    style={{ background: 'var(--bg-2)', border: '1px solid var(--border)' }}
-                  >
-                    <div className="text-lg font-mono font-bold" style={{ color: 'var(--accent)' }}>
-                      {s.value}
-                    </div>
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-[--text-dim]">
-                      {s.label}
-                    </div>
+              <div className="bento-card-inner p-6 sm:p-8">
+                <div className="flex items-start justify-between gap-4 mb-4 relative z-10">
+                  <div>
+                    <p className="bento-kicker mb-1.5">{quickProject.category} · {quickProject.year}</p>
+                    <h3 className="text-2xl sm:text-3xl font-bold text-[--text]">
+                      {quickProject.title}
+                    </h3>
+                    <p className="text-[15px] mt-1 font-semibold gradient-text">
+                      {quickProject.tagline}
+                    </p>
                   </div>
-                ))}
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setQuickProject(null)}
+                    className="w-9 h-9 rounded-full border border-[--hairline-strong] grid place-items-center text-sm font-mono cursor-pointer text-[--text-muted] hover:text-[--text]"
+                    aria-label="Close modal"
+                  >
+                    ✕
+                  </button>
+                </div>
 
-              <ul className="space-y-2 mb-6">
-                {quickProject.highlights.map((h, i) => (
-                  <li key={i} className="flex items-start gap-2.5 text-[14px] text-[--text-muted]">
-                    <span className="text-[--accent] font-mono font-bold">✓</span>
-                    <span>{h}</span>
-                  </li>
-                ))}
-              </ul>
+                <p className="text-[14.5px] text-[--text-muted] leading-relaxed mb-5 relative z-10">
+                  {quickProject.description}
+                </p>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[--border]">
-                <Link
-                  href={`/projects/${quickProject.id}`}
-                  onClick={() => setQuickProject(null)}
-                  className="btn btn-primary text-xs py-2.5 px-5"
-                >
-                  Open Full Case Study →
-                </Link>
-                <a
-                  href={safeHref(quickProject.github)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-ghost text-xs py-2.5 px-4"
-                >
-                  <GitHubIcon /> GitHub Repository
-                </a>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5 relative z-10">
+                  {quickProject.stats.map(s => (
+                    <div
+                      key={s.label}
+                      className="p-3 rounded-xl text-center border border-[--hairline]"
+                      style={{ background: 'color-mix(in srgb, var(--card) 60%, transparent)' }}
+                    >
+                      <div className="text-lg font-mono font-extrabold gradient-text">
+                        {s.value}
+                      </div>
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-[--text-dim]">
+                        {s.label}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <ul className="space-y-2 mb-6 relative z-10">
+                  {quickProject.highlights.map((h, i) => (
+                    <li key={i} className="flex items-start gap-2.5 text-[14px] text-[--text-muted]">
+                      <span className="text-[--cyber] font-mono font-bold">✓</span>
+                      <span>{h}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[--hairline] relative z-10">
+                  <Link
+                    href={`/projects/${quickProject.id}`}
+                    onClick={() => setQuickProject(null)}
+                    className="btn btn-primary text-xs py-2.5 px-5"
+                  >
+                    Open Full Case Study →
+                  </Link>
+                  <a
+                    href={safeHref(quickProject.github)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-ghost text-xs py-2.5 px-4"
+                  >
+                    <GitHubIcon /> GitHub Repository
+                  </a>
+                </div>
               </div>
             </motion.div>
           </motion.div>

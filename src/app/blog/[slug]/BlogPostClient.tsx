@@ -41,18 +41,19 @@ function CopyButton({ code }: { code: string }) {
 function ShareControls({ title, slug }: { title: string; slug: string }) {
   const [copiedLink, setCopiedLink] = useState(false)
 
-  const url = typeof window !== 'undefined' ? `${window.location.origin}/blog/${slug}` : `https://mehediswpu.vercel.app/blog/${slug}`
+  const canonicalUrl = `https://mehediswpu.vercel.app/blog/${slug}`
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(url)
+      const shareUrl = typeof window !== 'undefined' ? window.location.href : canonicalUrl
+      await navigator.clipboard.writeText(shareUrl)
       setCopiedLink(true)
       setTimeout(() => setCopiedLink(false), 2200)
     } catch {}
   }
 
-  const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`
-  const linkedInUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`
+  const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(canonicalUrl)}`
+  const linkedInUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(canonicalUrl)}`
 
   return (
     <div className="flex items-center gap-2">
@@ -97,6 +98,8 @@ function MarkdownRenderer({ content }: { content: string }) {
       | { type: 'h3'; text: string; id: string }
       | { type: 'p'; text: string }
       | { type: 'list'; items: string[] }
+      | { type: 'olist'; items: string[] }
+      | { type: 'table'; headers: string[]; rows: string[][] }
       | { type: 'code'; lang: string; code: string }
       | { type: 'quote'; text: string }
       | { type: 'hr' }
@@ -156,6 +159,36 @@ function MarkdownRenderer({ content }: { content: string }) {
         continue
       }
 
+      // Ordered list item (1. , 2. , ...)
+      if (/^\d+\.\s+/.test(line.trim())) {
+        const items: string[] = []
+        while (i < rawLines.length && /^\d+\.\s+/.test(rawLines[i].trim())) {
+          items.push(rawLines[i].trim().replace(/^\d+\.\s+/, ''))
+          i++
+        }
+        result.push({ type: 'olist', items })
+        continue
+      }
+
+      // Markdown pipe table
+      if (
+        line.trim().startsWith('|') &&
+        i + 1 < rawLines.length &&
+        /^\|[\s:|-]+\|?$/.test(rawLines[i + 1].trim())
+      ) {
+        const parseRow = (r: string) =>
+          r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim())
+        const headers = parseRow(line)
+        i += 2 // skip header + separator line
+        const rows: string[][] = []
+        while (i < rawLines.length && rawLines[i].trim().startsWith('|')) {
+          rows.push(parseRow(rawLines[i]))
+          i++
+        }
+        result.push({ type: 'table', headers, rows })
+        continue
+      }
+
       // Blockquote
       if (line.trim().startsWith('> ')) {
         result.push({ type: 'quote', text: line.trim().replace(/^>\s+/, '') })
@@ -174,6 +207,9 @@ function MarkdownRenderer({ content }: { content: string }) {
           !rawLines[i].startsWith('```') &&
           !rawLines[i].startsWith('---') &&
           !rawLines[i].trim().startsWith('- ') &&
+          !rawLines[i].trim().startsWith('* ') &&
+          !/^\d+\.\s+/.test(rawLines[i].trim()) &&
+          !rawLines[i].trim().startsWith('|') &&
           !rawLines[i].trim().startsWith('> ')
         ) {
           paraLines.push(rawLines[i])
@@ -242,14 +278,73 @@ function MarkdownRenderer({ content }: { content: string }) {
           )
         }
 
+        if (block.type === 'olist') {
+          return (
+            <ol key={idx} className="space-y-3 my-5 pl-1 text-[16.5px] sm:text-[17.5px] font-medium">
+              {block.items.map((item, liIdx) => (
+                <li key={liIdx} className="flex items-start gap-3">
+                  <span
+                    className="w-6 h-6 rounded-md grid place-items-center text-[11px] font-mono font-bold text-white mt-0.5 flex-shrink-0"
+                    style={{ background: 'linear-gradient(135deg, #6366f1, #22d3ee)' }}
+                  >
+                    {liIdx + 1}
+                  </span>
+                  <span className="flex-1">{renderInline(item)}</span>
+                </li>
+              ))}
+            </ol>
+          )
+        }
+
+        if (block.type === 'table') {
+          return (
+            <div
+              key={idx}
+              className="my-7 overflow-x-auto rounded-xl border border-[--hairline-strong]"
+              style={{ background: 'var(--bento-bg)' }}
+            >
+              <table className="w-full text-left border-collapse text-[14.5px] sm:text-[15px]">
+                <thead>
+                  <tr className="border-b border-[--hairline-strong]" style={{ background: 'rgba(129, 140, 248, 0.12)' }}>
+                    {block.headers.map((h, hIdx) => (
+                      <th
+                        key={hIdx}
+                        className="px-4 py-3 font-mono text-[12px] font-bold uppercase tracking-wider text-[--text]"
+                      >
+                        {renderInline(h)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[--hairline]">
+                  {block.rows.map((row, rIdx) => (
+                    <tr key={rIdx} className="hover:bg-[--accent-soft] transition-colors">
+                      {row.map((cell, cIdx) => (
+                        <td
+                          key={cIdx}
+                          className={`px-4 py-3 ${cIdx === 0 ? 'font-semibold text-[--text]' : 'text-[--text-muted]'}`}
+                        >
+                          {renderInline(cell)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        }
+
         if (block.type === 'quote') {
           return (
             <blockquote
               key={idx}
-              className="my-7 pl-6 py-3.5 italic glass-card border-l-4"
+              className="my-7 pl-6 pr-5 py-4 glass-card border-l-4"
               style={{ borderLeftColor: 'var(--accent)' }}
             >
-              <p className="text-[17.5px] sm:text-[19px] font-semibold text-[--text] leading-relaxed">&ldquo;{block.text}&rdquo;</p>
+              <p className="text-[16.5px] sm:text-[17.5px] font-medium text-[--text] leading-relaxed">
+                {renderInline(block.text)}
+              </p>
             </blockquote>
           )
         }

@@ -270,14 +270,14 @@ function IsometricStack3DCanvas({
       t.yaw += (t.targetYaw - t.yaw) * 0.08
       t.pitch += (t.targetPitch - t.pitch) * 0.08
 
-      const cx = width * 0.44
+      const cx = width * 0.30
       const cy = height * 0.50
-      const scale = Math.min(width, height) * 0.25
+      const scale = Math.min(width, height) * 0.21
 
       const curLayers = layersRef.current
-      const halfW = 1.08
-      const halfD = 0.72
-      const spacing = 0.62
+      const halfW = 1.05
+      const halfD = 0.70
+      const spacing = 0.86
 
       // Draw vertical data spine connectors first
       for (let i = 0; i < curLayers.length - 1; i++) {
@@ -286,7 +286,7 @@ function IsometricStack3DCanvas({
         const pTop = projectIso(0, yTop, 0, cx, cy, scale, t.yaw, t.pitch)
         const pBot = projectIso(0, yBot, 0, cx, cy, scale, t.yaw, t.pitch)
 
-        ctx.strokeStyle = isDark ? 'rgba(56, 189, 248, 0.36)' : 'rgba(37, 99, 235, 0.28)'
+        ctx.strokeStyle = isDark ? 'rgba(123, 126, 255, 0.38)' : 'rgba(85, 84, 232, 0.28)'
         ctx.lineWidth = 1.5
         ctx.setLineDash([4, 4])
         ctx.beginPath()
@@ -323,7 +323,7 @@ function IsometricStack3DCanvas({
 
         // Subtle 3D thickness edge
         const thick = isHi ? 10 : 7
-        ctx.fillStyle = isDark ? 'rgba(6, 11, 24, 0.84)' : 'rgba(203, 213, 225, 0.88)'
+        ctx.fillStyle = isDark ? 'rgba(9, 9, 13, 0.88)' : 'rgba(212, 212, 216, 0.90)'
         ctx.beginPath()
         ctx.moveTo(c4.sx, c4.sy)
         ctx.lineTo(c3.sx, c3.sy)
@@ -348,8 +348,8 @@ function IsometricStack3DCanvas({
         ctx.lineTo(c4.sx, c4.sy)
         ctx.closePath()
         ctx.fillStyle = isHi
-          ? (isDark ? 'rgba(22, 34, 66, 0.95)' : 'rgba(255, 255, 255, 0.99)')
-          : (isDark ? 'rgba(13, 20, 38, 0.90)' : 'rgba(248, 250, 252, 0.95)')
+          ? (isDark ? 'rgba(24, 24, 34, 0.96)' : 'rgba(255, 255, 255, 0.99)')
+          : (isDark ? 'rgba(14, 14, 18, 0.92)' : 'rgba(250, 250, 252, 0.96)')
         ctx.fill()
 
         ctx.strokeStyle = layer.color
@@ -363,24 +363,25 @@ function IsometricStack3DCanvas({
         ctx.arc(center.sx, center.sy, isHi ? 5.6 : 4.2, 0, Math.PI * 2)
         ctx.fill()
 
-        // Right-side technical label callout
-        const labelX = Math.min(width - 128, c2.sx + 18)
+        // Right-side technical label callout (clamped with maxWidth so it never clips)
+        const labelX = Math.min(width - 148, c2.sx + 14)
         const labelY = c2.sy + 2
+        const maxLabelW = Math.max(88, width - labelX - 10)
         ctx.strokeStyle = isHi ? layer.color : (isDark ? 'rgba(255,255,255,0.16)' : 'rgba(15,23,42,0.16)')
         ctx.lineWidth = isHi ? 1.5 : 1
         ctx.beginPath()
         ctx.moveTo(c2.sx, c2.sy)
-        ctx.lineTo(labelX - 6, labelY)
+        ctx.lineTo(labelX - 5, labelY)
         ctx.stroke()
 
         ctx.font = '700 10.5px ui-monospace, monospace'
         ctx.textAlign = 'left'
         ctx.fillStyle = layer.color
-        ctx.fillText(layer.latency, labelX, labelY - 2)
+        ctx.fillText(layer.latency, labelX, labelY - 2, maxLabelW)
 
         ctx.font = `${isHi ? '700' : '600'} 10px ui-sans-serif, system-ui, sans-serif`
         ctx.fillStyle = isDark ? 'rgba(241, 245, 249, 0.92)' : 'rgba(15, 23, 42, 0.92)'
-        ctx.fillText(layer.name.replace(/^\d+\s*·\s*/, ''), labelX, labelY + 11)
+        ctx.fillText(layer.name.replace(/^\d+\s*·\s*/, ''), labelX, labelY + 11, maxLabelW)
       }
       ctx.globalAlpha = 1
 
@@ -464,251 +465,283 @@ export default memo(function ArchitectureShowcase3D() {
       className="section"
     >
       <div className="container-x">
-        <SectionHeader
-          index="02 —"
-          title="System Design &"
-          emphasis="AI Architecture"
-          standfirst="Interactive 3D system blueprints and live execution traces across Distributed Architecture, Agentic AI, Hybrid RAG, and LLM Gateways."
-        />
+        <div className="section-band">
+          <div className="bento-rail">
+            <SectionHeader
+              index="03"
+              title="System"
+              emphasis="Architecture"
+              standfirst="Interactive 3D system blueprints and live execution traces across Distributed AI, Agentic DAGs, Hybrid RAG, and LLM Gateways."
+            />
 
-        {/* Blueprint Selector Tabs */}
-        <div
-          className="flex flex-wrap items-center gap-2.5 mb-8"
-          role="tablist"
-          aria-label="Select architecture blueprint"
-        >
-          {BLUEPRINTS.map(bp => {
-            const on = bp.id === activeId
-            return (
-              <button
-                key={bp.id}
-                role="tab"
-                type="button"
-                aria-selected={on}
-                onClick={() => {
-                  setActiveId(bp.id)
-                  setHoveredLayer(null)
-                  setCopied(false)
-                }}
-                className="relative px-4.5 py-2.5 rounded-full text-xs sm:text-[13px] font-mono font-semibold transition-colors cursor-pointer flex items-center gap-2"
-                style={{
-                  color: on ? 'var(--pill-active-fg)' : 'var(--text-muted)',
-                }}
+            <div className="space-y-4 min-w-0">
+              {/* Blueprint Selector Pills */}
+              <div
+                className="flex flex-wrap items-center gap-2"
+                role="tablist"
+                aria-label="Select architecture blueprint"
               >
-                {on && (
-                  <motion.span
-                    layoutId="arch-blueprint-pill"
-                    className="absolute inset-0 rounded-full -z-10"
-                    style={{
-                      background: 'var(--pill-active-bg)',
-                      boxShadow: 'var(--pill-active-sh)',
-                    }}
-                    transition={{ type: 'spring', stiffness: 480, damping: 32 }}
-                  />
-                )}
-                {!on && (
-                  <span
-                    className="absolute inset-0 rounded-full -z-10 border border-[--border]"
-                    style={{ background: 'var(--card)' }}
-                  />
-                )}
-                <span
-                  className="w-2 h-2 rounded-full flex-shrink-0"
-                  style={{ background: on ? '#ffffff' : bp.accent }}
-                />
-                <span>{bp.tabLabel}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Main 3D Architectural Stage */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={active.id}
-            initial={{ opacity: 0, y: 16, rotateX: 4 }}
-            animate={{ opacity: 1, y: 0, rotateX: 0 }}
-            exit={{ opacity: 0, y: -14, rotateX: -4 }}
-            transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-            style={{ transformPerspective: 1200 }}
-            className="glass-card border-beam spotlight atelier-reticle p-5 sm:p-8 overflow-hidden"
-          >
-            <div className="grid lg:grid-cols-12 gap-7 items-stretch">
-              {/* Left: Interactive 3D Isometric Stack + Layer Breakdown */}
-              <div className="lg:col-span-5 flex flex-col justify-between gap-4">
-                <div
-                  className="relative rounded-2xl overflow-hidden border border-[--border]"
-                  style={{ background: 'var(--bg-2)' }}
-                >
-                  <div className="flex items-center justify-between px-4 pt-3.5 text-[11px] font-mono font-bold uppercase tracking-wider">
-                    <span className="flex items-center gap-2" style={{ color: active.accent }}>
-                      <span className="status-dot" />
-                      3D Layer Topology
-                    </span>
-                    <span className="text-[--text-dim]">Drag to Orbit</span>
-                  </div>
-                  <IsometricStack3DCanvas
-                    layers={active.layers}
-                    accent={active.accent}
-                    highlightedLayer={hoveredLayer}
-                  />
-                </div>
-
-                {/* Bi-directional Layer Spec Strip */}
-                <div className="space-y-1.5" onMouseLeave={() => setHoveredLayer(null)}>
-                  {active.layers.map((layer, idx) => {
-                    const isHovered = hoveredLayer === idx
-                    return (
-                      <motion.div
-                        key={layer.name}
-                        whileHover={{ x: 4 }}
-                        transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                        onMouseEnter={() => setHoveredLayer(idx)}
-                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-xs font-mono cursor-pointer transition-colors"
-                        style={{
-                          background: isHovered ? 'var(--card)' : 'var(--bg-2)',
-                          borderColor: isHovered ? layer.color : 'var(--border)',
-                        }}
-                      >
-                        <span className="flex items-center gap-2 font-bold text-[--text] truncate">
-                          <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: layer.color }} />
-                          <span className="truncate">{layer.name}</span>
-                        </span>
-                        <span className="text-[11px] font-bold flex-shrink-0" style={{ color: layer.color }}>
-                          {layer.latency}
-                        </span>
-                      </motion.div>
-                    )
-                  })}
-                </div>
-
-                <div className="grid grid-cols-3 gap-2.5">
-                  {active.metrics.map(m => (
-                    <motion.div
-                      key={m.label}
-                      whileHover={{ y: -3, scale: 1.03 }}
-                      transition={{ type: 'spring', stiffness: 400, damping: 24 }}
-                      className="p-3 rounded-xl text-center border border-[--border] cursor-default"
-                      style={{ background: 'var(--bg-2)' }}
-                    >
-                      <div
-                        className="text-lg sm:text-xl font-bold font-mono"
-                        style={{ color: active.accent }}
-                      >
-                        {m.value}
-                      </div>
-                      <div className="text-[10px] font-mono uppercase tracking-wider text-[--text-dim] mt-0.5 font-bold">
-                        {m.label}
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Right: Concrete Real-World Example + Architecture Layers + Code */}
-              <div className="lg:col-span-7 flex flex-col justify-between gap-5">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2.5 mb-2">
-                    <span
-                      className="px-3 py-1 rounded-md text-[11px] font-mono font-bold uppercase tracking-wider"
+                {BLUEPRINTS.map(bp => {
+                  const on = bp.id === activeId
+                  return (
+                    <motion.button
+                      key={bp.id}
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.96 }}
+                      role="tab"
+                      type="button"
+                      aria-selected={on}
+                      onClick={() => {
+                        setActiveId(bp.id)
+                        setHoveredLayer(null)
+                        setCopied(false)
+                      }}
+                      className="relative isolate px-4 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer flex items-center gap-2"
                       style={{
-                        background: 'var(--accent-soft)',
-                        border: '1px solid var(--accent-line)',
-                        color: 'var(--accent)',
+                        color: on ? 'var(--pill-active-fg)' : 'var(--text-muted)',
                       }}
                     >
-                      {active.badge}
-                    </span>
-                    <span className="text-xs font-mono font-semibold text-[--text-dim]">
-                      Production Blueprint &amp; Live Execution Trace
-                    </span>
-                  </div>
-                  <h3
-                    className="text-xl sm:text-2xl font-bold tracking-tight text-[--text] mb-2"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    {active.title}
-                  </h3>
-                  <p className="text-[15.5px] sm:text-[16px] font-semibold text-[--text-muted] leading-relaxed">
-                    {active.summary}
-                  </p>
-                </div>
+                      {on && (
+                        <motion.span
+                          layoutId="arch-blueprint-pill"
+                          className="absolute inset-0 rounded-full z-0"
+                          style={{
+                            background: 'var(--pill-active-bg)',
+                            boxShadow: 'var(--pill-active-sh)',
+                          }}
+                          transition={{ type: 'spring', stiffness: 480, damping: 32 }}
+                        />
+                      )}
+                      {!on && (
+                        <span
+                          className="absolute inset-0 rounded-full z-0 border border-[--hairline]"
+                          style={{ background: 'var(--bento-bg-solid)' }}
+                        />
+                      )}
+                      <span
+                        className="relative z-10 w-2 h-2 rounded-full flex-shrink-0"
+                        style={{
+                          background: on ? '#ffffff' : bp.accent,
+                          boxShadow: on ? '0 0 8px #ffffff' : `0 0 8px ${bp.accent}`,
+                        }}
+                      />
+                      <span className="relative z-10">{bp.tabLabel}</span>
+                    </motion.button>
+                  )
+                })}
+              </div>
 
-                {/* Live Execution Trace Timeline */}
-                <div
-                  className="p-4 rounded-2xl border border-[--border] space-y-3"
-                  style={{ background: 'var(--bg-2)' }}
+              {/* Main 3D Architectural Bento Card */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={active.id}
+                  initial={{ opacity: 0, y: 16, scale: 0.985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -12, scale: 0.985 }}
+                  transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+                  className="bento-card"
                 >
-                  <div className="text-[11.5px] font-mono font-extrabold uppercase tracking-wider text-[--accent]">
-                    ⚡ Live Production Trace
-                  </div>
-                  <div className="text-xs font-mono font-bold text-[--text] px-3 py-2 rounded-lg bg-[--card] border border-[--border]">
-                    <span className="text-[--text-dim]">INPUT: </span>
-                    {active.example.input}
-                  </div>
-                  <ol className="relative pl-5 space-y-2 text-[12.5px] font-mono text-[--text-muted]">
+                  <div className="bento-card-inner p-5 sm:p-7 relative overflow-hidden">
+                    {/* Active blueprint atmospheric color aura */}
                     <span
-                      className="absolute left-[7px] top-1.5 bottom-1.5 w-px"
-                      style={{ background: 'var(--border-hi)' }}
+                      className="absolute -top-24 -right-24 w-72 h-72 rounded-full blur-3xl pointer-events-none opacity-25 transition-colors duration-500"
+                      style={{ background: active.accent }}
                       aria-hidden="true"
                     />
-                    {active.example.pipelineTrace.map((step, idx) => (
-                      <li key={idx} className="relative leading-snug">
-                        <span
-                          className="absolute -left-[17px] top-1 w-2 h-2 rounded-full"
-                          style={{ background: active.accent }}
-                          aria-hidden="true"
-                        />
-                        {step}
-                      </li>
-                    ))}
-                  </ol>
-                  <div
-                    className="text-xs font-mono font-bold px-3 py-2 rounded-lg"
-                    style={{
-                      background: 'var(--accent-soft)',
-                      border: '1px solid var(--accent-line)',
-                      color: 'var(--accent)',
-                    }}
-                  >
-                    OUTPUT: {active.example.output}
-                  </div>
-                </div>
+                    <div className="grid xl:grid-cols-12 gap-6 items-stretch relative z-10">
+                      {/* Left: Interactive 3D Isometric Stack + Layer Breakdown */}
+                      <div className="xl:col-span-5 flex flex-col justify-between gap-4">
+                        <div
+                          className="relative rounded-xl overflow-hidden border border-[--hairline]"
+                          style={{ background: 'color-mix(in srgb, var(--bg) 72%, transparent)' }}
+                        >
+                          <div className="flex items-center justify-between px-4 pt-3 text-[11px] font-mono font-semibold uppercase tracking-wider">
+                            <span className="flex items-center gap-2" style={{ color: active.accent }}>
+                              <span className="status-dot" />
+                              3D Layer Topology
+                            </span>
+                            <span className="text-[--text-dim]">Drag to orbit</span>
+                          </div>
+                          <IsometricStack3DCanvas
+                            layers={active.layers}
+                            accent={active.accent}
+                            highlightedLayer={hoveredLayer}
+                          />
+                        </div>
 
-                {/* Production Code Blueprint */}
-                <div
-                  className="rounded-2xl overflow-hidden"
-                  style={{
-                    background: '#080d1a',
-                    border: '1px solid rgba(56, 189, 248, 0.22)',
-                  }}
-                >
-                  <div
-                    className="flex items-center justify-between px-4 py-2.5 border-b text-xs font-mono"
-                    style={{ background: '#0c1326', borderColor: 'rgba(148, 163, 184, 0.14)' }}
-                  >
-                    <span className="font-semibold" style={{ color: '#cbd5e1' }}>{active.codeTitle}</span>
-                    <button
-                      type="button"
-                      onClick={copyCode}
-                      className="px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer"
-                      style={{
-                        background: copied ? 'rgba(52, 211, 153, 0.16)' : 'rgba(15, 23, 42, 0.7)',
-                        color: copied ? '#34d399' : '#94a3b8',
-                        border: `1px solid ${copied ? 'rgba(52, 211, 153, 0.4)' : 'rgba(148, 163, 184, 0.2)'}`,
-                      }}
-                    >
-                      {copied ? 'Copied ✓' : 'Copy Blueprint'}
-                    </button>
+                        {/* Bi-directional Layer Spec Strip */}
+                        <div className="space-y-1.5" onMouseLeave={() => setHoveredLayer(null)}>
+                          {active.layers.map((layer, idx) => {
+                            const isHovered = hoveredLayer === idx
+                            return (
+                              <motion.div
+                                key={layer.name}
+                                whileHover={{ x: 4 }}
+                                transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                                onMouseEnter={() => setHoveredLayer(idx)}
+                                className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-xs font-mono cursor-pointer transition-colors"
+                                style={{
+                                  background: isHovered ? 'var(--card-hi)' : 'color-mix(in srgb, var(--card) 55%, transparent)',
+                                  borderColor: isHovered ? layer.color : 'var(--hairline)',
+                                }}
+                              >
+                                <span className="flex items-center gap-2 font-semibold text-[--text] truncate">
+                                  <span
+                                    className="w-2 h-2 rounded-full flex-shrink-0"
+                                    style={{ background: layer.color, boxShadow: `0 0 8px ${layer.color}` }}
+                                  />
+                                  <span className="truncate">{layer.name}</span>
+                                </span>
+                                <span className="text-[11px] font-bold flex-shrink-0" style={{ color: layer.color }}>
+                                  {layer.latency}
+                                </span>
+                              </motion.div>
+                            )
+                          })}
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2">
+                          {active.metrics.map(m => (
+                            <motion.div
+                              key={m.label}
+                              whileHover={{ y: -3, scale: 1.03 }}
+                              transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                              className="p-3 rounded-xl text-center border border-[--hairline]"
+                              style={{
+                                background: `linear-gradient(155deg, color-mix(in srgb, ${active.accent} 10%, var(--card)), color-mix(in srgb, var(--card) 55%, transparent))`,
+                              }}
+                            >
+                              <div
+                                className="text-lg font-extrabold font-mono"
+                                style={{ color: active.accent }}
+                              >
+                                {m.value}
+                              </div>
+                              <div className="text-[10px] font-mono uppercase tracking-wider text-[--text-dim] mt-0.5">
+                                {m.label}
+                              </div>
+                            </motion.div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Right: Architecture Summary + Live Trace + Code */}
+                      <div className="xl:col-span-7 flex flex-col justify-between gap-5">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2.5 mb-2">
+                            <span
+                              className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider"
+                              style={{
+                                background: `color-mix(in srgb, ${active.accent} 16%, transparent)`,
+                                border: `1px solid color-mix(in srgb, ${active.accent} 42%, transparent)`,
+                                color: active.accent,
+                              }}
+                            >
+                              {active.badge}
+                            </span>
+                            <span className="text-[11px] font-mono text-[--text-dim]">
+                              · Live Execution Trace
+                            </span>
+                          </div>
+                          <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[--text] mb-2">
+                            {active.title}
+                          </h3>
+                          <p className="text-[14.5px] sm:text-[15px] text-[--text-muted] leading-relaxed">
+                            {active.summary}
+                          </p>
+                        </div>
+
+                        {/* Live Execution Trace Timeline */}
+                        <div
+                          className="p-4 rounded-xl border border-[--hairline] space-y-3"
+                          style={{ background: 'color-mix(in srgb, var(--card) 52%, transparent)' }}
+                        >
+                          <div className="text-[11px] font-mono font-bold uppercase tracking-[0.14em]" style={{ color: active.accent }}>
+                            ⚡ Live Production Trace
+                          </div>
+                          <div className="text-xs font-mono text-[--text] px-3 py-2 rounded-lg bg-[--bg-2] border border-[--hairline]">
+                            <span className="text-[--text-dim]">INPUT: </span>
+                            {active.example.input}
+                          </div>
+                          <ol className="relative pl-5 space-y-2 text-[12.5px] font-mono text-[--text-muted]">
+                            <span
+                              className="absolute left-[7px] top-1.5 bottom-1.5 w-px"
+                              style={{ background: `linear-gradient(to bottom, ${active.accent}, var(--cyber), transparent)` }}
+                              aria-hidden="true"
+                            />
+                            {active.example.pipelineTrace.map((step, idx) => (
+                              <motion.li
+                                key={idx}
+                                initial={{ opacity: 0, x: -10 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ duration: 0.32, delay: idx * 0.08 }}
+                                className="relative leading-snug"
+                              >
+                                <span
+                                  className="absolute -left-[17px] top-1 w-2 h-2 rounded-full"
+                                  style={{ background: active.accent, boxShadow: `0 0 8px ${active.accent}` }}
+                                  aria-hidden="true"
+                                />
+                                {step}
+                              </motion.li>
+                            ))}
+                          </ol>
+                          <div
+                            className="text-xs font-mono font-semibold px-3 py-2 rounded-lg"
+                            style={{
+                              background: `color-mix(in srgb, ${active.accent} 14%, transparent)`,
+                              border: `1px solid color-mix(in srgb, ${active.accent} 38%, transparent)`,
+                              color: active.accent,
+                            }}
+                          >
+                            OUTPUT: {active.example.output}
+                          </div>
+                        </div>
+
+                        {/* Production Code Blueprint */}
+                        <div
+                          className="rounded-xl overflow-hidden"
+                          style={{
+                            background: 'var(--code-bg)',
+                            border: '1px solid var(--hairline-strong)',
+                          }}
+                        >
+                          <div
+                            className="flex items-center justify-between px-4 py-2.5 border-b text-xs font-mono"
+                            style={{ background: 'var(--code-header)', borderColor: 'rgba(148, 163, 224, 0.14)' }}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
+                              <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                              <span className="ml-1.5 font-semibold text-indigo-200">{active.codeTitle}</span>
+                            </div>
+                            <motion.button
+                              whileTap={{ scale: 0.92 }}
+                              type="button"
+                              onClick={copyCode}
+                              className="px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer"
+                              style={{
+                                background: copied ? 'rgba(52, 211, 153, 0.18)' : 'rgba(129, 140, 248, 0.14)',
+                                color: copied ? '#34d399' : '#c7d2fe',
+                                border: `1px solid ${copied ? 'rgba(52, 211, 153, 0.45)' : 'rgba(129, 140, 248, 0.34)'}`,
+                              }}
+                            >
+                              {copied ? 'Copied ✓' : 'Copy'}
+                            </motion.button>
+                          </div>
+                          <pre className="p-4 text-[12px] sm:text-[12.5px] font-mono leading-relaxed overflow-x-auto text-slate-200">
+                            <code>{active.code}</code>
+                          </pre>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <pre className="p-4 text-[12px] sm:text-[12.5px] font-mono leading-relaxed overflow-x-auto" style={{ color: '#e2e8f0' }}>
-                    <code>{active.code}</code>
-                  </pre>
-                </div>
-              </div>
+                </motion.div>
+              </AnimatePresence>
             </div>
-          </motion.div>
-        </AnimatePresence>
+          </div>
+        </div>
       </div>
     </section>
   )

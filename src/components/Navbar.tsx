@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback, memo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion'
 import { useTheme } from '@/context/ThemeContext'
 import { usePortfolioData } from '@/context/PortfolioDataContext'
 import { safeHref } from '@/lib/sanitize'
@@ -12,13 +12,13 @@ import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 
 const NAV_ITEMS = [
-  { label: 'About', id: 'about' },
-  { label: 'Architecture', id: 'architecture' },
+  { label: 'Home', id: 'hero' },
   { label: 'Experience', id: 'experience' },
-  { label: 'Skills', id: 'skills' },
+  { label: 'Architecture', id: 'architecture' },
   { label: 'Projects', id: 'projects' },
+  { label: 'Toolbox', id: 'skills' },
   { label: 'Blog', id: 'blog', path: '/blog' },
-  { label: 'Contact', id: 'contact' },
+  { label: 'Education', id: 'education' },
 ]
 
 export const MehediLogo = BrandLogo
@@ -29,34 +29,34 @@ const ThemeButton = memo(function ThemeButton({
   const isDark = theme === 'dark'
   return (
     <motion.button
-      whileHover={{ scale: 1.06, rotate: isDark ? 12 : -12 }}
+      whileHover={{ scale: 1.08 }}
       whileTap={{ scale: 0.92 }}
       transition={{ type: 'spring', stiffness: 450, damping: 24 }}
       onClick={(e) => toggle(e)}
-      aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-      className="relative w-9 h-9 rounded-xl glass-card grid place-items-center text-[--text-muted] hover:text-[--accent] overflow-hidden cursor-pointer"
+      aria-label={`Switch to ${isDark ? 'light' : 'dark'} theme`}
+      className="relative w-9 h-9 rounded-full grid place-items-center text-[--text-muted] hover:text-[--text] hover:bg-[--hairline] transition-colors cursor-pointer"
     >
-      <span className="relative block w-4 h-4 pointer-events-none">
+      <span className="relative block w-[17px] h-[17px] pointer-events-none">
         <svg
-          className="absolute inset-0 w-4 h-4 transition-all duration-300"
-          style={{
-            opacity: isDark ? 1 : 0,
-            transform: isDark ? 'rotate(0deg) scale(1)' : 'rotate(-90deg) scale(0.3)',
-          }}
-          fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="4.5" />
-          <path strokeLinecap="round" d="M12 2v2.4M12 19.6V22M4.22 4.22l1.7 1.7M18.08 18.08l1.7 1.7M2 12h2.4M19.6 12H22M4.22 19.78l1.7-1.7M18.08 5.92l1.7-1.7" />
-        </svg>
-        <svg
-          className="absolute inset-0 w-4 h-4 transition-all duration-300"
+          className="absolute inset-0 w-[17px] h-[17px] transition-all duration-300"
           style={{
             opacity: isDark ? 0 : 1,
-            transform: isDark ? 'rotate(90deg) scale(0.3)' : 'rotate(0deg) scale(1)',
+            transform: isDark ? 'rotate(-90deg) scale(0.3)' : 'rotate(0deg) scale(1)',
           }}
-          fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"
+          fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24" aria-hidden="true"
         >
-          <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          <circle cx="12" cy="12" r="4.5" />
+          <path strokeLinecap="round" d="M12 2v2.2M12 19.8V22M4.22 4.22l1.6 1.6M18.18 18.18l1.6 1.6M2 12h2.2M19.8 12H22M4.22 19.78l1.6-1.6M18.18 5.82l1.6-1.6" />
+        </svg>
+        <svg
+          className="absolute inset-0 w-[17px] h-[17px] transition-all duration-300"
+          style={{
+            opacity: isDark ? 1 : 0,
+            transform: isDark ? 'rotate(0deg) scale(1)' : 'rotate(90deg) scale(0.3)',
+          }}
+          fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
         </svg>
       </span>
     </motion.button>
@@ -66,9 +66,7 @@ const ThemeButton = memo(function ThemeButton({
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [active, setActive] = useState('')
-  const [hovered, setHovered] = useState<string | null>(null)
-  const [taglineIdx, setTaglineIdx] = useState(0)
+  const [active, setActive] = useState('hero')
 
   const { theme, toggle } = useTheme()
   const { db } = usePortfolioData()
@@ -76,16 +74,12 @@ export default function Navbar() {
   const pathname = usePathname()
   const router = useRouter()
 
-  const taglines = profile.navTaglines?.length
-    ? profile.navTaglines
-    : ['AGENTIC AI · LLM ARCHITECT']
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setTaglineIdx(i => (i + 1) % taglines.length)
-    }, 4500)
-    return () => window.clearInterval(id)
-  }, [taglines.length])
+  const { scrollYProgress } = useScroll()
+  const progressScaleX = useSpring(scrollYProgress, {
+    stiffness: 220,
+    damping: 32,
+    restDelta: 0.001,
+  })
 
   useEffect(() => {
     if (pathname.startsWith('/blog')) {
@@ -104,16 +98,21 @@ export default function Navbar() {
       if (ticking) return
       ticking = true
       requestAnimationFrame(() => {
-        setScrolled(window.scrollY > 24)
-        let current = ''
-        for (let i = NAV_ITEMS.length - 1; i >= 0; i--) {
-          const el = document.getElementById(NAV_ITEMS[i].id)
-          if (el && window.scrollY >= el.offsetTop - 160) {
-            current = NAV_ITEMS[i].id
-            break
+        const y = window.scrollY
+        setScrolled(y > 32)
+        if (y < 240) {
+          setActive('hero')
+        } else {
+          let current = 'hero'
+          for (let i = NAV_ITEMS.length - 1; i >= 0; i--) {
+            const el = document.getElementById(NAV_ITEMS[i].id)
+            if (el && y >= el.offsetTop - 180) {
+              current = NAV_ITEMS[i].id
+              break
+            }
           }
+          setActive(current)
         }
-        setActive(current)
         ticking = false
       })
     }
@@ -137,6 +136,15 @@ export default function Navbar() {
 
   const navTo = useCallback((id: string, path?: string) => {
     setMenuOpen(false)
+    if (id === 'hero') {
+      if (pathname === '/') {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        setActive('hero')
+        return
+      }
+      router.push('/')
+      return
+    }
     if (pathname === '/') {
       const el = document.getElementById(id)
       if (el) {
@@ -159,12 +167,9 @@ export default function Navbar() {
       try {
         window.history.pushState(null, '', '/')
       } catch {}
-      setActive('')
+      setActive('hero')
     } else {
       router.push('/')
-      setTimeout(() => {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }, 50)
     }
   }, [pathname, router])
 
@@ -174,151 +179,124 @@ export default function Navbar() {
     { href: safeHref(profile.twitter), name: 'twitter' as const, label: 'Twitter' },
   ]
 
-  const currentIndicator = hovered || active
-
   return (
     <>
-      {/* Floating Architectural Command Dock */}
-      <motion.nav
-        initial={{ opacity: 0, y: -18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.55, ease: ATELIER_EASE }}
-        role="navigation"
-        aria-label="Main navigation"
-        className="fixed top-0 left-0 right-0 z-50 px-3 sm:px-6 pt-3 pointer-events-none"
+      {/* Morphing Unscrolled Full-Width Bar -> Centered Floating Glass Pill */}
+      <header
+        className="fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-6 pointer-events-none"
       >
         <div
-          className="max-w-[1260px] mx-auto h-[64px] px-4 sm:px-5 rounded-2xl flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300"
+          className={`relative mx-auto h-14 rounded-full flex items-center justify-between gap-3 pointer-events-auto transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden ${
+            scrolled
+              ? 'max-w-5xl pl-4 pr-2'
+              : 'max-w-[100rem] px-2 md:px-4 xl:px-10'
+          }`}
           style={{
-            background: scrolled
-              ? 'color-mix(in srgb, var(--surface) 88%, transparent)'
-              : 'color-mix(in srgb, var(--surface) 68%, transparent)',
-            backdropFilter: 'blur(18px) saturate(160%)',
-            WebkitBackdropFilter: 'blur(18px) saturate(160%)',
-            border: `1px solid ${scrolled ? 'var(--border-hi)' : 'var(--border)'}`,
-            boxShadow: scrolled ? 'var(--sh-3), var(--ring-inset)' : 'var(--sh-1), var(--ring-inset)',
+            background: scrolled ? 'var(--bento-bg)' : 'transparent',
+            backdropFilter: scrolled ? 'blur(20px) saturate(150%)' : 'none',
+            WebkitBackdropFilter: scrolled ? 'blur(20px) saturate(150%)' : 'none',
+            border: scrolled ? '1px solid var(--hairline-strong)' : '1px solid transparent',
+            boxShadow: scrolled ? 'var(--sh-2)' : 'none',
           }}
         >
-          {/* Brand Lockup */}
+          {/* Left Brand Monogram (+ Name when unscrolled) */}
           <Link
             href="/"
             onClick={scrollToTop}
-            className="flex items-center gap-3 flex-shrink-0 group cursor-pointer"
+            className="flex items-center gap-2.5 flex-shrink-0 group cursor-pointer"
             aria-label={`${profile.name} — Home`}
           >
-            <MehediLogo size={40} />
-
-            <div className="flex flex-col justify-center leading-none min-w-[172px] sm:min-w-[230px]">
-              <span
-                className="font-bold text-[18px] sm:text-[19.5px] tracking-[-0.025em]"
-                style={{ fontFamily: 'var(--font-display)', color: 'var(--text)' }}
-              >
-                {profile.brandName}
-                <span className="editorial-serif text-[21px] sm:text-[22px] font-normal ml-[1px]" style={{ color: 'var(--accent)' }}>
-                  {profile.brandHighlight}
-                </span>
-              </span>
-
-              <div className="mt-1 flex items-center gap-1.5 h-[14px] overflow-hidden">
-                <span
-                  className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                  style={{ background: 'var(--emerald)' }}
-                  aria-hidden="true"
-                />
-                <AnimatePresence mode="wait">
-                  <motion.span
-                    key={taglineIdx}
-                    initial={{ opacity: 0, y: 5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -5 }}
-                    transition={{ duration: 0.22 }}
-                    className="text-[10px] sm:text-[10.5px] font-mono font-bold tracking-[0.14em] uppercase whitespace-nowrap text-[--text-dim]"
-                  >
-                    {taglines[taglineIdx % taglines.length]}
-                  </motion.span>
-                </AnimatePresence>
-              </div>
-            </div>
+            <BrandLogo size={26} />
+            <span
+              className={`font-semibold text-[15px] tracking-[-0.015em] whitespace-nowrap transition-all duration-300 overflow-hidden ${
+                scrolled ? 'max-w-0 opacity-0' : 'max-w-[180px] opacity-100'
+              }`}
+              style={{ color: 'var(--text)' }}
+            >
+              {profile.firstName} {profile.lastName}
+            </span>
           </Link>
 
-          {/* Desktop Center Navigation Rail with Spring layoutId Indicator */}
-          <div
-            className="hidden lg:flex items-center gap-0.5 relative px-1.5 py-1 rounded-xl"
+          {/* Center Floating Navigation Pill */}
+          <nav
+            aria-label="Main navigation"
+            className="hidden lg:flex items-center gap-1 p-1 rounded-full"
             style={{
-              background: 'var(--bg-2)',
-              border: '1px solid var(--border)',
+              background: scrolled
+                ? 'transparent'
+                : 'color-mix(in srgb, var(--bg-2) 55%, transparent)',
+              backdropFilter: scrolled ? 'none' : 'blur(16px)',
+              WebkitBackdropFilter: scrolled ? 'none' : 'blur(16px)',
+              border: scrolled ? '1px solid transparent' : '1px solid var(--hairline)',
             }}
-            onMouseLeave={() => setHovered(null)}
           >
             {NAV_ITEMS.map(item => {
-              const isHighlighted = currentIndicator === item.id
               const isActive = active === item.id
               return (
                 <a
                   key={item.id}
-                  href={pathname === '/' ? `#${item.id}` : (item.path || `/#${item.id}`)}
+                  href={item.id === 'hero' ? '/' : (pathname === '/' ? `#${item.id}` : (item.path || `/#${item.id}`))}
                   onClick={e => { e.preventDefault(); navTo(item.id, item.path) }}
-                  onMouseEnter={() => setHovered(item.id)}
-                  onFocus={() => setHovered(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className="relative z-10 px-3.5 py-1.5 text-[14px] font-semibold rounded-lg transition-colors duration-200"
-                  style={{ color: isActive || isHighlighted ? 'var(--accent)' : 'var(--text-muted)' }}
+                  className="relative isolate px-4 py-1.5 text-[14px] font-medium rounded-full transition-colors duration-200 whitespace-nowrap"
+                  style={{
+                    color: isActive ? 'var(--pill-active-fg)' : 'var(--text-muted)',
+                  }}
                 >
-                  {isHighlighted && (
+                  {isActive && (
                     <motion.span
                       layoutId="nav-active-capsule"
                       aria-hidden="true"
-                      className="absolute inset-0 rounded-lg -z-10"
+                      className="absolute inset-0 rounded-full z-0"
                       style={{
-                        background: 'var(--accent-soft)',
-                        border: '1px solid var(--accent-line)',
+                        background: 'var(--pill-active-bg)',
+                        boxShadow: 'var(--pill-active-sh)',
                       }}
-                      transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
                     />
                   )}
-                  {item.label}
+                  <span className="relative z-10">{item.label}</span>
                 </a>
               )
             })}
-          </div>
+          </nav>
 
-          {/* Right Actions */}
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.96 }}
-              onClick={openCommandPalette}
-              aria-label="Open quick command palette (Command+K)"
-              className="hidden sm:inline-flex items-center gap-2 h-9 px-3 rounded-xl text-[12px] font-mono font-bold text-[--text-muted] hover:text-[--accent] transition-colors cursor-pointer"
-              style={{
-                background: 'var(--bg-2)',
-                border: '1px solid var(--border)',
-              }}
+          {/* Right Action Cluster */}
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <a
+              href={safeHref(profile.github)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub profile"
+              className="hidden sm:grid w-9 h-9 rounded-full place-items-center text-[--text-muted] hover:text-[--text] hover:bg-[--hairline] transition-colors"
             >
-              <svg className="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="11" cy="11" r="8" />
-                <path strokeLinecap="round" d="m21 21-4.35-4.35" />
+              <SocialIcon name="github" className="w-[17px] h-[17px]" />
+            </a>
+
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              aria-label="Open command palette (Command+K)"
+              title="Quick Jump (⌘K)"
+              className="hidden sm:grid w-9 h-9 rounded-full place-items-center text-[--text-muted] hover:text-[--text] hover:bg-[--hairline] transition-colors cursor-pointer"
+            >
+              <svg className="w-[16px] h-[16px]" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7.5" />
+                <path strokeLinecap="round" d="m20.5 20.5-4.1-4.1" />
               </svg>
-              <span className="hidden xl:inline">Index</span>
-              <kbd
-                className="px-1.5 py-0.5 rounded text-[10px]"
-                style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
-              >
-                ⌘K
-              </kbd>
-            </motion.button>
+            </button>
 
             <ThemeButton theme={theme} toggle={toggle} />
 
             <motion.a
-              whileHover={{ y: -1, scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
               href="#contact"
               onClick={e => { e.preventDefault(); navTo('contact') }}
-              className="hidden lg:inline-flex btn btn-primary text-[13.5px] font-bold py-2 px-4.5"
+              className="hidden lg:inline-flex items-center gap-1.5 h-10 pl-4 pr-3.5 ml-1 btn btn-primary text-[13.5px] font-semibold"
             >
-              Collaborate ↗
+              <span>Let&apos;s talk</span>
+              <span aria-hidden="true" className="text-xs">↗</span>
             </motion.a>
 
             <button
@@ -326,26 +304,37 @@ export default function Navbar() {
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              className="lg:hidden relative z-[60] w-9 h-9 rounded-xl glass-card flex flex-col items-center justify-center gap-[5px] text-[--text] cursor-pointer"
+              className="lg:hidden relative z-[60] w-9 h-9 rounded-full border border-[--hairline-strong] bg-[--bento-bg] flex flex-col items-center justify-center gap-[5px] text-[--text] cursor-pointer"
             >
               <span
-                className="block w-[17px] h-[1.5px] rounded-full bg-current origin-center transition-transform duration-300"
+                className="block w-[16px] h-[1.5px] rounded-full bg-current origin-center transition-transform duration-300"
                 style={{ transform: menuOpen ? 'translateY(6.5px) rotate(45deg)' : 'none' }}
               />
               <span
-                className="block w-[17px] h-[1.5px] rounded-full bg-current transition-opacity duration-200"
+                className="block w-[16px] h-[1.5px] rounded-full bg-current transition-opacity duration-200"
                 style={{ opacity: menuOpen ? 0 : 1 }}
               />
               <span
-                className="block w-[17px] h-[1.5px] rounded-full bg-current origin-center transition-transform duration-300"
+                className="block w-[16px] h-[1.5px] rounded-full bg-current origin-center transition-transform duration-300"
                 style={{ transform: menuOpen ? 'translateY(-6.5px) rotate(-45deg)' : 'none' }}
               />
             </button>
           </div>
-        </div>
-      </motion.nav>
 
-      {/* Staggered Framer Motion Mobile Drawer */}
+          {/* Razor-Thin Colorful Aurora Scroll Progress Line */}
+          <motion.div
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 right-0 h-[2px] origin-left pointer-events-none transition-opacity duration-300"
+            style={{
+              scaleX: progressScaleX,
+              opacity: scrolled ? 1 : 0,
+              background: 'linear-gradient(90deg, #6366f1, #a855f7, #22d3ee, #34d399, #f472b6)',
+            }}
+          />
+        </div>
+      </header>
+
+      {/* Mobile Full-Screen Drawer */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
@@ -356,7 +345,7 @@ export default function Navbar() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.24 }}
+            transition={{ duration: 0.22 }}
             className="fixed inset-0 z-40 lg:hidden"
           >
             <div
@@ -365,7 +354,7 @@ export default function Navbar() {
               aria-hidden="true"
               style={{
                 background: 'color-mix(in srgb, var(--bg) 94%, transparent)',
-                backdropFilter: 'blur(18px)',
+                backdropFilter: 'blur(20px)',
               }}
             />
 
@@ -373,57 +362,43 @@ export default function Navbar() {
               {NAV_ITEMS.map((item, i) => (
                 <motion.a
                   key={item.id}
-                  initial={{ opacity: 0, y: 18, rotateX: 12 }}
-                  animate={{ opacity: 1, y: 0, rotateX: 0 }}
-                  exit={{ opacity: 0, y: 10 }}
-                  transition={{ duration: 0.32, delay: i * 0.04, ease: ATELIER_EASE }}
-                  style={{
-                    transformPerspective: 900,
-                    fontFamily: 'var(--font-display)',
-                    color: active === item.id ? 'var(--accent)' : 'var(--text)',
-                  }}
-                  href={pathname === '/' ? `#${item.id}` : (item.path || `/#${item.id}`)}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 8 }}
+                  transition={{ duration: 0.28, delay: i * 0.035, ease: ATELIER_EASE }}
+                  style={{ color: active === item.id ? 'var(--brand)' : 'var(--text)' }}
+                  href={item.id === 'hero' ? '/' : (pathname === '/' ? `#${item.id}` : (item.path || `/#${item.id}`))}
                   onClick={e => { e.preventDefault(); navTo(item.id, item.path) }}
-                  className="relative py-2.5 text-[28px] font-bold tracking-tight"
+                  className="py-2.5 text-[26px] font-bold tracking-tight"
                 >
-                  <span className="mr-3 text-xs font-mono font-bold align-middle text-[--text-dim]">
-                    0{i + 1}
+                  <span className="mr-3 text-xs font-mono text-[--text-dim]">
+                    0{i}
                   </span>
                   {item.label}
                 </motion.a>
               ))}
 
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.32 }}
-                className="flex items-center gap-3 mt-7"
-              >
+              <div className="flex items-center gap-3 mt-7">
                 <button
                   type="button"
                   onClick={() => {
                     setMenuOpen(false)
                     openCommandPalette()
                   }}
-                  className="btn btn-ghost text-sm px-5 py-3 font-mono"
+                  className="btn btn-ghost text-sm px-5 py-2.5"
                 >
                   ⌘K Quick Jump
                 </button>
                 <a
                   href="#contact"
                   onClick={e => { e.preventDefault(); navTo('contact') }}
-                  className="btn btn-primary text-sm font-bold px-7 py-3"
+                  className="btn btn-primary text-sm px-6 py-2.5"
                 >
-                  Collaborate
+                  Let&apos;s talk ↗
                 </a>
-              </motion.div>
+              </div>
 
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.35, delay: 0.38 }}
-                className="flex gap-3 mt-6"
-              >
+              <div className="flex gap-3 mt-6">
                 {mobileSocials.map(s => (
                   <a
                     key={s.name}
@@ -431,12 +406,12 @@ export default function Navbar() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={s.label}
-                    className="w-11 h-11 rounded-xl glass-card grid place-items-center text-[--text-muted] hover:text-[--accent]"
+                    className="w-10 h-10 rounded-full border border-[--hairline-strong] grid place-items-center text-[--text-muted] hover:text-[--text]"
                   >
                     <SocialIcon name={s.name} />
                   </a>
                 ))}
-              </motion.div>
+              </div>
             </div>
           </motion.div>
         )}
