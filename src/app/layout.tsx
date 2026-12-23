@@ -1,39 +1,18 @@
-import type { Metadata } from 'next'
-import { Exo_2, JetBrains_Mono } from 'next/font/google'
+import type { Metadata, Viewport } from 'next'
+import { Jost } from 'next/font/google'
+import { SITE_URL } from '@/lib/site'
 import './globals.css'
-import { ThemeProvider } from '@/context/ThemeContext'
-import { PortfolioDataProvider } from '@/context/PortfolioDataContext'
-import SiteEffects from '@/components/SiteEffects'
-import VisitorTracker from '@/components/VisitorTracker'
-import AnalyticsScript from '@/components/AnalyticsScript'
-import MotionProvider from '@/components/MotionProvider'
-import AppShellClients from '@/components/AppShellClients'
 
-const exo2 = Exo_2({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800'],
-  variable: '--font-exo2',
-  display: 'swap',
-})
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-jetbrains',
-  display: 'swap',
-})
+const jost = Jost({ subsets: ['latin'], variable: '--font-jost', display: 'swap' })
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://mehediswpu.vercel.app'),
-
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'Md Mehedi Hasan | Senior AI/LLM Engineer & Multi-Agent Systems Architect',
     template: '%s | Mehedi Hasan',
   },
-
   description:
     'Senior AI/LLM Engineer with 5+ years building production AI systems and scalable Python backends. Specialized in multi-agent orchestration, hybrid RAG pipelines, LLM gateways, and AI evaluation frameworks.',
-
   keywords: [
     'Mehedi Hasan',
     'Senior AI Engineer',
@@ -51,120 +30,49 @@ export const metadata: Metadata = {
     'FastAPI',
     'Production AI',
   ],
-
-  authors: [
-    {
-      name: 'Md Mehedi Hasan',
-      url: 'https://mehediswpu.vercel.app',
-    },
-  ],
-
+  authors: [{ name: 'Md Mehedi Hasan', url: SITE_URL }],
   creator: 'Md Mehedi Hasan',
-
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: '48x48', type: 'image/x-icon' },
-      { url: '/icon-32.png', sizes: '32x32', type: 'image/png' },
-      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/icon.png', sizes: '512x512', type: 'image/png' },
       { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico', sizes: '48x48', type: 'image/x-icon' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
     ],
     apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
-    other: [
-      {
-        rel: 'mask-icon',
-        url: '/favicon.svg',
-        color: '#7b7eff',
-      },
-    ],
   },
-
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: 'https://mehediswpu.vercel.app',
+    siteName: 'Mehedi Hasan',
     title: 'Md Mehedi Hasan | Senior AI/LLM Engineer & Systems Architect',
     description: 'Architecting multi-agent systems, hybrid RAG pipelines, and resilient Python AI infrastructure.',
-    siteName: 'Mehedi Hasan Portfolio',
-    images: [
-      {
-        url: '/icon.png',
-        width: 512,
-        height: 512,
-        alt: 'Mehedi Hasan Portfolio',
-      },
-    ],
   },
-
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Md Mehedi Hasan | Senior AI/LLM Engineer & Systems Architect',
-    creator: '@ridoy123439',
-  },
-
+  twitter: { card: 'summary_large_image', creator: '@ridoy123439' },
   robots: {
     index: true,
     follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-snippet': -1,
-      'max-image-preview': 'large',
-    },
+    googleBot: { index: true, follow: true, 'max-snippet': -1, 'max-image-preview': 'large' },
   },
-
-  alternates: {
-    canonical: 'https://mehediswpu.vercel.app',
-  },
-
   manifest: '/site.webmanifest',
 }
 
-const themeScript = `
-(function(){
-  try {
-    var saved = localStorage.getItem('theme');
-    var theme = saved === 'light' ? 'light' : 'dark';
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#d9e1e2' },
+    { media: '(prefers-color-scheme: dark)', color: '#072933' },
+  ],
+}
 
-    if (theme === 'light') {
-      document.documentElement.classList.remove('dark');
-    } else {
-      document.documentElement.classList.add('dark');
-    }
-  } catch(e){}
-})();
-`
+/** Runs before paint: a saved choice wins, otherwise the device setting decides. */
+const themeScript = `(function(){try{var t=localStorage.getItem('theme');document.documentElement.classList.toggle('dark',t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)}catch(e){}})()`
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      data-scroll-behavior="smooth"
-      className={`${exo2.variable} ${jetbrainsMono.variable} dark scroll-smooth`}
-      suppressHydrationWarning
-    >
+    <html lang="en" className={jost.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-
-      <body className="antialiased" suppressHydrationWarning>
-        <ThemeProvider>
-          <MotionProvider>
-            <PortfolioDataProvider>
-              <AppShellClients />
-              <SiteEffects />
-              <VisitorTracker />
-              {children}
-            </PortfolioDataProvider>
-          </MotionProvider>
-        </ThemeProvider>
-
-        <AnalyticsScript />
-      </body>
+      <body>{children}</body>
     </html>
   )
 }

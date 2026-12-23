@@ -68,6 +68,13 @@ export function safeImageSrc(
   }
 }
 
+/**
+ * True for images uploaded in the admin. Stock photo links and the default portrait are not
+ * evidence of a project or article, so public pages leave them out.
+ */
+export const isOwnImage = (src: string): boolean =>
+  /^(\/images\/|data:image\/)/.test(src) && !src.endsWith('professional-mehedi.png')
+
 export function safeCssColor(raw: unknown, fallback = 'var(--accent)'): string {
   if (typeof raw !== 'string') return fallback
   const trimmed = raw.trim()

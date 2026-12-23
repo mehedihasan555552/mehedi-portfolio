@@ -4,6 +4,7 @@ import fs from 'fs/promises'
 import path from 'path'
 import sharp from 'sharp'
 import { getAdminSession, verifySameOrigin } from '@/lib/auth'
+import { ConflictError, contentRepo, GitHubError, listRepoFolder, writeRepoFile } from '@/lib/github'
 
 const PROJECT_IMAGES_DIR = path.join(
   /*turbopackIgnore: true*/ process.cwd(),
@@ -15,9 +16,14 @@ const PUBLIC_IMAGES_DIR = path.join(
   'images'
 )
 
+/** Where the site serves images from, inside the repository. */
+const REPO_IMAGES = 'public/images'
+
 // SVG is intentionally excluded from uploads to prevent Stored XSS via active SVG scripts.
 const ALLOWED_RASTER_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif'])
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024 // 5 MB
+/** Longest side of a stored upload. No page shows an image wider than 1280 px. */
+const MAX_STORED_SIDE = 1600
 
 interface DetectedImageType {
   ext: '.png' | '.jpg' | '.webp' | '.gif' | '.avif'
@@ -69,6 +75,28 @@ function detectImageMagicBytes(buf: Buffer): DetectedImageType | null {
   return null
 }
 
+/**
+ * Shrinks an upload to a web-sized WebP. On hosts with a read-only disk the image is embedded in
+ * the page, so its size is felt on every visit. The original is kept only when it is already smaller
+ * and carries no camera data, which can include where a photo was taken.
+ */
+async function toWebSize(
+  buffer: Buffer,
+  detected: DetectedImageType,
+  hasCameraData: boolean
+): Promise<{ data: Buffer; ext: string; mime: string }> {
+  // GIFs may be animated, so they are kept as they are.
+  if (detected.ext !== '.gif') {
+    const data = await sharp(buffer)
+      .rotate()
+      .resize({ width: MAX_STORED_SIDE, height: MAX_STORED_SIDE, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toBuffer()
+    if (hasCameraData || data.length < buffer.length) return { data, ext: '.webp', mime: 'image/webp' }
+  }
+  return { data: buffer, ext: detected.ext, mime: detected.mime }
+}
+
 function resolveSafePath(baseDir: string, fileName: string): string | null {
   const resolvedBase = path.resolve(baseDir)
   const resolvedTarget = path.resolve(resolvedBase, fileName)
@@ -112,6 +140,17 @@ export async function GET() {
   }
 
   try {
+    const repo = contentRepo()
+    if (repo) {
+      const images = (await listRepoFolder(repo, REPO_IMAGES))
+        .filter(f => ALLOWED_RASTER_EXTS.has(path.extname(f.name).toLowerCase()))
+        .map(f => ({ ...f, url: `/images/${encodeURIComponent(f.name)}`, updatedAt: '' }))
+      return NextResponse.json(
+        { ok: true, images },
+        { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+      )
+    }
+
     const filesMap = new Map<
       string,
       { name: string; url: string; size: number; updatedAt: string }
@@ -150,9 +189,9 @@ export async function GET() {
       { ok: true, images },
       { headers: { 'Cache-Control': 'no-store, max-age=0' } }
     )
-  } catch {
+  } catch (error) {
     return NextResponse.json(
-      { ok: false, images: [], error: 'Failed to list media library.' },
+      { ok: false, images: [], error: error instanceof GitHubError ? error.message : 'Failed to list media library.' },
       { status: 500 }
     )
   }
@@ -221,7 +260,8 @@ export async function POST(request: Request) {
       )
     }
 
-    // Verify structural integrity of image with sharp
+    // Verify structural integrity of image with sharp, then shrink it
+    let stored: Awaited<ReturnType<typeof toWebSize>>
     try {
       const meta = await sharp(buffer).metadata()
       if (!meta.width || !meta.height || meta.width > 12000 || meta.height > 12000) {
@@ -230,6 +270,7 @@ export async function POST(request: Request) {
           { status: 400 }
         )
       }
+      stored = await toWebSize(buffer, detected, Boolean(meta.exif || meta.xmp))
     } catch {
       return NextResponse.json(
         { ok: false, error: 'Corrupted or invalid image payload.' },
@@ -248,7 +289,19 @@ export async function POST(request: Request) {
         .slice(0, 48) || 'image'
 
     const suffix = crypto.randomBytes(4).toString('hex')
-    const uniqueName = `${base}-${suffix}${detected.ext}`
+    const uniqueName = `${base}-${suffix}${stored.ext}`
+
+    const repo = contentRepo()
+    if (repo) {
+      await writeRepoFile(repo, `${REPO_IMAGES}/${uniqueName}`, stored.data, `Add image ${uniqueName} from the admin`, null)
+      return NextResponse.json({
+        ok: true,
+        fileName: uniqueName,
+        url: `/images/${uniqueName}`,
+        size: stored.data.length,
+        storage: 'github',
+      })
+    }
 
     const projFile = resolveSafePath(PROJECT_IMAGES_DIR, uniqueName)
     const pubFile = resolveSafePath(PUBLIC_IMAGES_DIR, uniqueName)
@@ -262,10 +315,10 @@ export async function POST(request: Request) {
     let savedToDisk = false
     try {
       await fs.mkdir(/*turbopackIgnore: true*/ PROJECT_IMAGES_DIR, { recursive: true })
-      await fs.writeFile(/*turbopackIgnore: true*/ projFile, buffer)
+      await fs.writeFile(/*turbopackIgnore: true*/ projFile, stored.data)
 
       await fs.mkdir(/*turbopackIgnore: true*/ PUBLIC_IMAGES_DIR, { recursive: true })
-      await fs.writeFile(/*turbopackIgnore: true*/ pubFile, buffer)
+      await fs.writeFile(/*turbopackIgnore: true*/ pubFile, stored.data)
       savedToDisk = true
     } catch {
       savedToDisk = false
@@ -274,27 +327,26 @@ export async function POST(request: Request) {
     if (savedToDisk) {
       return NextResponse.json({
         ok: true,
-        name: uniqueName,
         fileName: uniqueName,
         url: `/images/${uniqueName}`,
-        folder: 'images/ & public/images/',
-        size: buffer.length,
+        size: stored.data.length,
+        storage: 'project',
       })
     }
 
-    const dataUrl = `data:${detected.mime};base64,${buffer.toString('base64')}`
+    const dataUrl = `data:${stored.mime};base64,${stored.data.toString('base64')}`
     return NextResponse.json({
       ok: true,
-      name: uniqueName,
       fileName: uniqueName,
       url: dataUrl,
-      folder: 'serverless-inline',
-      size: buffer.length,
+      size: stored.data.length,
+      storage: 'temporary',
     })
-  } catch {
+  } catch (error) {
+    const known = error instanceof GitHubError || error instanceof ConflictError
     return NextResponse.json(
-      { ok: false, error: 'Image upload failed.' },
-      { status: 500 }
+      { ok: false, error: known ? error.message : 'Image upload failed.' },
+      { status: known ? 502 : 500 }
     )
   }
 }

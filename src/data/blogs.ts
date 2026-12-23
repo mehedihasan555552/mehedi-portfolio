@@ -2236,15 +2236,3 @@ This guarantees that critical user constraints are never forgotten, while recent
 `
   }
 ]
-
-export const BLOG_CATEGORIES = [
-  'All',
-  'Multi-Agent Systems',
-  'Advanced RAG',
-  'Tool Calling & Agents',
-  'LLM Architecture',
-  'AI Evals & Testing',
-  'Guardrails & Security',
-  'Observability & MLOps',
-  'Scalable Backends'
-] as const

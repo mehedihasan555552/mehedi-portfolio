@@ -1,0 +1,64 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+> Every fact below is inferred from the site's own content (`src/data/`) and the request
+> "beautiful and premium design, lightweight, fast loading, responsive on all devices".
+> Nothing here was confirmed in an interview. Correct anything that is wrong.
+
+## Platform
+
+web
+
+## Users
+
+Engineering leaders, founders and recruiters deciding whether to hire or commission Mehedi Hasan.
+They usually arrive from LinkedIn, GitHub or a CV link, on a laptop or a phone, with a minute or two to spend.
+A second group arrives on a blog article from search and is there to read.
+
+## Product Purpose
+
+Personal site of Md Mehedi Hasan, Senior LLM Engineer. A visitor should learn who Mehedi is, at what level
+Mehedi works, what Mehedi has built and how to get in touch, within one or two minutes.
+Success is a message, a call or a LinkedIn connection.
+
+## Positioning
+
+Mehedi builds the structure around language models (routing, retrieval, guardrails, evaluation, tracing) that
+makes an unpredictable component dependable in production. In the site's own words: "Turning probabilistic language models into
+deterministic, observable, and high-throughput production systems."
+
+## Operating Context
+
+Next.js on Vercel. Content is edited in a password-protected admin at `/admin` that writes a JSON document.
+Technical articles are written in Markdown with Python code blocks, tables and lists.
+
+## Capabilities and Constraints
+
+- Public pages: home, project case studies, blog index, blog articles. Private: `/admin`, `/visitors`.
+- Content must keep coming from the portfolio database so admin edits still appear.
+- Performance is a requirement, not a preference: small JavaScript, small images, no animation loops.
+- Light and dark themes both exist and must both stay first class.
+
+## Brand Commitments
+
+- Name: Md Mehedi Hasan, shown as "Mehedi Hasan". Monogram: MH.
+- Portrait: `public/images/professional-mehedi.png`.
+
+## Evidence on Hand
+
+- Six roles, nine projects, twelve articles, two degrees and four certificates in `src/data/`.
+- Project and article figures are the owner's own claims. They are shown as written and must not be extended.
+- No real product screenshots exist. Project and article images were stock photography.
+- No client testimonials exist. Do not write any.
+
+## Product Principles
+
+1. Say who Mehedi is and what Mehedi builds before anything decorative.
+2. Show how a system works instead of describing it with adjectives.
+3. Never add a claim, number or quote the owner has not made.
+4. Every page must be fast on a mid-range phone.
+
+## Accessibility & Inclusion
+
+WCAG 2.2 AA contrast, full keyboard use, and reduced-motion support.
