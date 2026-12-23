@@ -34,3 +34,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# visitor log: describes real people, so it stays on this computer
+/src/data/visitors-db.json

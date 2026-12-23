@@ -1,0 +1,17 @@
+import type { StaticImageData } from 'next/image'
+
+/** The bundler returns a plain URL for AVIF files and an object for other formats. */
+export const assetUrl = (asset: StaticImageData | string) => (typeof asset === 'string' ? asset : asset.src)
+
+export const SITE_URL = 'https://mehediswpu.vercel.app'
+
+/** Sections of the home page, in the order they appear. `nav` marks the ones in the header. */
+export const SECTIONS = [
+  { id: 'projects', label: 'Work', nav: true },
+  { id: 'architecture', label: 'Architecture', nav: true },
+  { id: 'experience', label: 'Experience', nav: true },
+  { id: 'skills', label: 'Toolbox', nav: false },
+  { id: 'blog', label: 'Writing', nav: true },
+  { id: 'education', label: 'Education', nav: false },
+  { id: 'contact', label: 'Contact', nav: true },
+]

@@ -4,8 +4,8 @@
   "description": "Senior AI/LLM Engineer & Systems Architect — Multi-agent orchestration, hybrid RAG, and resilient AI infrastructure.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#7b7eff",
+  "background_color": "#072933",
+  "theme_color": "#072933",
   "icons": [
     {
       "src": "/icon-192.png",

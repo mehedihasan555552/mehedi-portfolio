@@ -6,17 +6,6 @@ const VISITOR_ID_KEY = 'mehedi_unique_visitor_id_v1'
 const VISITOR_SESSION_KEY = 'mehedi_visitor_session_logged'
 
 function detectDeviceAndBrowser() {
-  if (typeof window === 'undefined') {
-    return {
-      deviceType: 'Desktop' as const,
-      os: 'Unknown',
-      browser: 'Unknown',
-      screen: '1920x1080',
-      language: 'en-US',
-      timezone: 'UTC',
-    }
-  }
-
   const ua = navigator.userAgent || ''
   let deviceType: 'Desktop' | 'Mobile' | 'Tablet' = 'Desktop'
   if (/Tablet|iPad/i.test(ua)) deviceType = 'Tablet'
@@ -37,8 +26,8 @@ function detectDeviceAndBrowser() {
   else if (/Firefox\//i.test(ua)) browser = 'Mozilla Firefox'
 
   const screen = `${window.screen?.width || window.innerWidth}x${window.screen?.height || window.innerHeight}`
-  const language = navigator.language || 'en-US'
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Dhaka'
+  const language = navigator.language || ''
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
 
   return { deviceType, os, browser, screen, language, timezone }
 }
@@ -87,10 +76,6 @@ export default function VisitorTracker() {
     const env = detectDeviceAndBrowser()
 
     const sendTelemetry = async () => {
-      const tzParts = env.timezone.split('/')
-      const fallbackCity =
-        tzParts.length > 1 ? tzParts[tzParts.length - 1].replace(/_/g, ' ') : 'Dhaka'
-
       let refHost = 'Direct'
       try {
         if (document.referrer) {
@@ -106,10 +91,6 @@ export default function VisitorTracker() {
             visitorId,
             path: pathname,
             isNewSession,
-            city: fallbackCity,
-            region: tzParts[0] || 'Dhaka Division',
-            country: env.timezone.includes('Dhaka') ? 'Bangladesh' : 'Global Network',
-            countryCode: env.timezone.includes('Dhaka') ? 'BD' : 'US',
             ...env,
             referrer: refHost,
           }),
@@ -117,7 +98,13 @@ export default function VisitorTracker() {
       } catch {}
     }
 
-    sendTelemetry()
+    // Wait until the browser is idle so the log never competes with the page itself.
+    if (typeof requestIdleCallback !== 'function') {
+      const timer = setTimeout(sendTelemetry, 1500)
+      return () => clearTimeout(timer)
+    }
+    const idle = requestIdleCallback(sendTelemetry, { timeout: 4000 })
+    return () => cancelIdleCallback(idle)
   }, [pathname])
 
   return null

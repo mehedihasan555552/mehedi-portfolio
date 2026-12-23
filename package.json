@@ -6,11 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "typecheck": "next typegen && tsc --noEmit",
+    "images": "node scripts/optimize-images.mjs",
+    "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
-    "framer-motion": "^14.2.0",
-    "motion": "^14.2.0",
     "next": "^16.4.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

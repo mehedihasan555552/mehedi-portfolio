@@ -37,20 +37,23 @@ const nextConfig = {
     removeConsole: process.env.NODE_ENV === 'production',
   },
 
-  experimental: {
-    optimizePackageImports: ['framer-motion'],
+  // AVIF files are already sized and compressed (npm run images), so only their URL is needed.
+  turbopack: {
+    rules: { '*.avif': { type: 'asset' } },
+  },
+
+  // Content saved in the admin and committed as src/data/local-db.json ships with the server code,
+  // so pages rebuilt after a save never fall back to the defaults.
+  outputFileTracingIncludes: {
+    '/**': ['./src/data/local-db.json', './src/assets/portrait-760.webp'],
   },
 
   images: {
-    unoptimized: true,
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },
     ],
     formats: ['image/avif', 'image/webp'],
     minimumCacheTTL: 604800,
-    deviceSizes: [375, 640, 768, 1024, 1280, 1536],
-    imageSizes: [96, 256, 320, 384, 480, 700, 800],
-    qualities: [75, 80, 85, 90, 95],
   },
 
   async headers() {
@@ -68,7 +71,7 @@ const nextConfig = {
           },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+            value: 'camera=(), microphone=(), geolocation=()',
           },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
           { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },

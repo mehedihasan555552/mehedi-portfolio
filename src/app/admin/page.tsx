@@ -1,10 +1,9 @@
 'use client'
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import Link from 'next/link'
-import { usePortfolioData } from '@/context/PortfolioDataContext'
-import { useTheme } from '@/context/ThemeContext'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import StorageHelp, { StorageNotice } from '@/components/StorageHelp'
+import { type Change, usePortfolioData } from '@/context/PortfolioDataContext'
+import { useTheme } from '@/hooks/useTheme'
 import RichTextEditor from '@/components/RichTextEditor'
-import { SpatialCard3D } from '@/components/Spatial3D'
 import type { BlogPost, TableOfContentItem } from '@/data/blogs'
 import type {
   ProjectItem,
@@ -12,12 +11,22 @@ import type {
   EducationItem,
   CertificationItem,
 } from '@/data/defaultDb'
-import type { VisitorRecord } from '@/app/api/visitors/route'
+import { hasPrototypePollutionKey, validatePortfolioDb } from '@/lib/sanitize'
 import {
-  escapeCsvCell,
-  hasPrototypePollutionKey,
-  validatePortfolioDb,
-} from '@/lib/sanitize'
+  addTestVisitor,
+  cityOf,
+  coordinatesOf,
+  type DeviceFilter,
+  downloadVisitorsCsv,
+  filterVisitors,
+  flagOf,
+  isTestVisitor,
+  summariseVisitors,
+  type VisitorRecord,
+} from '@/lib/visitors'
+
+/** Reloads on navigation, so the admin stylesheet never carries over to the public pages. */
+const Link = (props: React.ComponentProps<'a'>) => <a {...props} />
 
 type AdminTab =
   | 'overview'
@@ -38,28 +47,14 @@ interface UploadedImageItem {
   updatedAt: string
 }
 
-function flagEmoji(countryCode: string): string {
-  if (!countryCode || countryCode.length !== 2) return '🌐'
-  const codePoints = countryCode
-    .toUpperCase()
-    .split('')
-    .map(char => 127397 + char.charCodeAt(0))
-  return String.fromCodePoint(...codePoints)
-}
-
-function formatCoord(val: unknown, fallback = 0): string {
-  const num = typeof val === 'number' ? val : parseFloat(String(val ?? ''))
-  return Number.isFinite(num) ? num.toFixed(4) : fallback.toFixed(4)
-}
-
-function safePages(pages: unknown): string[] {
-  return Array.isArray(pages) && pages.length > 0
-    ? pages.map(p => String(p || '/'))
-    : ['/']
+/** The list minus one entry, found by its contents, because positions can change between loading and saving. */
+function without<T>(list: T[], item: T): T[] {
+  const index = list.findIndex(x => JSON.stringify(x) === JSON.stringify(item))
+  return index < 0 ? list : list.filter((_, i) => i !== index)
 }
 
 export default function AdminDashboardPage() {
-  const { db, isLoaded, updateDb, resetToDefaults } = usePortfolioData()
+  const { db, isLoaded, storage, load, updateDb, resetToDefaults } = usePortfolioData()
   const { theme, toggle } = useTheme()
 
   // Authentication state (server-backed HttpOnly cookie session)
@@ -88,10 +83,7 @@ export default function AdminDashboardPage() {
   const [visitors, setVisitors] = useState<VisitorRecord[]>([])
   const [loadingVisitors, setLoadingVisitors] = useState(false)
   const [visitorSearch, setVisitorSearch] = useState('')
-  const [visitorDeviceFilter, setVisitorDeviceFilter] = useState<
-    'All' | 'Desktop' | 'Mobile' | 'Tablet'
-  >('All')
-  const [copiedIp, setCopiedIp] = useState<string | null>(null)
+  const [visitorDeviceFilter, setVisitorDeviceFilter] = useState<DeviceFilter>('All')
 
   // Blog editor state
   const [editingBlogSlug, setEditingBlogSlug] = useState<string | null>(null)
@@ -221,13 +213,16 @@ export default function AdminDashboardPage() {
   const [newCatTitle, setNewCatTitle] = useState('')
   const [newCatSkills, setNewCatSkills] = useState('')
 
-  // Sync profile form when db loads
+  // Fill the profile form when the saved profile changes. Compared by content, so saving something
+  // else never throws away what is being typed here.
+  const savedProfile = JSON.stringify(db.profile)
   useEffect(() => {
-    setProfileForm(db.profile)
-    setRolesText(db.profile.roles.join('\n'))
-    setTaglinesText(db.profile.navTaglines.join('\n'))
-    setStatsText(db.profile.stats.map(s => `${s.label}: ${s.value}`).join('\n'))
-  }, [db.profile])
+    const profile: typeof db.profile = JSON.parse(savedProfile)
+    setProfileForm(profile)
+    setRolesText(profile.roles.join('\n'))
+    setTaglinesText(profile.navTaglines.join('\n'))
+    setStatsText(profile.stats.map(s => `${s.label}: ${s.value}`).join('\n'))
+  }, [savedProfile])
 
   // Verify active server session cookie on mount
   useEffect(() => {
@@ -253,14 +248,42 @@ export default function AdminDashboardPage() {
     }
   }, [])
 
-  const notify = (type: 'success' | 'error' | 'info', text: string) => {
+  const notify = (type: 'success' | 'error' | 'info', text: string, stays = type === 'error') => {
     setStatusBanner({ type, text })
+    if (stays) return
     setTimeout(() => {
       setStatusBanner(prev => (prev?.text === text ? null : prev))
     }, 5500)
   }
 
-  // Fetch images in project `images/` directory
+  const isSaving = useRef(false)
+
+  /** Every edit is saved through here, so the message always matches what really happened. */
+  const save = async (change: Change, done: string): Promise<boolean> => {
+    if (isSaving.current) {
+      notify('info', 'Still saving the last change. Try this one again in a moment.')
+      return false
+    }
+    isSaving.current = true
+    notify('info', 'Saving…', true)
+    const res = await updateDb(change)
+    isSaving.current = false
+    if (!res.ok) {
+      notify('error', res.error || 'Nothing was saved. Try again.')
+      if (res.status === 401) setIsAuthenticated(false)
+      return false
+    }
+    const note =
+      res.kind === 'github'
+        ? ' The site updates once Vercel has rebuilt it.'
+        : res.kind === 'temporary'
+        ? ' This save will not last: see Storage & Backup.'
+        : ''
+    notify('success', done + note)
+    return true
+  }
+
+  // Images the site can use
   const fetchMediaLibrary = useCallback(async () => {
     setLoadingMedia(true)
     try {
@@ -302,12 +325,13 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     if (isAuthenticated) {
+      // Only a signed-in admin gets the newest saved copy, so this waits for the sign-in.
+      load()
       fetchMediaLibrary()
       fetchVisitors()
     }
-  }, [isAuthenticated, fetchMediaLibrary, fetchVisitors])
+  }, [isAuthenticated, load, fetchMediaLibrary, fetchVisitors])
 
-  // Upload image helper (`POST /api/upload` -> saves to `images/` and `public/images/`)
   const uploadImageFile = async (
     file: File,
     fieldKey: string,
@@ -326,16 +350,14 @@ export default function AdminDashboardPage() {
         notify('error', 'Session expired. Please sign in again.')
         return
       }
-      const data = await res.json()
+      // Vercel turns away requests over 4.5 MB before they reach the site, without a message.
+      const data = await res.json().catch(() => null)
       if (data?.ok && data?.url) {
         onSuccessUrl(data.url)
-        notify(
-          'success',
-          `Saved "${data.fileName}" directly to project images/ folder (${data.url})`
-        )
+        notify('success', `Uploaded ${data.fileName} (${Math.round(data.size / 1024)} KB).`)
         fetchMediaLibrary()
       } else {
-        notify('error', data?.error || 'Image upload failed')
+        notify('error', data?.error || (res.status === 413 ? 'That image is too large to upload.' : 'Image upload failed.'))
       }
     } catch {
       notify('error', 'Failed to upload image file')
@@ -494,35 +516,25 @@ export default function AdminDashboardPage() {
       content: blogForm.content,
     }
 
-    const res = await updateDb(prev => {
+    const saved = await save(prev => {
       const exists = prev.blogs.some(b => b.slug === (editingBlogSlug || generatedSlug))
       const updatedBlogs = exists
         ? prev.blogs.map(b => (b.slug === (editingBlogSlug || generatedSlug) ? newPost : b))
         : [newPost, ...prev.blogs]
       return { ...prev, blogs: updatedBlogs }
-    })
-
-    if (!res.ok) {
-      notify('error', res.error || 'Failed to save blog post.')
-      if (res.status === 401) setIsAuthenticated(false)
-      return
-    }
+    }, `Saved the article "${newPost.title}".`)
+    if (!saved) return
 
     setShowBlogModal(false)
     setEditingBlogSlug(null)
-    notify(
-      'success',
-      `Blog "${newPost.title}" published & saved (${res.savedLocation || 'server'})!`
-    )
   }
 
   const handleDeleteBlog = async (slug: string, title: string) => {
     if (!window.confirm(`Delete blog post "${title}"?`)) return
-    await updateDb(prev => ({
-      ...prev,
-      blogs: prev.blogs.filter(b => b.slug !== slug),
-    }))
-    notify('info', `Deleted blog post "${title}".`)
+    await save(
+      prev => ({ ...prev, blogs: prev.blogs.filter(b => b.slug !== slug) }),
+      `Deleted the article "${title}".`
+    )
   }
 
   /* ─── PROJECT CRUD HANDLERS ─── */
@@ -630,35 +642,25 @@ export default function AdminDashboardPage() {
         .filter(Boolean),
     }
 
-    const res = await updateDb(prev => {
+    const saved = await save(prev => {
       const exists = prev.projects.some(p => p.id === (editingProjectId || genId))
       const updated = exists
         ? prev.projects.map(p => (p.id === (editingProjectId || genId) ? newProj : p))
         : [newProj, ...prev.projects]
       return { ...prev, projects: updated }
-    })
-
-    if (!res.ok) {
-      notify('error', res.error || 'Failed to save project.')
-      if (res.status === 401) setIsAuthenticated(false)
-      return
-    }
+    }, `Saved the project "${newProj.title}".`)
+    if (!saved) return
 
     setShowProjectModal(false)
     setEditingProjectId(null)
-    notify(
-      'success',
-      `Project "${newProj.title}" saved to database (${res.savedLocation || 'server'})!`
-    )
   }
 
   const handleDeleteProject = async (id: string, title: string) => {
     if (!window.confirm(`Delete project "${title}"?`)) return
-    await updateDb(prev => ({
-      ...prev,
-      projects: prev.projects.filter(p => p.id !== id),
-    }))
-    notify('info', `Deleted project "${title}".`)
+    await save(
+      prev => ({ ...prev, projects: prev.projects.filter(p => p.id !== id) }),
+      `Deleted the project "${title}".`
+    )
   }
 
   /* ─── PROFILE SAVE HANDLER ─── */
@@ -690,21 +692,7 @@ export default function AdminDashboardPage() {
       stats: parsedStats.length > 0 ? parsedStats : db.profile.stats,
     }
 
-    const res = await updateDb(prev => ({
-      ...prev,
-      profile: updatedProfile,
-    }))
-
-    if (!res.ok) {
-      notify('error', res.error || 'Failed to save profile.')
-      if (res.status === 401) setIsAuthenticated(false)
-      return
-    }
-
-    notify(
-      'success',
-      `Profile, Hero Orbit Photo & Contact info saved (${res.savedLocation || 'server'})!`
-    )
+    await save(prev => ({ ...prev, profile: updatedProfile }), 'Saved your profile.')
   }
 
   /* ─── EXPERIENCE CRUD HANDLERS ─── */
@@ -747,7 +735,7 @@ export default function AdminDashboardPage() {
       return
     }
 
-    await updateDb(prev => {
+    const saved = await save(prev => {
       const nextId =
         editingExpId !== null
           ? editingExpId
@@ -778,30 +766,26 @@ export default function AdminDashboardPage() {
         : [item, ...prev.experiences]
 
       return { ...prev, experiences }
-    })
+    }, `Saved the role "${expForm.role.trim()}".`)
+    if (!saved) return
 
     setShowExpModal(false)
     setEditingExpId(null)
-    notify('success', 'Work experience updated!')
   }
 
   const handleDeleteExperience = async (id: number, role: string) => {
     if (!window.confirm(`Delete experience "${role}"?`)) return
-    await updateDb(prev => ({
-      ...prev,
-      experiences: prev.experiences.filter(x => x.id !== id),
-    }))
-    notify('info', `Deleted experience "${role}".`)
+    await save(
+      prev => ({ ...prev, experiences: prev.experiences.filter(x => x.id !== id) }),
+      `Deleted the role "${role}".`
+    )
   }
 
   /* ─── EDUCATION & CERTIFICATIONS HANDLERS ─── */
   const handleAddEducation = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!eduForm.degree.trim() || !eduForm.institution.trim()) return
-    await updateDb(prev => ({
-      ...prev,
-      education: [eduForm, ...prev.education],
-    }))
+    if (!(await save(prev => ({ ...prev, education: [eduForm, ...prev.education] }), 'Added the degree.'))) return
     setEduForm({
       period: '2022 – 2024',
       degree: '',
@@ -810,41 +794,31 @@ export default function AdminDashboardPage() {
       desc: '',
       tone: 'var(--accent)',
     })
-    notify('success', 'Added academic degree!')
   }
 
-  const handleDeleteEducation = async (idx: number) => {
-    await updateDb(prev => ({
-      ...prev,
-      education: prev.education.filter((_, i) => i !== idx),
-    }))
-    notify('info', 'Removed education entry.')
+  const handleDeleteEducation = async (item: EducationItem) => {
+    await save(prev => ({ ...prev, education: without(prev.education, item) }), `Removed "${item.degree}".`)
   }
 
   const handleAddCert = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!certForm.name.trim()) return
-    await updateDb(prev => ({
-      ...prev,
-      certifications: [certForm, ...prev.certifications],
-    }))
-    setCertForm({ name: '', issuer: '', year: '2026' })
-    notify('success', 'Added certification!')
+    const added = await save(
+      prev => ({ ...prev, certifications: [certForm, ...prev.certifications] }),
+      'Added the certificate.'
+    )
+    if (added) setCertForm({ name: '', issuer: '', year: '2026' })
   }
 
-  const handleDeleteCert = async (idx: number) => {
-    await updateDb(prev => ({
-      ...prev,
-      certifications: prev.certifications.filter((_, i) => i !== idx),
-    }))
-    notify('info', 'Removed certification.')
+  const handleDeleteCert = async (item: CertificationItem) => {
+    await save(prev => ({ ...prev, certifications: without(prev.certifications, item) }), `Removed "${item.name}".`)
   }
 
   /* ─── SKILLS HANDLERS ─── */
   const handleAddProficiency = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newSkillName.trim()) return
-    await updateDb(prev => ({
+    const added = await save(prev => ({
       ...prev,
       proficiencies: [
         ...prev.proficiencies,
@@ -854,23 +828,23 @@ export default function AdminDashboardPage() {
           delay: prev.proficiencies.length * 80,
         },
       ],
-    }))
+    }), `Added "${newSkillName.trim()}".`)
+    if (!added) return
     setNewSkillName('')
     setNewSkillLevel(92)
-    notify('success', 'Added skill proficiency bar!')
   }
 
   const handleDeleteProficiency = async (name: string) => {
-    await updateDb(prev => ({
-      ...prev,
-      proficiencies: prev.proficiencies.filter(p => p.name !== name),
-    }))
+    await save(
+      prev => ({ ...prev, proficiencies: prev.proficiencies.filter(p => p.name !== name) }),
+      `Removed "${name}".`
+    )
   }
 
   const handleAddSkillCategory = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newCatTitle.trim() || !newCatSkills.trim()) return
-    await updateDb(prev => ({
+    const added = await save(prev => ({
       ...prev,
       skillCategories: [
         ...prev.skillCategories,
@@ -883,17 +857,17 @@ export default function AdminDashboardPage() {
             .filter(Boolean),
         },
       ],
-    }))
+    }), `Added "${newCatTitle.trim()}".`)
+    if (!added) return
     setNewCatTitle('')
     setNewCatSkills('')
-    notify('success', 'Added skill category card!')
   }
 
   const handleDeleteSkillCategory = async (title: string) => {
-    await updateDb(prev => ({
-      ...prev,
-      skillCategories: prev.skillCategories.filter(c => c.title !== title),
-    }))
+    await save(
+      prev => ({ ...prev, skillCategories: prev.skillCategories.filter(c => c.title !== title) }),
+      `Removed "${title}".`
+    )
   }
 
   /* ─── DATABASE EXPORT / IMPORT / RESET ─── */
@@ -906,10 +880,7 @@ export default function AdminDashboardPage() {
     a.download = 'local-db.json'
     a.click()
     URL.revokeObjectURL(url)
-    notify(
-      'success',
-      'Downloaded local-db.json! Commit it to src/data/local-db.json for permanent Vercel builds.'
-    )
+    notify('success', 'Downloaded a copy of all content as local-db.json.')
   }
 
   const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -928,12 +899,7 @@ export default function AdminDashboardPage() {
           notify('error', validated.error || 'Invalid JSON format.')
           return
         }
-        const res = await updateDb(validated.data)
-        if (res.ok) {
-          notify('success', 'Imported local-db.json successfully!')
-        } else {
-          notify('error', res.error || 'Failed to import database.')
-        }
+        await save(validated.data, `Replaced all content with ${file.name}.`)
       } catch {
         notify('error', 'Could not parse JSON file.')
       }
@@ -942,179 +908,30 @@ export default function AdminDashboardPage() {
   }
 
   /* ─── VISITOR ANALYTICS HELPERS ─── */
-  const filteredVisitors = useMemo(() => {
-    return visitors.filter(v => {
-      if (visitorDeviceFilter !== 'All' && v.deviceType !== visitorDeviceFilter) return false
-      if (!visitorSearch.trim()) return true
-      const q = visitorSearch.toLowerCase()
-      return (
-        String(v.ip || '').toLowerCase().includes(q) ||
-        String(v.city || '').toLowerCase().includes(q) ||
-        String(v.country || '').toLowerCase().includes(q) ||
-        String(v.region || '').toLowerCase().includes(q) ||
-        String(v.isp || '').toLowerCase().includes(q) ||
-        String(v.os || '').toLowerCase().includes(q) ||
-        String(v.browser || '').toLowerCase().includes(q) ||
-        safePages(v.pagesVisited).some(p => p.toLowerCase().includes(q))
-      )
-    })
-  }, [visitors, visitorSearch, visitorDeviceFilter])
+  const filteredVisitors = useMemo(
+    () => filterVisitors(visitors, visitorSearch, visitorDeviceFilter),
+    [visitors, visitorSearch, visitorDeviceFilter]
+  )
+  const visitorStats = useMemo(() => summariseVisitors(visitors), [visitors])
 
-  const visitorStats = useMemo(() => {
-    const totalUnique = visitors.length
-    const totalPageViews = visitors.reduce((acc, v) => acc + (Number(v.visitCount) || 1), 0)
-    const countries = new Set(visitors.map(v => v.country)).size
-    const desktopCount = visitors.filter(v => v.deviceType === 'Desktop').length
-    const mobileCount = visitors.filter(
-      v => v.deviceType === 'Mobile' || v.deviceType === 'Tablet'
-    ).length
-
-    const countryMap = new Map<string, { country: string; code: string; count: number }>()
-    visitors.forEach(v => {
-      const cName = v.country || 'Bangladesh'
-      const existing = countryMap.get(cName) || {
-        country: cName,
-        code: v.countryCode || 'BD',
-        count: 0,
-      }
-      existing.count += 1
-      countryMap.set(cName, existing)
-    })
-    const topCountries = Array.from(countryMap.values()).sort((a, b) => b.count - a.count)
-
-    return {
-      totalUnique,
-      totalPageViews,
-      countries,
-      desktopCount,
-      mobileCount,
-      topCountries,
-    }
-  }, [visitors])
-
-  const handleSimulateVisitor = async () => {
-    const sampleMocks = [
-      {
-        simulate: true,
-        visitorId: `v-sim-${Date.now()}`,
-        ip: `104.28.${Math.floor(Math.random() * 220) + 10}.${Math.floor(Math.random() * 240) + 10}`,
-        city: 'Toronto',
-        region: 'Ontario',
-        country: 'Canada',
-        countryCode: 'CA',
-        latitude: 43.6532,
-        longitude: -79.3832,
-        timezone: 'America/Toronto',
-        isp: 'Cloudflare Warp / Bell Canada',
-        deviceType: 'Desktop',
-        os: 'macOS Sonoma',
-        browser: 'Chrome 131',
-        screen: '2560x1440',
-        referrer: 'news.ycombinator.com',
-        path: '/blog/production-multi-agent-orchestration',
-      },
-      {
-        simulate: true,
-        visitorId: `v-sim-${Date.now()}`,
-        ip: `118.179.${Math.floor(Math.random() * 200) + 15}.${Math.floor(Math.random() * 240) + 10}`,
-        city: 'Dhaka',
-        region: 'Dhaka Division',
-        country: 'Bangladesh',
-        countryCode: 'BD',
-        latitude: 23.8103,
-        longitude: 90.4125,
-        timezone: 'Asia/Dhaka',
-        isp: 'Amber IT Limited',
-        deviceType: 'Mobile',
-        os: 'iOS 18',
-        browser: 'Safari',
-        screen: '430x932',
-        referrer: 'linkedin.com',
-        path: '/',
-      },
-      {
-        simulate: true,
-        visitorId: `v-sim-${Date.now()}`,
-        ip: `35.198.${Math.floor(Math.random() * 200) + 10}.${Math.floor(Math.random() * 240) + 10}`,
-        city: 'Tokyo',
-        region: 'Tokyo',
-        country: 'Japan',
-        countryCode: 'JP',
-        latitude: 35.6762,
-        longitude: 139.6503,
-        timezone: 'Asia/Tokyo',
-        isp: 'NTT Communications',
-        deviceType: 'Desktop',
-        os: 'Windows 11',
-        browser: 'Edge',
-        screen: '1920x1080',
-        referrer: 'github.com',
-        path: '/blog/hybrid-rag-reranking-at-scale',
-      },
-    ]
-    const pick = sampleMocks[Math.floor(Math.random() * sampleMocks.length)]
-    try {
-      const res = await fetch('/api/visitors', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(pick),
-      })
-      const data = await res.json()
-      if (data?.ok && Array.isArray(data.visitors)) {
-        setVisitors(data.visitors)
-        notify('success', `Recorded live visitor from ${pick.city}, ${pick.country} (${pick.ip})`)
-      }
-    } catch {
-      notify('error', 'Failed to simulate visitor')
-    }
+  const handleTestVisitor = async () => {
+    const result = await addTestVisitor().catch(() => null)
+    if (result?.signedOut) setIsAuthenticated(false)
+    else if (result?.visitors) {
+      setVisitors(result.visitors)
+      notify('success', `Added a test visitor from ${result.city}`)
+    } else notify('error', 'Failed to add a test visitor')
   }
 
-  const handleExportVisitorsCsv = () => {
-    const headers = [
-      'Visitor ID',
-      'IP Address',
-      'City',
-      'Region',
-      'Country',
-      'Latitude',
-      'Longitude',
-      'Timezone',
-      'ISP',
-      'Device',
-      'OS',
-      'Browser',
-      'Screen',
-      'Visits',
-      'Pages Visited',
-      'Last Active',
-    ]
-    const rows = visitors.map(v => [
-      escapeCsvCell(v.visitorId),
-      escapeCsvCell(v.ip),
-      escapeCsvCell(v.city),
-      escapeCsvCell(v.region),
-      escapeCsvCell(v.country),
-      escapeCsvCell(formatCoord(v.latitude, 23.8103)),
-      escapeCsvCell(formatCoord(v.longitude, 90.4125)),
-      escapeCsvCell(v.timezone),
-      escapeCsvCell(v.isp),
-      escapeCsvCell(v.deviceType),
-      escapeCsvCell(v.os),
-      escapeCsvCell(v.browser),
-      escapeCsvCell(v.screen),
-      escapeCsvCell(v.visitCount || 1),
-      escapeCsvCell(safePages(v.pagesVisited).join(' | ')),
-      escapeCsvCell(v.lastActive),
-    ])
-    const csv = [headers.map(escapeCsvCell).join(','), ...rows.map(r => r.join(','))].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `unique-visitors-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
-    notify('success', 'Exported unique visitor telemetry CSV!')
+  const handleClearVisitors = async () => {
+    if (!window.confirm('Delete every entry in the visitor log? This cannot be undone.')) return
+    const data = await fetch('/api/visitors', { method: 'DELETE' })
+      .then(r => r.json())
+      .catch(() => null)
+    if (data?.ok) {
+      setVisitors([])
+      notify('info', 'Cleared the visitor log.')
+    } else notify('error', data?.error || 'Failed to clear the visitor log.')
   }
 
   const sidebarGroups: {
@@ -1138,7 +955,7 @@ export default function AdminDashboardPage() {
         },
         {
           id: 'visitors',
-          label: 'Unique Visitors & IPs',
+          label: 'Unique Visitors',
           sub: 'Live Geo & Device Logs',
           icon: '🌍',
           badge: visitors.length,
@@ -1158,13 +975,13 @@ export default function AdminDashboardPage() {
         {
           id: 'projects',
           label: 'Projects & Case Studies',
-          sub: '3D Showcase & Gallery',
+          sub: 'Case Studies & Screenshots',
           icon: '🚀',
           badge: db.projects.length,
         },
         {
           id: 'media',
-          label: 'Image Folder (images/)',
+          label: 'Image Library',
           sub: 'Upload & Manage Photos',
           icon: '🖼️',
           badge: mediaImages.length,
@@ -1177,7 +994,7 @@ export default function AdminDashboardPage() {
         {
           id: 'profile',
           label: 'Profile & Hero Avatar',
-          sub: 'Live Orbit Photo & Bio',
+          sub: 'Portrait, Role & Bio',
           icon: '👤',
         },
         {
@@ -1203,8 +1020,8 @@ export default function AdminDashboardPage() {
         },
         {
           id: 'database',
-          label: 'Local DB & Vercel Sync',
-          sub: 'JSON Backup & Restore',
+          label: 'Storage & Backup',
+          sub: 'Where Your Edits Are Kept',
           icon: '💾',
         },
       ],
@@ -1225,10 +1042,7 @@ export default function AdminDashboardPage() {
            FULL-SCREEN ADMIN LOGIN PORTAL (HIGH CONTRAST & EASY TO READ)
            ══════════════════════════════════════════════════════════════ */
         <main className="flex-1 flex flex-col justify-center items-center px-4 py-12 relative overflow-hidden">
-          <SpatialCard3D
-            reveal
-            intensity={4}
-            lift={-2}
+          <div
             className="w-full max-w-lg glass-card border-beam atelier-reticle p-8 sm:p-10 rounded-3xl border border-[--border] shadow-2xl relative z-10"
           >
             <div className="flex items-center justify-between mb-6">
@@ -1273,11 +1087,7 @@ export default function AdminDashboardPage() {
             </div>
 
             <p className="text-sm font-semibold text-[--text-muted] mb-6 leading-relaxed">
-              Sign in to publish articles with the Rich Text Editor, upload images directly to your{' '}
-              <code className="px-2 py-0.5 rounded bg-[--bg-2] text-[--accent] font-mono font-bold text-xs">
-                images/
-              </code>{' '}
-              folder, and inspect unique visitor IP &amp; device locations.
+              Sign in to publish articles, manage projects and images, and see who has visited.
             </p>
 
             {authError && (
@@ -1365,7 +1175,7 @@ export default function AdminDashboardPage() {
               <span>Protected by HttpOnly Signed Session</span>
               <span className="text-[--accent]">Rate-Limited</span>
             </div>
-          </SpatialCard3D>
+          </div>
         </main>
       ) : (
         /* ══════════════════════════════════════════════════════════════
@@ -1539,7 +1349,13 @@ export default function AdminDashboardPage() {
                 <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[--accent] font-extrabold">
                   <span>{currentTabMeta.sub}</span>
                   <span>•</span>
-                  <span>{isLoaded ? '✓ Local Database Active' : 'Syncing...'}</span>
+                  <span>
+                    {storage?.problem
+                      ? '⚠ Storage needs attention'
+                      : !isLoaded || !storage
+                      ? 'Loading content…'
+                      : { github: '✓ Saving to GitHub', project: '✓ Saving to this project', temporary: '⚠ Edits do not last' }[storage.kind]}
+                  </span>
                 </div>
                 <h1
                   className="text-2xl sm:text-3xl font-black tracking-tight text-[--text] mt-0.5"
@@ -1582,17 +1398,15 @@ export default function AdminDashboardPage() {
 
             {/* Workspace Content Area */}
             <main className="flex-1 w-full px-6 lg:px-10 py-8 space-y-8 max-w-[1600px]">
-              {/* Status Notification Toast */}
+              {storage && <StorageNotice storage={storage} onOpen={() => setActiveTab('database')} />}
+
+              {/* Status message. Fixed, so it is visible from the bottom of a long form too. */}
               {statusBanner && (
                 <div
-                  className="p-4 rounded-2xl text-sm font-mono font-extrabold flex items-center justify-between"
+                  role={statusBanner.type === 'error' ? 'alert' : 'status'}
+                  className="fixed bottom-6 right-6 left-6 sm:left-auto sm:max-w-xl z-50 p-4 rounded-2xl text-sm font-mono font-extrabold flex items-start justify-between gap-4 shadow-2xl"
                   style={{
-                    background:
-                      statusBanner.type === 'success'
-                        ? 'var(--accent-soft)'
-                        : statusBanner.type === 'error'
-                        ? 'rgb(239 68 68 / 0.14)'
-                        : 'var(--bg-2)',
+                    background: 'var(--bg)',
                     border:
                       statusBanner.type === 'success'
                         ? '1.5px solid var(--accent-line)'
@@ -1608,7 +1422,7 @@ export default function AdminDashboardPage() {
                   }}
                 >
                   <span>
-                    {statusBanner.type === 'success' ? '✓ ' : 'ℹ️ '}
+                    {{ success: '✓ ', error: '⚠ ', info: '' }[statusBanner.type]}
                     {statusBanner.text}
                   </span>
                   <button
@@ -1711,10 +1525,10 @@ export default function AdminDashboardPage() {
                           className="text-4xl font-black mt-2"
                           style={{ fontFamily: 'var(--font-display)', color: 'var(--accent)' }}
                         >
-                          {visitorStats.totalUnique}
+                          {visitorStats.total}
                         </div>
                         <p className="text-xs font-semibold text-[--text-muted] mt-1">
-                          {visitorStats.totalPageViews} total views across {visitorStats.countries}{' '}
+                          {visitorStats.visits} total views across {visitorStats.countries}{' '}
                           countries
                         </p>
                       </div>
@@ -1751,7 +1565,7 @@ export default function AdminDashboardPage() {
                           {mediaImages.length}
                         </div>
                         <p className="text-xs font-semibold text-[--text-muted] mt-1">
-                          Saved directly in project <code className="font-mono">images/</code> folder
+                          Ready to use on any page
                         </p>
                       </div>
                       <div className="flex gap-2 pt-2 border-t border-[--border]">
@@ -1791,10 +1605,10 @@ export default function AdminDashboardPage() {
                           STEP 01 • UPLOAD IMAGES
                         </span>
                         <h3 className="text-base font-extrabold text-[--text]">
-                          Upload Photos to <code className="font-mono text-[--accent]">images/</code>
+                          Upload Images
                         </h3>
                         <p className="text-xs font-semibold text-[--text-muted] leading-relaxed">
-                          Upload cover images, project screenshots, or your Hero portrait from your computer. They save directly into your project&apos;s <code className="font-mono">images/</code> folder.
+                          Add article covers, project screenshots or a new portrait. They are resized for the web as they upload.
                         </p>
                         <button
                           type="button"
@@ -1843,10 +1657,10 @@ export default function AdminDashboardPage() {
                           STEP 03 • MONITOR VISITORS &amp; SYNC
                         </span>
                         <h3 className="text-base font-extrabold text-[--text]">
-                          Track Visitor IPs &amp; Export Database
+                          See Visitors &amp; Back Up Content
                         </h3>
                         <p className="text-xs font-semibold text-[--text-muted] leading-relaxed">
-                          Inspect real-time visitor IP addresses, City/Country locations, GPS coordinates, and devices, or download <code className="font-mono">local-db.json</code> for Vercel deployment.
+                          See who has opened the site, from roughly where, and on what device, or download <code className="font-mono">local-db.json</code> for Vercel deployment.
                         </p>
                         <button
                           type="button"
@@ -1864,7 +1678,7 @@ export default function AdminDashboardPage() {
                     <div className="glass-card p-6 rounded-2xl border border-[--border] space-y-4">
                       <div className="flex items-center justify-between">
                         <h3 className="text-base font-extrabold text-[--text]">
-                          🌍 Latest Unique Visitors (IP &amp; Location)
+                          🌍 Latest Visitors
                         </h3>
                         <button
                           type="button"
@@ -1875,28 +1689,28 @@ export default function AdminDashboardPage() {
                         </button>
                       </div>
                       <div className="space-y-2.5">
+                        {!visitors.length && (
+                          <p className="text-xs font-semibold text-[--text-muted]">No visits yet.</p>
+                        )}
                         {visitors.slice(0, 4).map(v => (
                           <div
-                            key={v.visitorId}
+                            key={`${v.visitorId} ${v.ip}`}
                             className="p-3.5 rounded-xl bg-[--bg-2] border border-[--border] flex items-center justify-between gap-3"
                           >
                             <div>
                               <div className="text-xs font-extrabold text-[--text] flex items-center gap-2">
-                                <span>{flagEmoji(v.countryCode)}</span>
-                                <span>
-                                  {v.city}, {v.country}
-                                </span>
+                                <span>{flagOf(v.countryCode)}</span>
+                                <span>{[v.city, v.country].filter(Boolean).join(', ') || 'Place unknown'}</span>
                                 <span className="px-2 py-0.5 rounded font-mono text-[11px] bg-[--bg] border border-[--border] text-[--accent]">
-                                  {v.ip}
+                                  {v.ip || 'Unknown'}
                                 </span>
                               </div>
                               <div className="text-[11px] font-mono font-semibold text-[--text-muted] mt-1">
-                                📍 {formatCoord(v.latitude, 23.8103)}°,{' '}
-                                {formatCoord(v.longitude, 90.4125)}° • {v.deviceType} ({v.os})
+                                {[coordinatesOf(v), v.deviceType, v.os].filter(Boolean).join(' • ')}
                               </div>
                             </div>
                             <span className="text-xs font-mono font-extrabold text-[--accent]">
-                              {v.visitCount || 1}x
+                              {v.visitCount}x
                             </span>
                           </div>
                         ))}
@@ -2061,7 +1875,7 @@ export default function AdminDashboardPage() {
                         <div className="grid md:grid-cols-2 gap-4">
                           <div>
                             <label className="block text-xs font-mono font-extrabold uppercase text-[--text] mb-1.5">
-                              Cover Image (URL or Upload to project images/ folder)
+                              Cover Image (uploads appear at the top of the article, stock links do not)
                             </label>
                             <div className="flex gap-2">
                               <input
@@ -2372,7 +2186,7 @@ export default function AdminDashboardPage() {
                         <div className="grid sm:grid-cols-3 gap-4">
                           <div>
                             <label className="block text-xs font-mono font-extrabold uppercase text-[--text] mb-1.5">
-                              Cover Image (URL or Upload to images/)
+                              Screenshot (uploads appear on the project page, stock links do not)
                             </label>
                             <div className="flex gap-2">
                               <input
@@ -2563,7 +2377,7 @@ export default function AdminDashboardPage() {
               )}
 
               {/* ═══════════════════════════════════════════════════════════
-                  TAB 3: UNIQUE VISITORS & DEVICE LOCATIONS (IP + GEO + DEVICE)
+                  TAB 3: VISITOR LOG
                  ═══════════════════════════════════════════════════════════ */}
               {activeTab === 'visitors' && (
                 <div className="space-y-6">
@@ -2571,16 +2385,16 @@ export default function AdminDashboardPage() {
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <div className="glass-card p-6 rounded-2xl border border-[--border]">
                       <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--text-dim]">
-                        Unique Visitors (IPs)
+                        Unique Visitors
                       </div>
                       <div
                         className="text-4xl font-black mt-1"
                         style={{ fontFamily: 'var(--font-display)', color: 'var(--accent)' }}
                       >
-                        {visitorStats.totalUnique}
+                        {visitorStats.total}
                       </div>
                       <div className="text-xs font-semibold text-[--text-muted] mt-1">
-                        Deduplicated by IP &amp; Fingerprint
+                        One per browser and network
                       </div>
                     </div>
 
@@ -2592,7 +2406,7 @@ export default function AdminDashboardPage() {
                         className="text-4xl font-black mt-1 text-[--text]"
                         style={{ fontFamily: 'var(--font-display)' }}
                       >
-                        {visitorStats.totalPageViews}
+                        {visitorStats.visits}
                       </div>
                       <div className="text-xs font-semibold text-[--text-muted] mt-1">
                         Across portfolio &amp; engineering blogs
@@ -2610,7 +2424,7 @@ export default function AdminDashboardPage() {
                         {visitorStats.countries}
                       </div>
                       <div className="text-xs font-semibold text-[--text-muted] mt-1">
-                        With GPS Lat/Lon &amp; ISP telemetry
+                        Estimated from the network
                       </div>
                     </div>
 
@@ -2622,9 +2436,9 @@ export default function AdminDashboardPage() {
                         className="text-3xl font-black mt-1 text-[--text]"
                         style={{ fontFamily: 'var(--font-display)' }}
                       >
-                        💻 {visitorStats.desktopCount}{' '}
+                        💻 {visitorStats.desktop}{' '}
                         <span className="text-sm font-mono text-[--text-dim]">/</span> 📱{' '}
-                        {visitorStats.mobileCount}
+                        {visitorStats.mobile}
                       </div>
                       <div className="text-xs font-semibold text-[--text-muted] mt-1">
                         Desktop vs Mobile/Tablet
@@ -2639,15 +2453,18 @@ export default function AdminDashboardPage() {
                         🌍 Top Visitor Locations
                       </div>
                       <div className="space-y-3">
+                        {!visitorStats.total && (
+                          <p className="text-xs font-semibold text-[--text-muted]">No visits yet.</p>
+                        )}
                         {visitorStats.topCountries.slice(0, 5).map(c => {
                           const pct = Math.round(
-                            (c.count / Math.max(1, visitorStats.totalUnique)) * 100
+                            (c.count / visitorStats.total) * 100
                           )
                           return (
                             <div key={c.country} className="space-y-1">
                               <div className="flex items-center justify-between text-xs font-mono">
                                 <span className="font-extrabold text-[--text]">
-                                  {flagEmoji(c.code)} {c.country}
+                                  {flagOf(c.code)} {c.country}
                                 </span>
                                 <span className="font-bold text-[--text-muted]">
                                   {c.count} visitor{c.count > 1 ? 's' : ''} ({pct}%)
@@ -2672,23 +2489,23 @@ export default function AdminDashboardPage() {
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                           <div className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--accent]">
-                            // Real-Time Visitor IP &amp; Geolocation Inspector
+                            // Visitor Log
                           </div>
                           <p className="text-xs font-semibold text-[--text-muted] mt-1">
-                            Every visitor is automatically logged with IP address, City/Country, GPS coordinates, ISP, OS, Browser, and visited pages.
+                            Addresses are shortened before they are stored. On Vercel the log is kept in temporary storage, so it empties itself regularly.
                           </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
-                            onClick={handleSimulateVisitor}
+                            onClick={handleTestVisitor}
                             className="btn btn-primary text-xs py-2 px-3.5 font-extrabold"
                           >
-                            + Simulate Visitor
+                            + Add Test Visitor
                           </button>
                           <button
                             type="button"
-                            onClick={handleExportVisitorsCsv}
+                            onClick={() => downloadVisitorsCsv(visitors)}
                             className="btn btn-ghost text-xs py-2 px-3.5 font-mono font-bold"
                           >
                             ⬇ CSV
@@ -2702,23 +2519,14 @@ export default function AdminDashboardPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={async () => {
-                              if (!window.confirm('Reset visitor logs to default sample records?'))
-                                return
-                              const res = await fetch('/api/visitors', { method: 'DELETE' })
-                              const data = await res.json()
-                              if (data?.ok) {
-                                setVisitors(data.visitors || [])
-                                notify('info', 'Reset visitor telemetry logs.')
-                              }
-                            }}
+                            onClick={handleClearVisitors}
                             className="px-3 py-2 rounded-xl text-xs font-mono font-extrabold"
                             style={{
                               background: 'rgb(239 68 68 / 0.12)',
                               color: '#dc2626',
                             }}
                           >
-                            Reset
+                            Clear Log
                           </button>
                         </div>
                       </div>
@@ -2728,7 +2536,7 @@ export default function AdminDashboardPage() {
                           type="text"
                           value={visitorSearch}
                           onChange={e => setVisitorSearch(e.target.value)}
-                          placeholder="Search by IP address, city, country, ISP, OS, browser, or page..."
+                          placeholder="Search network, city, country, OS, browser or page"
                           className="flex-1 min-w-[240px] px-4 py-2.5 rounded-xl text-xs font-mono font-semibold bg-[--bg-2] border border-[--border] text-[--text]"
                         />
                         <div className="flex items-center gap-1 bg-[--bg-2] p-1 rounded-xl border border-[--border]">
@@ -2764,8 +2572,8 @@ export default function AdminDashboardPage() {
                             className="border-b border-[--border] text-xs font-mono font-extrabold uppercase tracking-wider text-[--text]"
                             style={{ background: 'var(--bg-2)' }}
                           >
-                            <th className="py-4 px-5">IP Address &amp; ISP</th>
-                            <th className="py-4 px-5">Device Location (City / Country / GPS)</th>
+                            <th className="py-4 px-5">Network (shortened address)</th>
+                            <th className="py-4 px-5">Approximate Location</th>
                             <th className="py-4 px-5">Device, OS &amp; Browser</th>
                             <th className="py-4 px-5">Pages Visited</th>
                             <th className="py-4 px-5 text-center">Visits</th>
@@ -2773,12 +2581,24 @@ export default function AdminDashboardPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[--border] text-xs">
+                          {!filteredVisitors.length && (
+                            <tr>
+                              <td
+                                colSpan={6}
+                                className="py-10 px-5 text-center text-sm font-semibold text-[--text-muted]"
+                              >
+                                {visitors.length
+                                  ? 'No visitor matches that search.'
+                                  : 'No visits yet. They appear here as people open the site.'}
+                              </td>
+                            </tr>
+                          )}
                           {filteredVisitors.map(v => (
                             <tr
-                              key={v.visitorId}
+                              key={`${v.visitorId} ${v.ip}`}
                               className="hover:bg-[--bg-2]/60 transition-colors"
                             >
-                              {/* IP + ISP */}
+                              {/* Network */}
                               <td className="py-4 px-5 align-top">
                                 <div className="flex items-center gap-2">
                                   <span
@@ -2789,23 +2609,11 @@ export default function AdminDashboardPage() {
                                       border: '1.5px solid var(--accent-line)',
                                     }}
                                   >
-                                    {v.ip}
+                                    {v.ip || 'Unknown'}
                                   </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      navigator.clipboard?.writeText(v.ip)
-                                      setCopiedIp(v.ip)
-                                      setTimeout(() => setCopiedIp(null), 1800)
-                                    }}
-                                    className="text-xs font-mono font-bold text-[--text-dim] hover:text-[--accent]"
-                                    title="Copy IP Address"
-                                  >
-                                    {copiedIp === v.ip ? '✓' : '📋'}
-                                  </button>
-                                </div>
-                                <div className="text-xs font-mono font-semibold text-[--text-muted] mt-1.5">
-                                  ISP: {v.isp}
+                                  {isTestVisitor(v) && (
+                                    <span className="text-xs font-mono font-bold text-[--text-dim]">Test entry</span>
+                                  )}
                                 </div>
                                 <div className="text-[11px] font-mono text-[--text-dim] mt-0.5">
                                   ID: {v.visitorId}
@@ -2815,17 +2623,14 @@ export default function AdminDashboardPage() {
                               {/* Device Location */}
                               <td className="py-4 px-5 align-top">
                                 <div className="font-extrabold text-[--text] flex items-center gap-1.5 text-sm">
-                                  <span>{flagEmoji(v.countryCode)}</span>
-                                  <span>
-                                    {v.city}, {v.region}
-                                  </span>
+                                  <span>{flagOf(v.countryCode)}</span>
+                                  <span>{cityOf(v)}</span>
                                 </div>
-                                <div className="text-xs font-extrabold text-[--accent] mt-0.5">
-                                  {v.country} ({v.countryCode})
-                                </div>
+                                {v.country && (
+                                  <div className="text-xs font-extrabold text-[--accent] mt-0.5">{v.country}</div>
+                                )}
                                 <div className="text-xs font-mono font-semibold text-[--text-muted] mt-1">
-                                  📍 {formatCoord(v.latitude, 23.8103)}°,{' '}
-                                  {formatCoord(v.longitude, 90.4125)}° • 🕒 {v.timezone}
+                                  {[coordinatesOf(v), v.timezone && `🕒 ${v.timezone}`].filter(Boolean).join(' • ')}
                                 </div>
                               </td>
 
@@ -2839,22 +2644,20 @@ export default function AdminDashboardPage() {
                                       ? '📟'
                                       : '💻'}
                                   </span>
-                                  <span>
-                                    {v.deviceType} • {v.os}
-                                  </span>
+                                  <span>{[v.deviceType, v.os].filter(Boolean).join(' • ')}</span>
                                 </div>
                                 <div className="text-xs font-mono font-semibold text-[--text-muted] mt-1">
-                                  🌐 {v.browser} • 🖥️ {v.screen}
+                                  🌐 {v.browser || 'Unknown'} • 🖥️ {v.screen || 'Unknown'}
                                 </div>
                                 <div className="text-[11px] font-mono text-[--text-dim] mt-0.5">
-                                  Ref: {v.referrer || 'Direct'}
+                                  Ref: {v.referrer}
                                 </div>
                               </td>
 
                               {/* Pages Visited */}
                               <td className="py-4 px-5 align-top">
                                 <div className="flex flex-wrap gap-1.5 max-w-xs">
-                                  {safePages(v.pagesVisited).map(p => (
+                                  {v.pagesVisited.map(p => (
                                     <span
                                       key={p}
                                       className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-[--bg-2] border border-[--border] text-[--text]"
@@ -2868,7 +2671,7 @@ export default function AdminDashboardPage() {
                               {/* Visit Count */}
                               <td className="py-4 px-5 align-top text-center">
                                 <span className="inline-flex items-center justify-center px-3 py-1 rounded-full text-xs font-mono font-extrabold bg-[--bg-2] border border-[--border] text-[--accent]">
-                                  {v.visitCount || 1}x
+                                  {v.visitCount}x
                                 </span>
                               </td>
 
@@ -2891,7 +2694,7 @@ export default function AdminDashboardPage() {
               )}
 
               {/* ═══════════════════════════════════════════════════════════
-                  TAB 4: MEDIA & PROJECT IMAGE FOLDER (`images/`)
+                  TAB 4: IMAGE LIBRARY
                  ═══════════════════════════════════════════════════════════ */}
               {activeTab === 'media' && (
                 <div className="space-y-6">
@@ -2899,7 +2702,7 @@ export default function AdminDashboardPage() {
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div>
                         <span className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--accent]">
-                          // Project Image Folder Manager (`images/` &amp; `public/images/`)
+                          // Image Library
                         </span>
                         <h2
                           className="text-xl font-extrabold text-[--text] mt-1"
@@ -2908,23 +2711,19 @@ export default function AdminDashboardPage() {
                           Upload &amp; Manage Portfolio Images
                         </h2>
                         <p className="text-xs font-semibold text-[--text-muted] mt-1">
-                          Images uploaded here are automatically saved into your project&apos;s{' '}
+                          Images are resized for the web and saved in{' '}
                           <code className="px-1.5 py-0.5 rounded bg-[--bg-2] text-[--accent] font-mono font-bold">
-                            images/
-                          </code>{' '}
-                          folder and served immediately at{' '}
-                          <code className="px-1.5 py-0.5 rounded bg-[--bg-2] text-[--accent] font-mono font-bold">
-                            /images/&lt;filename&gt;
+                            public/images
                           </code>
-                          .
+                          . Use a path from here as a project screenshot or an article cover.
                         </p>
                       </div>
 
                       <div className="flex items-center gap-3">
                         <label className="btn btn-primary text-xs py-3 px-5 font-extrabold cursor-pointer">
                           {uploadingField === 'media-library'
-                            ? '⏳ Saving to images/...'
-                            : '📤 Upload New Image to images/ Folder'}
+                            ? '⏳ Uploading…'
+                            : '📤 Upload New Image'}
                           <input
                             type="file"
                             accept="image/*"
@@ -2995,19 +2794,12 @@ export default function AdminDashboardPage() {
                             </button>
                             <button
                               type="button"
-                              onClick={async () => {
-                                await updateDb(prev => ({
-                                  ...prev,
-                                  profile: {
-                                    ...prev.profile,
-                                    avatarImage: img.url,
-                                  },
-                                }))
-                                notify(
-                                  'success',
-                                  `Set "${img.name}" as Hero Live Orbit Profile Image!`
+                              onClick={() =>
+                                save(
+                                  prev => ({ ...prev, profile: { ...prev.profile, avatarImage: img.url } }),
+                                  `${img.name} is now the home page portrait.`
                                 )
-                              }}
+                              }
                               className="btn btn-primary text-xs py-1.5 px-2.5 justify-center font-mono font-bold"
                             >
                               👤 Set Hero Photo
@@ -3034,10 +2826,10 @@ export default function AdminDashboardPage() {
                         className="text-xl font-extrabold text-[--text]"
                         style={{ fontFamily: 'var(--font-display)' }}
                       >
-                        Profile, Live Hero Avatar &amp; Contact Information
+                        Profile, Portrait &amp; Contact Information
                       </h2>
                       <p className="text-xs font-semibold text-[--text-muted] mt-0.5">
-                        Update your Hero orbital portrait, name, taglines, bio, stats, and social links.
+                        Update your portrait, name, role, statement, bio, stats, and social links.
                       </p>
                     </div>
                     <button
@@ -3048,7 +2840,7 @@ export default function AdminDashboardPage() {
                     </button>
                   </div>
 
-                  {/* Hero Live Orbit Profile Photo Upload Card */}
+                  {/* Portrait upload */}
                   <div className="p-5 rounded-2xl border border-[--accent-line] bg-[--bg-2] flex flex-col md:flex-row items-center justify-between gap-6">
                     <div className="flex items-center gap-4">
                       <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-[--accent] flex-shrink-0 bg-[--bg]">
@@ -3061,10 +2853,10 @@ export default function AdminDashboardPage() {
                       </div>
                       <div>
                         <span className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--accent]">
-                          // Live Moving Hero Profile Portrait
+                          Portrait
                         </span>
                         <h3 className="text-base font-extrabold text-[--text]">
-                          Header Profile Image (360° Orbital Animation)
+                          Photo in the round opening on the home page
                         </h3>
                         <p className="text-xs font-semibold text-[--text-muted] mt-0.5">
                           Current path:{' '}
@@ -3134,7 +2926,7 @@ export default function AdminDashboardPage() {
                     </div>
                     <div>
                       <label className="block text-xs font-mono font-extrabold uppercase text-[--text] mb-1.5">
-                        Last Name (Hero Gradient)
+                        Last Name (Hero Headline)
                       </label>
                       <input
                         type="text"
@@ -3150,26 +2942,26 @@ export default function AdminDashboardPage() {
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-mono font-extrabold uppercase text-[--text] mb-1.5">
-                        Hero Status Pill Badge
+                        Current Role
                       </label>
                       <input
                         type="text"
-                        value={profileForm.heroBadge}
+                        value={profileForm.currentRole}
                         onChange={e =>
-                          setProfileForm({ ...profileForm, heroBadge: e.target.value })
+                          setProfileForm({ ...profileForm, currentRole: e.target.value })
                         }
                         className="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-[--bg-2] border border-[--border] text-[--text]"
                       />
                     </div>
                     <div>
                       <label className="block text-xs font-mono font-extrabold uppercase text-[--text] mb-1.5">
-                        Hero Italic Subtitle
+                        Current Company
                       </label>
                       <input
                         type="text"
-                        value={profileForm.heroSubtitle}
+                        value={profileForm.currentCompany}
                         onChange={e =>
-                          setProfileForm({ ...profileForm, heroSubtitle: e.target.value })
+                          setProfileForm({ ...profileForm, currentCompany: e.target.value })
                         }
                         className="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-[--bg-2] border border-[--border] text-[--text]"
                       />
@@ -3178,7 +2970,19 @@ export default function AdminDashboardPage() {
 
                   <div>
                     <label className="block text-xs font-mono font-extrabold uppercase text-[--text] mb-1.5">
-                      Hero Main Bio Paragraph
+                      Statement under your name
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={profileForm.aboutQuote}
+                      onChange={e => setProfileForm({ ...profileForm, aboutQuote: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-[--bg-2] border border-[--border] text-[--text]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-mono font-extrabold uppercase text-[--text] mb-1.5">
+                      Description shown in search results
                     </label>
                     <textarea
                       rows={3}
@@ -3191,29 +2995,29 @@ export default function AdminDashboardPage() {
                   <div className="grid sm:grid-cols-3 gap-4">
                     <div>
                       <label className="block text-xs font-mono font-extrabold uppercase text-[--text] mb-1.5">
-                        Typewriter Roles (one per line)
+                        About Heading, First Part
                       </label>
-                      <textarea
-                        rows={4}
-                        value={rolesText}
-                        onChange={e => setRolesText(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl text-xs font-mono font-semibold bg-[--bg-2] border border-[--border] text-[--text]"
+                      <input
+                        type="text"
+                        value={profileForm.aboutTitle}
+                        onChange={e => setProfileForm({ ...profileForm, aboutTitle: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-[--bg-2] border border-[--border] text-[--text]"
                       />
                     </div>
                     <div>
                       <label className="block text-xs font-mono font-extrabold uppercase text-[--text] mb-1.5">
-                        Navbar Taglines (one per line)
+                        About Heading, Second Part
                       </label>
-                      <textarea
-                        rows={4}
-                        value={taglinesText}
-                        onChange={e => setTaglinesText(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl text-xs font-mono font-semibold bg-[--bg-2] border border-[--border] text-[--text]"
+                      <input
+                        type="text"
+                        value={profileForm.aboutHighlight}
+                        onChange={e => setProfileForm({ ...profileForm, aboutHighlight: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-[--bg-2] border border-[--border] text-[--text]"
                       />
                     </div>
                     <div>
                       <label className="block text-xs font-mono font-extrabold uppercase text-[--text] mb-1.5">
-                        Hero KPI Stats (Label: Value)
+                        Stats (Label: Value)
                       </label>
                       <textarea
                         rows={4}
@@ -3227,35 +3031,8 @@ export default function AdminDashboardPage() {
                   <div className="pt-4 border-t border-[--border]">
                     <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
                       <h3 className="text-sm font-mono font-extrabold uppercase tracking-wider text-[--accent]">
-                        About Section &amp; Portrait Image
+                        About Section
                       </h3>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={profileForm.aboutImage}
-                          onChange={e =>
-                            setProfileForm({ ...profileForm, aboutImage: e.target.value })
-                          }
-                          className="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-[--bg-2] border border-[--border] text-[--text]"
-                        />
-                        <label className="btn btn-ghost text-xs py-1.5 px-3 cursor-pointer font-mono font-bold">
-                          {uploadingField === 'about-img' ? '⏳' : '📤 Upload About Image'}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={e => {
-                              const f = e.target.files?.[0]
-                              if (f) {
-                                uploadImageFile(f, 'about-img', url =>
-                                  setProfileForm(prev => ({ ...prev, aboutImage: url }))
-                                )
-                              }
-                              e.target.value = ''
-                            }}
-                          />
-                        </label>
-                      </div>
                     </div>
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div>
@@ -3632,7 +3409,7 @@ export default function AdminDashboardPage() {
                           </div>
                           <button
                             type="button"
-                            onClick={() => handleDeleteEducation(i)}
+                            onClick={() => handleDeleteEducation(ed)}
                             className="text-xs font-mono font-extrabold text-red-500 hover:underline"
                           >
                             Remove
@@ -3694,7 +3471,7 @@ export default function AdminDashboardPage() {
                           </div>
                           <button
                             type="button"
-                            onClick={() => handleDeleteCert(i)}
+                            onClick={() => handleDeleteCert(c)}
                             className="text-xs font-mono font-extrabold text-red-500 hover:underline"
                           >
                             Remove
@@ -3713,8 +3490,11 @@ export default function AdminDashboardPage() {
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="glass-card p-6 rounded-3xl border border-[--border] space-y-5">
                     <h3 className="text-lg font-extrabold text-[--text]">
-                      ⚡ Core Skill Bars ({db.proficiencies.length})
+                      ⚡ Core Skills ({db.proficiencies.length})
                     </h3>
+                    <p className="text-xs text-[--text-muted]">
+                      Percentages are kept here but not shown on the site. The Toolbox section lists the categories.
+                    </p>
                     <form onSubmit={handleAddProficiency} className="flex gap-2">
                       <input
                         type="text"
@@ -3814,35 +3594,11 @@ export default function AdminDashboardPage() {
               )}
 
               {/* ═══════════════════════════════════════════════════════════
-                  TAB 9: LOCAL DB & VERCEL DEPLOYMENT SYNC
+                  TAB 9: STORAGE & BACKUP
                  ═══════════════════════════════════════════════════════════ */}
               {activeTab === 'database' && (
                 <div className="glass-card p-6 sm:p-8 rounded-3xl border border-[--border] space-y-6">
-                  <div>
-                    <span className="text-xs font-mono font-extrabold uppercase tracking-wider text-[--accent]">
-                      // Zero-Config Local &amp; Vercel Database Architecture
-                    </span>
-                    <h2
-                      className="text-xl font-extrabold text-[--text] mt-1"
-                      style={{ fontFamily: 'var(--font-display)' }}
-                    >
-                      Local Database &amp; Vercel Hosting Persistence
-                    </h2>
-                    <p className="text-sm font-semibold text-[--text-muted] mt-2 leading-relaxed">
-                      Every change you make in this Admin Dashboard is saved in three layers simultaneously:
-                    </p>
-                    <ul className="mt-3 space-y-2 text-xs font-mono font-semibold text-[--text-muted]">
-                      <li>
-                        1. <strong className="text-[--text]">src/data/local-db.json</strong> — Written directly to disk when running locally (<code className="text-[--accent]">npm run dev</code>).
-                      </li>
-                      <li>
-                        2. <strong className="text-[--text]">images/ &amp; public/images/</strong> — Uploaded images are saved directly into your project&apos;s <code className="text-[--accent]">images/</code> folder.
-                      </li>
-                      <li>
-                        3. <strong className="text-[--text]">Browser localStorage + Serverless /tmp</strong> — Instant real-time persistence on Vercel without requiring paid external database keys.
-                      </li>
-                    </ul>
-                  </div>
+                  {storage && <StorageHelp storage={storage} />}
 
                   <div className="flex flex-wrap items-center gap-4 pt-4 border-t border-[--border]">
                     <button
@@ -3868,13 +3624,13 @@ export default function AdminDashboardPage() {
                       onClick={async () => {
                         if (
                           !window.confirm(
-                            'Reset all portfolio data back to factory defaults?'
+                            'Replace all content with the version built into the code? Every edit made in this admin goes away.'
                           )
                         )
                           return
                         const res = await resetToDefaults()
                         if (res.ok) {
-                          notify('info', 'Database reset to default portfolio content.')
+                          notify('info', 'All content is back to the version built into the code.')
                         } else {
                           notify('error', res.error || 'Failed to reset database.')
                           if (res.status === 401) setIsAuthenticated(false)

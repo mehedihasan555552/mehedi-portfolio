@@ -1,0 +1,190 @@
+---
+name: Mehedi Hasan
+description: A concrete wall with openings cut through it, standing in water
+colors:
+  wall: "#d9e1e2"
+  panel: "#eaf0f0"
+  shade: "#c9d4d6"
+  recess: "#c5d2d4"
+  band: "#f8fbfb"
+  line: "#aebec1"
+  ink: "#012733"
+  ink-2: "#31515c"
+  link: "#00576c"
+  lake: "#033844"
+  lake-2: "#002b36"
+  light: "#f5c667"
+  bad: "#9e2d26"
+  wall-night: "#072933"
+  panel-night: "#0c303b"
+  shade-night: "#04222b"
+  recess-night: "#021d26"
+  band-night: "#1b424d"
+  line-night: "#2e4d56"
+  ink-night: "#e6f3f4"
+  ink-2-night: "#a5c4c8"
+  light-night: "#f7ca70"
+typography:
+  name:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "clamp(4.25rem, 2.1rem + 8.6vw, 9rem)"
+    fontWeight: 500
+    lineHeight: 0.86
+    letterSpacing: "-0.04em"
+  heading-1:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "clamp(2.5rem, 1.7rem + 3.4vw, 4.5rem)"
+    fontWeight: 500
+    lineHeight: 1.04
+    letterSpacing: "-0.03em"
+  heading-2:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "clamp(2.25rem, 1.6rem + 2.7vw, 3.75rem)"
+    fontWeight: 500
+    lineHeight: 1.04
+    letterSpacing: "-0.03em"
+  heading-3:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "clamp(1.375rem, 1.24rem + 0.6vw, 1.75rem)"
+    fontWeight: 500
+    lineHeight: 1.12
+    letterSpacing: "-0.02em"
+  body:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 400
+    lineHeight: 1.6
+  article:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "1.1875rem"
+    fontWeight: 400
+    lineHeight: 1.66
+  small:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+  code:
+    fontFamily: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.65
+rounded:
+  none: "0"
+  full: "50%"
+spacing:
+  gutter: "clamp(1.25rem, 5vw, 4.5rem)"
+  section: "clamp(4.5rem, 3rem + 6vw, 8.5rem)"
+  header: "4.75rem"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.band}"
+    rounded: "{rounded.none}"
+    padding: "0.7rem 1.5rem"
+    height: "3.25rem"
+  button-primary-hover:
+    backgroundColor: "{colors.light}"
+    textColor: "{colors.ink}"
+  button-quiet:
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0.7rem 1.5rem"
+    height: "3.25rem"
+  input:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+---
+
+# Design System: Mehedi Hasan
+
+## Overview
+
+**Creative North Star: "Light through a wall"**
+
+The site is a concrete building with simple shapes cut through its walls, standing in water. The reference is Louis
+Kahn's National Assembly Building in Dhaka, where Mehedi is based. It suits a systems architect: the wall is structure,
+and the openings are the places where something is allowed through.
+
+By day the openings are dark against pale concrete. At night the building is lit from inside and the same openings glow.
+The two themes are one building at two times of day, not one design with its colours swapped.
+
+**Key characteristics:**
+
+- Three colour roles, one typeface, square corners.
+- Every drawing is SVG or CSS written into the page. There is no canvas, no 3D library and no animation library.
+- Drawings carry information. Wall thickness is time spent, bar position is dates, and a lit opening is something current.
+
+## Colors
+
+Cool concrete and deep water, with one warm light.
+
+- **Wall** (`wall`, `panel`, `shade`, `recess`): structure and page backgrounds. `panel` is a lit face, `shade` a face in
+  shadow, `recess` a surface set back.
+- **Lake** (`lake`, `lake-2`): depth. Used for the architecture section, the contact section and the footer.
+- **Light** (`light`): whatever is active, current or chosen.
+- **Band** (`band`): the 3 px marble line between sections, after the bands cast into the original building.
+
+**The One Light Rule.** Amber marks active, current or chosen things and nothing else. If two unrelated things on a
+screen are amber, one of them is wrong.
+
+Body text is at least 5.5:1 against its background in both themes.
+
+## Typography
+
+**Font:** Jost, a geometric sans in the Futura tradition, so the letters are built from the same circles, triangles and
+bars as the openings. It is one variable file of 26 KB. Code uses the reader's own system monospace.
+
+Weight 500 for headings and labels, 400 for reading, 600 only for bold text inside a paragraph. Hierarchy comes from size
+and space. Running text is at most `--measure` wide (32em, about 72 characters). Code and tables in articles may use the
+full 44rem column.
+
+## Layout
+
+- Content is at most 82rem wide, with a fluid gutter from 1.25rem to 4.5rem.
+- Sections are separated by a band or by a change of wall, never by a floating box.
+- The three lead projects are bays of one façade that runs the full width of the screen. The other six are plain rows.
+- Main breakpoints: 46rem (hero in two columns), 48rem (façade and wide diagram), 64rem (desktop grids), 70rem (article
+  contents beside the text). A phone on its side has its own hero.
+
+## Elevation & Depth
+
+There are no shadows under boxes. Depth is the thickness of a wall seen through an opening: a dark upper edge
+(`--soffit`), a bright side edge (`--side`), and the space beyond, offset down and to the left. The thickness always
+shows along the top and the right.
+
+## Shapes
+
+Openings are circles, triangles, arches, slots and stairs. Each project has its own plan in
+`src/components/Elevation.tsx`, drawn to suggest what the system does. Projects added in the admin get one automatically.
+Interface corners are square. Only icon buttons and portraits are round.
+
+## Components
+
+- **Buttons:** solid ink by day, amber at night, or outlined. At least 3.25rem tall. On hover, colour slides in from the
+  left like a shutter opening.
+- **Links in text:** underlined. The underline turns amber on hover.
+- **Tabs:** a radio group, so they work from the keyboard and without JavaScript.
+- **Menu and search:** native `<dialog>`. Search is downloaded the first time it is opened.
+- **Role details:** native `<details>`.
+- **Focus:** a 3 px outline, always visible for keyboard users.
+
+**Motion** is light arriving: the hero opening widens, rays pass through the walls one at a time, and changing theme
+brings night down or day up. Nothing loops. All of it stops for people who ask for reduced motion.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** use the tokens at the top of `src/app/globals.css`. Both themes and the lake sections redefine the same names.
+- **Do** make every drawing mean something. If it can be removed without losing information, remove it.
+- **Do** render on the server. Add client JavaScript only for something a visitor operates.
+- **Do** keep first-load JavaScript near 143 KB compressed, of which about 122 KB is Next.js and React.
+- **Do** check new work at 320 px wide, on a phone on its side, and in both themes.
+
+### Don't:
+
+- **Don't** add gradients as decoration, frosted glass, glows, floating cards or rounded corners.
+- **Don't** use stock photographs. A project or article shows a photo only if it is really of that work.
+- **Don't** add small capital labels above headings, or number the sections.
+- **Don't** state a figure, client or quote that is not already in the content.
