@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { Post } from '@/lib/content'
+import type { Post } from '@/lib/posts'
 import Icon from './Icon'
 import PostRow from './PostRow'
 

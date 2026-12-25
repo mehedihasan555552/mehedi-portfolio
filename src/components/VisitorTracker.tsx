@@ -84,7 +84,7 @@ export default function VisitorTracker() {
       } catch {}
 
       try {
-        await fetch('/api/visitors', {
+        await fetch('/api/visits', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

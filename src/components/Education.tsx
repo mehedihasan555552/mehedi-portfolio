@@ -42,28 +42,27 @@ export default function Education({
               <p className="degree-when">{e.period}</p>
               <div>
                 <h3>{e.degree}</h3>
-                <p>
-                  {e.field}, {e.institution}
-                  {e.location ? `, ${e.location}` : ''}
-                </p>
+                <p>{[e.field, e.institution, e.location].filter(Boolean).join(', ')}</p>
                 {e.highlight && <p className="degree-note">{e.highlight}</p>}
               </div>
             </li>
           ))}
         </ol>
 
-        <div className="certs">
-          <h3>Certificates</h3>
-          <ul>
-            {certifications.map(c => (
-              <li key={c.name}>
-                <strong>{c.name}</strong>
-                <span>{c.issuer}</span>
-                <span>{c.year}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {certifications.length > 0 && (
+          <div className="certs">
+            <h3>Certificates</h3>
+            <ul>
+              {certifications.map(c => (
+                <li key={c.name}>
+                  <strong>{c.name}</strong>
+                  <span>{c.issuer}</span>
+                  <span>{c.year}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </section>
   )

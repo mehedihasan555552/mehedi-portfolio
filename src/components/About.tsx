@@ -2,7 +2,7 @@ import type { ProfileData } from '@/data/defaultDb'
 
 export default function About({ profile }: { profile: ProfileData }) {
   const facts = [
-    { label: 'Now', value: `${profile.currentRole}, ${profile.currentCompany}` },
+    { label: 'Now', value: [profile.currentRole, profile.currentCompany].filter(Boolean).join(', ') },
     { label: 'Also', value: profile.companyBadge },
     { label: 'Based in', value: profile.location },
     ...(profile.stats ?? []),
@@ -16,7 +16,7 @@ export default function About({ profile }: { profile: ProfileData }) {
             {profile.aboutTitle} {profile.aboutHighlight}
           </h2>
           <p className="lead">{profile.aboutBio1}</p>
-          <p>{profile.aboutBio2}</p>
+          {profile.aboutBio2 && <p>{profile.aboutBio2}</p>}
         </div>
         <dl className="facts">
           {facts.map(f => (

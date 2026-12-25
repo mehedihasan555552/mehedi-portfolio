@@ -8,7 +8,7 @@ export interface BlogPost {
   slug: string
   title: string
   tagline: string
-  category: 'Multi-Agent Systems' | 'Advanced RAG' | 'Tool Calling & Agents' | 'LLM Architecture' | 'AI Evals & Testing' | 'Guardrails & Security' | 'Observability & MLOps' | 'Scalable Backends'
+  category: string
   publishedAt: string
   readingTime: string
   featured: boolean

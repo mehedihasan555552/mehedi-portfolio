@@ -1,6 +1,7 @@
+import { getImageProps } from 'next/image'
 import type { ReactNode } from 'react'
 import CodeBlock from '@/components/CodeBlock'
-import { safeHref, safeImageSrc } from '@/lib/sanitize'
+import { isOwnImage, safeHref, safeImageSrc } from '@/lib/sanitize'
 
 /**
  * Renders article Markdown on the server, so none of this reaches the browser as JavaScript.
@@ -88,6 +89,25 @@ export function parseMarkdown(source: string): Block[] {
 export const contentsOf = (blocks: Block[]) =>
   blocks.flatMap(b => (b.type === 'heading' && b.level === 2 ? [{ id: b.id, text: plain(b.text) }] : []))
 
+/** The admin writes an image's size after its address, as in photo.webp#1600x900. */
+const SIZE = /#(\d+)x(\d+)$/
+
+function Picture({ src, alt }: { src: string; alt: string }) {
+  const [, width, height] = src.match(SIZE) ?? []
+  const sized =
+    width && isOwnImage(src)
+      ? getImageProps({
+          src: src.replace(SIZE, ''),
+          alt,
+          width: Number(width),
+          height: Number(height),
+          sizes: '(min-width: 48rem) 44rem, 92vw',
+        }).props
+      : { src, alt }
+  // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+  return <img {...sized} loading="lazy" decoding="async" />
+}
+
 /** Code spans come first, so an example like `![img](https://…)` is shown and never loaded. */
 const INLINE = /(`[^`]+`)|(!\[[^\]]*\]\([^)\s]+\))|(\[[^\]]+\]\([^)\s]+\))|(\*\*.+?\*\*)|(\*[^*\s][^*]*\*)|(~~[^~]+~~)/g
 
@@ -107,8 +127,7 @@ function inline(text: string): ReactNode[] {
     else if (image) {
       const [, alt, url] = image.match(/^!\[([^\]]*)\]\((.+)\)$/)!
       const src = safeImageSrc(url, '')
-      // eslint-disable-next-line @next/next/no-img-element
-      out.push(src ? <img key={key} src={src} alt={alt} loading="lazy" decoding="async" /> : alt)
+      out.push(src ? <Picture key={key} src={src} alt={alt} /> : alt)
     } else if (link) {
       const [, label, url] = link.match(/^\[([^\]]+)\]\((.+)\)$/)!
       const href = safeHref(url, { allowHash: true, allowMailto: true })

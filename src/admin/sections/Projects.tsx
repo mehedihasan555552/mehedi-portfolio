@@ -1,0 +1,151 @@
+'use client'
+import Elevation from '@/components/Elevation'
+import { keepDraft, readDraft, useDrafts } from '../drafts'
+import { Editor, formName } from '../Editor'
+import { Area, checkFigures, Figures, Lines, Picture, Pictures, Tags, Text, Title } from '../fields'
+import { plural } from '../format'
+import Head from '../Head'
+import Icon from '../Icon'
+import { editHref, keyOf, slugify } from '../kinds'
+import { To } from '../navigation'
+import Sortable from '../Sortable'
+import { useAdmin } from '../store'
+import type { Lists } from '../types'
+import Address from './Address'
+
+type Project = Lists['projects']
+
+const EMPTY: Project = {
+  id: '',
+  title: '',
+  tagline: '',
+  category: '',
+  year: String(new Date().getFullYear()),
+  description: '',
+  longDescription: '',
+  tech: [],
+  image: '',
+  gallery: [],
+  github: '',
+  live: '',
+  featured: false,
+  gradient: '',
+  stats: [],
+  highlights: [],
+  updatedAt: '',
+}
+
+export default function Projects({ id }: { id?: string }) {
+  return id ? <ProjectEditor key={formName('projects', id)} id={id} /> : <ProjectList />
+}
+
+function ProjectList() {
+  const { state, remove, reorder } = useAdmin()
+  const drafts = useDrafts()
+  const { projects } = state.content
+  return (
+    <>
+      <Head title="Projects" note={`${plural(projects.length, 'project')}. The first three are the large ones on the home page.`}>
+        <To className="button" href="/admin/projects/new">
+          <Icon name="plus" /> New project
+        </To>
+      </Head>
+
+      {drafts.includes('projects/new') && (
+        <div className="row">
+          <span className="row-when">Not saved yet</span>
+          <div className="row-main">
+            <h2>
+              <To href="/admin/projects/new">{readDraft<Project>('projects/new')?.draft.title || 'New project'}</To>
+            </h2>
+            <p>Kept in this browser until you save it</p>
+          </div>
+          <div className="row-tools">
+            <button type="button" className="tool" aria-label="Throw this draft away" onClick={() => keepDraft('projects/new', null)}>
+              <Icon name="trash" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <Sortable
+        className="rows rows-projects"
+        rowClass="row"
+        items={projects}
+        keyOf={keyOf}
+        nameOf={p => p.title}
+        onChange={list => reorder('projects', list)}
+      >
+        {(project, handle) => (
+          <>
+            {handle}
+            <Elevation id={project.id} flat />
+            <div className="row-main">
+              <h2>
+                <To href={editHref('projects', project)}>{project.title}</To>
+              </h2>
+              <p>
+                {[project.category, project.year].filter(Boolean).join(', ')}
+                {drafts.includes(`projects/${project.id}`) && <em>Changes not saved yet</em>}
+              </p>
+            </div>
+            <div className="row-tools">
+              <a className="tool" href={`/projects/${project.id}`} target="_blank" rel="noopener" aria-label={`Open “${project.title}” on the site`}>
+                <Icon name="out" />
+              </a>
+              <button type="button" className="tool" aria-label={`Delete “${project.title}”`} onClick={() => remove('projects', project)}>
+                <Icon name="trash" />
+              </button>
+            </div>
+          </>
+        )}
+      </Sortable>
+      {!projects.length && <p className="nothing">No projects yet. The first one you save appears on the site at once.</p>}
+    </>
+  )
+}
+
+function ProjectEditor({ id }: { id: string }) {
+  const { state } = useAdmin()
+  const categories = [...new Set(state.content.projects.map(p => p.category).filter(Boolean))]
+  return (
+    <Editor
+      kind="projects"
+      id={id}
+      empty={EMPTY}
+      back={{ href: '/admin/projects', label: 'Projects' }}
+      check={p => ({
+        title: p.title.trim() ? '' : 'Give the project a title.',
+        description: p.description.trim() ? '' : 'Say in a sentence or two what it is.',
+        stats: checkFigures(p.stats),
+      })}
+    >
+      {({ draft, bind }) => (
+        <div className="form-split">
+          <div className="form-main">
+            <Title {...bind('title')} label="Title" large autoFocus={id === 'new'} />
+            <Title {...bind('tagline')} label="Subtitle" hint="Under the title, and in the list on the home page." optional />
+            <Area {...bind('description')} label="Summary" rows={3} hint="On the home page when it is one of the first three, and in search engines." />
+            <Area {...bind('longDescription')} label="The whole story" rows={7} hint="On the project’s own page. An empty line starts a new paragraph." optional />
+            <Lines {...bind('highlights')} label="What it does" add="Add a point" optional />
+            <Figures {...bind('stats')} label="Figures" hint="The first two also stand on the home page." optional />
+            <Pictures {...bind('gallery')} label="More pictures" hint="At the end of the project’s page." optional />
+          </div>
+          <div className="form-side">
+            <figure className="drawing">
+              <Elevation id={slugify(draft.id || draft.title) || 'new'} />
+              <figcaption>Each project gets a drawing. Which one follows from its address.</figcaption>
+            </figure>
+            <Text {...bind('category')} label="Category" choices={categories} optional />
+            <Text {...bind('year')} label="Year" inputMode="numeric" optional />
+            <Tags {...bind('tech')} label="Built with" optional />
+            <Text {...bind('live')} label="Live site" type="url" inputMode="url" placeholder="https://" optional />
+            <Text {...bind('github')} label="GitHub" type="url" inputMode="url" placeholder="https://github.com/" optional />
+            <Picture {...bind('image')} label="Screenshot" optional />
+            <Address {...bind('id')} root="/projects/" from={slugify(draft.title)} saved={id === 'new' ? null : id} />
+          </div>
+        </div>
+      )}
+    </Editor>
+  )
+}

@@ -1,5 +1,5 @@
 /** One icon set: 24px grid, 1.75 stroke, round joins. */
-const PATHS = {
+export const PATHS = {
   arrow: 'M4 12h15M13 6l6 6-6 6',
   out: 'M7 17 17 7M9 7h8v8',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4',
@@ -12,7 +12,11 @@ const PATHS = {
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
 } as const
 
-export default function Icon({ name, size = 20 }: { name: keyof typeof PATHS; size?: number }) {
+export default function Icon({ name, size }: { name: keyof typeof PATHS; size?: number }) {
+  return <Line d={PATHS[name]} size={size} />
+}
+
+export function Line({ d, size = 20 }: { d: string; size?: number }) {
   return (
     <svg
       className="icon"
@@ -27,7 +31,7 @@ export default function Icon({ name, size = 20 }: { name: keyof typeof PATHS; si
       aria-hidden="true"
       focusable="false"
     >
-      <path d={PATHS[name]} />
+      <path d={d} />
     </svg>
   )
 }
