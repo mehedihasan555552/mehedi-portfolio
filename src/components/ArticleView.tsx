@@ -1,7 +1,8 @@
 import { getImageProps } from 'next/image'
 import Link from 'next/link'
 import type { ProfileData } from '@/data/defaultDb'
-import { contentsOf, Markdown, parseMarkdown } from '@/lib/markdown'
+import { parseMarkdown } from '@/lib/blocks'
+import { contentsOf, Markdown } from '@/lib/markdown'
 import type { Post } from '@/lib/posts'
 import { isOwnImage, safeImageSrc } from '@/lib/sanitize'
 import { SITE_URL } from '@/lib/site'
@@ -9,10 +10,11 @@ import Contents from './Contents'
 import CopyButton from './CopyButton'
 import Icon from './Icon'
 import { PortraitThumb } from './Portrait'
+import Readers from './Readers'
 import Unbroken from './Unbroken'
 
 /** One article, without what surrounds it on its page. The admin's preview shows the same thing. */
-export default function ArticleView({ post, profile }: { post: Post; profile: ProfileData }) {
+export default function ArticleView({ post, profile, readers }: { post: Post; profile: ProfileData; readers?: number }) {
   const blocks = parseMarkdown(post.content)
   const contents = contentsOf(blocks)
   const url = `${SITE_URL}/blog/${post.slug}`
@@ -47,7 +49,12 @@ export default function ArticleView({ post, profile }: { post: Post; profile: Pr
           <p>
             <strong>{profile.name}</strong>
             <span>
-              <time dateTime={post.iso}>{post.publishedAt}</time> · {post.minutes} min read · {post.category}
+              <time dateTime={post.iso} title="The time in Dhaka (UTC+6)">
+                {post.day}, {post.time}
+              </time>{' '}
+              · {post.minutes} min read
+              {post.category && ` · ${post.category}`}
+              <Readers slug={post.slug} known={readers} />
             </span>
           </p>
         </div>

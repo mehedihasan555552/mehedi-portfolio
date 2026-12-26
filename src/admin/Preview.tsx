@@ -15,15 +15,24 @@ import { timeline } from '@/lib/career'
 import { describePost } from '@/lib/posts'
 import Icon from './Icon'
 import { slugify } from './kinds'
-import { SECTION } from './MarkdownField'
+import { SECTION } from './section'
 import { useAdmin } from './store'
-import type { Content, Kind, Lists, Profile } from './types'
+import type { Content, Kind, Lists, Profile, State } from './types'
 
 const DEVICES = { phone: 390, laptop: 1120 }
 
 interface Props {
   kind: Kind | 'profile'
   draft: unknown
+}
+
+/** `scrollIntoView` would move the form next to the preview as well. */
+function scrollTo(element: Element | null | undefined, behavior: ScrollBehavior, centered = false) {
+  if (!element) return
+  const view = element.ownerDocument.defaultView!
+  const { top, height } = element.getBoundingClientRect()
+  const above = centered ? Math.max(0, (view.innerHeight - height) / 2) : 0
+  view.scrollTo({ top: view.scrollY + top - above, behavior })
 }
 
 /**
@@ -58,7 +67,7 @@ export default function Preview({ kind, draft }: Props) {
       if (!link) return
       e.preventDefault()
       const hash = link.getAttribute('href')?.match(/^#(.+)/)?.[1]
-      if (hash) page.getElementById(hash)?.scrollIntoView()
+      if (hash) scrollTo(page.getElementById(hash), 'smooth')
     })
     setBody(page.body)
   }
@@ -78,8 +87,8 @@ export default function Preview({ kind, draft }: Props) {
   useEffect(() => {
     if (!body) return
     const row = findRow(body, kind, draft, state.content)
-    row?.scrollIntoView({ block: 'center', behavior: 'instant' })
     row?.querySelector('details')?.setAttribute('open', '')
+    scrollTo(row, 'instant', true)
     // Only when the preview opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [body])
@@ -88,8 +97,7 @@ export default function Preview({ kind, draft }: Props) {
     if (!body) return
     const follow = (e: Event) => {
       const at = (e as CustomEvent<number>).detail
-      const heading = at < 0 ? body : body.querySelectorAll('.prose > :is(h2, h3)')[at]
-      heading?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+      scrollTo(at < 0 ? body : body.querySelectorAll('.prose > :is(h2, h3)')[at], 'smooth')
     }
     addEventListener(SECTION, follow)
     return () => removeEventListener(SECTION, follow)
@@ -128,7 +136,7 @@ export default function Preview({ kind, draft }: Props) {
             <>
               <ElevationDefs />
               <main>
-                <Page kind={kind} draft={shown} content={state.content} />
+                <Page kind={kind} draft={shown} content={state.content} readers={state.readers} />
               </main>
             </>,
             body
@@ -180,13 +188,17 @@ function findRow(body: HTMLElement, kind: Kind | 'profile', draft: unknown, cont
   }
 }
 
-const Page = memo(function Page({ kind, draft, content }: Props & { content: Content }) {
+const Page = memo(function Page({ kind, draft, content, readers }: Props & Pick<State, 'content' | 'readers'>) {
   switch (kind) {
     case 'blogs': {
       const post = tidy(draft as Lists['blogs'])
       return (
         <article className="wrap page article">
-          <ArticleView post={describePost({ ...post, slug: slugify(post.slug || post.title) })} profile={content.profile} />
+          <ArticleView
+            post={describePost({ ...post, slug: slugify(post.slug || post.title) })}
+            profile={content.profile}
+            readers={readers?.[post.slug]}
+          />
         </article>
       )
     }

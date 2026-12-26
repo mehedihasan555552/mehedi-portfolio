@@ -1,6 +1,8 @@
 import { getImageProps } from 'next/image'
 import Link from 'next/link'
 import type { ProjectItem } from '@/data/defaultDb'
+import { parseMarkdown } from '@/lib/blocks'
+import { Markdown } from '@/lib/markdown'
 import { isOwnImage, safeHref, safeImageSrc } from '@/lib/sanitize'
 import { SITE_URL } from '@/lib/site'
 import Elevation from './Elevation'
@@ -40,9 +42,7 @@ export default function CaseStudy({ project, next }: { project: ProjectItem; nex
 
       <div className="wrap case-grid">
         <div className="prose">
-          {(project.longDescription || project.description).split(/\n{2,}/).map(p => (
-            <p key={p}>{p}</p>
-          ))}
+          <Markdown blocks={parseMarkdown(project.longDescription || project.description)} />
           {project.highlights.length > 0 && (
             <>
               <h2>What it does</h2>

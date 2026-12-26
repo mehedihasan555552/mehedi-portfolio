@@ -1,5 +1,6 @@
 'use client'
 import { createContext, use, useEffect, useMemo, useRef, useState } from 'react'
+import { momentOf } from '@/lib/posts'
 import { call, upload } from './api'
 import { attempt, toast } from './toast'
 import { keyOf, titleOf } from './kinds'
@@ -35,6 +36,12 @@ export function AdminProvider({ initial, children }: { initial: State; children:
   }, [actions])
 
   return <Context value={store}>{children}</Context>
+}
+
+/** Without a date, the backend takes the moment of saving. */
+function dated(item: { publishedAt?: string } | object) {
+  if (!('publishedAt' in item)) return item
+  return { ...item, publishedAt: item.publishedAt ? momentOf(item.publishedAt) : undefined }
 }
 
 function actionsFor(set: React.Dispatch<React.SetStateAction<State>>, get: () => State) {
@@ -75,8 +82,8 @@ function actionsFor(set: React.Dispatch<React.SetStateAction<State>>, get: () =>
     async save<K extends Kind>(kind: K, key: string | null, item: Partial<Lists[K]>, seen?: string): Promise<Lists[K]> {
       const query = seen ? `?seen=${encodeURIComponent(seen)}` : ''
       const reply = await (key === null
-        ? call<Saved<Lists[K]>>('POST', `/${kind}`, item)
-        : call<Saved<Lists[K]>>('PUT', `/${kind}/${encodeURIComponent(key)}${query}`, item))
+        ? call<Saved<Lists[K]>>('POST', `/${kind}`, dated(item))
+        : call<Saved<Lists[K]>>('PUT', `/${kind}/${encodeURIComponent(key)}${query}`, dated(item)))
       setList(kind, list => {
         if (key !== null) return list.map(old => (keyOf(old) === key ? reply.item : old))
         return kind === 'skillCategories' ? [...list, reply.item] : [reply.item, ...list]

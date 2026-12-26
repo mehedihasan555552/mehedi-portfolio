@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation'
 import ArticleView from '@/components/ArticleView'
 import JsonLd from '@/components/JsonLd'
 import PostRow from '@/components/PostRow'
-import { getPortfolio, getPosts } from '@/lib/content'
+import { beginningOf } from '@/lib/blocks'
+import { getPortfolio, getPosts, getReaders } from '@/lib/content'
 import { SITE_URL } from '@/lib/site'
 
 type Params = { params: Promise<{ slug: string }> }
@@ -19,14 +20,15 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const post = await find(slug)
   if (!post) return { title: 'Article not found' }
   const url = `/blog/${post.slug}`
+  const description = beginningOf(post.excerpt || post.content, 200, post.title)
   return {
     title: post.title,
-    description: post.excerpt,
+    description,
     alternates: { canonical: url },
     openGraph: {
       type: 'article',
       title: post.title,
-      description: post.excerpt,
+      description,
       url,
       publishedTime: post.iso,
       tags: post.tags,
@@ -39,7 +41,7 @@ export default async function BlogPostPage({ params }: Params) {
   const post = await find(slug)
   if (!post) notFound()
 
-  const { profile } = await getPortfolio()
+  const [{ profile }, readers] = await Promise.all([getPortfolio(), getReaders()])
   const others = (await getPosts()).filter(p => p.slug !== slug)
   const related = [
     ...others.filter(p => p.category === post.category),
@@ -53,7 +55,7 @@ export default async function BlogPostPage({ params }: Params) {
           '@context': 'https://schema.org',
           '@type': 'BlogPosting',
           headline: post.title,
-          description: post.excerpt,
+          description: post.summary,
           datePublished: post.iso,
           keywords: post.tags.join(', '),
           mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
@@ -62,13 +64,13 @@ export default async function BlogPostPage({ params }: Params) {
       />
       <div className="read-progress" aria-hidden="true" />
 
-      <ArticleView post={post} profile={profile} />
+      <ArticleView post={post} profile={profile} readers={readers[slug]} />
 
       <section className="related" aria-labelledby="related">
         <h2 id="related">Read next</h2>
         <ul className="posts">
           {related.map(p => (
-            <PostRow key={p.slug} post={p} />
+            <PostRow key={p.slug} post={p} readers={readers[p.slug]} />
           ))}
         </ul>
       </section>

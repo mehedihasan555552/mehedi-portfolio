@@ -35,6 +35,11 @@ export function useForm<T extends { updatedAt: string }>({ id, saved, check, sav
   const [busy, setBusy] = useState(false)
   const [conflict, setConflict] = useState(false)
   const [keptAt, setKeptAt] = useState<number | null>(null)
+  const [version, setVersion] = useState(0)
+  const replaceDraft = (other: T) => {
+    setDraft(other)
+    setVersion(v => v + 1)
+  }
   const dirty = !same(draft, base)
 
   // A newer version arrived from elsewhere. It only replaces what is shown when nothing was typed.
@@ -42,7 +47,7 @@ export function useForm<T extends { updatedAt: string }>({ id, saved, check, sav
     setStored(saved)
     if (!dirty) {
       setBase(saved)
-      setDraft(saved)
+      if (!same(draft, saved)) replaceDraft(saved)
     }
   }
 
@@ -50,7 +55,7 @@ export function useForm<T extends { updatedAt: string }>({ id, saved, check, sav
   useLayoutEffect(() => {
     const kept = readDraft<T>(id)
     if (!kept || same({ ...saved, ...kept.draft }, saved)) return
-    setDraft({ ...saved, ...kept.draft })
+    replaceDraft({ ...saved, ...kept.draft })
     setBase({ ...saved, updatedAt: kept.seen ?? saved.updatedAt })
     setKeptAt(kept.at)
     // Only when the entry opens.
@@ -136,7 +141,7 @@ export function useForm<T extends { updatedAt: string }>({ id, saved, check, sav
     pending.current = null
     keepDraft(id, null)
     setBase(saved)
-    setDraft(saved)
+    replaceDraft(saved)
     setKeptAt(null)
     setConflict(false)
     setProblems({})
@@ -148,6 +153,7 @@ export function useForm<T extends { updatedAt: string }>({ id, saved, check, sav
     value: draft[name],
     onChange: value => set({ [name]: value } as unknown as Partial<T>),
     problem: problems[name],
+    version,
   })
 
   return { draft, set, bind, dirty, busy, failure, conflict, setConflict, keptAt, submit, discard }

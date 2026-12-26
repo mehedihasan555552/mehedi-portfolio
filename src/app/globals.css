@@ -3,7 +3,7 @@
  * Assembly Building in Dhaka. By day the openings are dark; by night they are lit from inside.
  *
  * Three roles carry all the colour: wall (structure), lake (depth) and light (whatever is
- * active or current). Use `--light` for nothing else.
+ * active or current). Use `--light` for nothing else. Only the walls in Experience are painted.
  */
 
 /* ── Tokens ─────────────────────────────────────────────────────────────── */
@@ -530,36 +530,88 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 
 /* ── Experience ─────────────────────────────────────────────────────────── */
 
-.career-axis { position: sticky; z-index: 2; top: var(--header); height: 2.25rem; padding-top: 0.4rem; background: var(--wall); color: var(--ink-2); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
-.career-axis span { position: absolute; }
-.role { display: grid; gap: 0.85rem; padding-bottom: 2.75rem; }
-.role-track { position: relative; height: 1rem; background: repeating-linear-gradient(90deg, var(--band) 0 2px, transparent 2px var(--year)) var(--shade); }
-.slot { position: absolute; inset-block: 0; background: var(--inside); box-shadow: inset 0 4px 0 var(--soffit); }
-.slot-lit { background: var(--light); box-shadow: inset 0 4px 0 var(--soffit-lit); }
-.dark .slot { background: #3a6470; box-shadow: none; }
-.dark .slot-lit { background: var(--light); box-shadow: inset 0 4px 0 var(--soffit-lit); }
-.role-when { padding-top: 0.35rem; }
-.role-when p:first-child { font-weight: 500; }
-.role-when p + p { color: var(--ink-2); font-size: var(--t-small); }
-.role h3 span { display: block; color: var(--ink-2); font-weight: 400; }
-.role-what > p { margin-top: 0.75rem; max-width: var(--measure); }
-.role details { margin-top: 0.75rem; }
+/* The paints of the walls. `--glass` is the same color with light behind it, so it stays bright at night. */
+[data-paint='clay'] { --paint: #d97b5c; --glass: #ee9474; }
+[data-paint='sky'] { --paint: #7fcdf2; --glass: #86d2f6; }
+[data-paint='rose'] { --paint: #f6aebd; --glass: #f9b6c4; }
+[data-paint='leaf'] { --paint: #7dbf73; --glass: #8bcf81; }
+[data-paint='iris'] { --paint: #a78cdb; --glass: #b79ee8; }
+[data-paint='lime'] { --paint: #cfe58c; --glass: #d5ea94; }
+.dark [data-paint='clay'] { --paint: #9a5340; --room: #3b1f17; }
+.dark [data-paint='sky'] { --paint: #2d6a96; --room: #132b3d; }
+.dark [data-paint='rose'] { --paint: #84375f; --room: #381d2a; }
+.dark [data-paint='leaf'] { --paint: #17553a; --room: #122d1e; }
+.dark [data-paint='iris'] { --paint: #4a2c7c; --room: #291f3e; }
+.dark [data-paint='lime'] { --paint: #62601a; --room: #2d2b13; }
+[data-paint] { --on-paint: #012733; --room: color-mix(in oklab, var(--paint) 27%, #f6f9f9); }
+.dark [data-paint] { --on-paint: #f2fafb; }
+
+.career { padding-bottom: 0; }
+
+/* A long opening in the wall. It is dark inside, so the colored panes shine. */
+.windows { --row: 3rem; --deep: #06303c; padding: 1.4rem 1.1rem 0; background: var(--deep); box-shadow: inset 0 8px 0 var(--soffit), inset -8px 0 0 var(--side); color: #e6f3f4; }
+.dark .windows { --deep: #00131c; }
+.windows ol { position: relative; display: grid; padding-top: 0.5rem; background: repeating-linear-gradient(90deg, #ffffff24 0 1px, transparent 1px var(--year)); }
+.window { position: relative; display: block; height: var(--row); text-decoration: none; }
+.window-pane { position: absolute; inset-block: 0.3rem; background: color-mix(in oklab, var(--glass) 62%, var(--deep)); transition: background-color 0.3s, inset 0.3s var(--ease); }
+.window-lit .window-pane { background: var(--glass); }
+.window-name { position: absolute; top: 0; left: var(--from); max-width: calc(var(--to) - var(--from)); display: flex; align-items: center; gap: 0.6rem; height: 100%; padding-inline: 1rem; font-size: 1.0625rem; line-height: 1.2; white-space: nowrap; }
+.window-name > * { overflow: hidden; text-overflow: ellipsis; }
+.window-name strong { font-weight: 500; }
+/* Only a lit pane is bright enough to write on. */
+.window-name:not(.window-lit [data-side='in']) { background: linear-gradient(var(--deep), var(--deep)) center / calc(100% - 1.2rem) 1.5rem no-repeat; }
+/* When it gets tight, the company goes before the role does. */
+.window-name span { flex-shrink: 999; opacity: 0.8; }
+.window-name[data-side='before'] { left: auto; right: calc(100% - var(--from)); max-width: var(--from); }
+.window-name[data-side='after'] { left: var(--to); max-width: calc(100% - var(--to)); }
+.window-lit [data-side='in'] { color: #012733; }
+.window:hover .window-pane { inset-block: 0; background: var(--glass); }
+.window:hover strong { text-decoration: underline; text-decoration-thickness: 2px; }
+.window:focus-visible { outline-color: var(--light); }
+.windows-years { position: relative; height: 2.6rem; color: #a8cace; font-size: var(--t-small); line-height: 2.6rem; font-variant-numeric: tabular-nums; }
+.windows-years span { position: absolute; padding-left: 0.45rem; }
+
+.roles { margin-top: clamp(2.5rem, 5vw, 4.5rem); border-top: 3px solid var(--band); }
+.role { border-bottom: 3px solid var(--band); background: var(--room); }
+.role-wall { --soffit: color-mix(in oklab, var(--paint), #012733 42%); --side: color-mix(in oklab, var(--paint), #fff 55%); display: flex; justify-content: space-between; gap: 1rem; padding: 1.4rem var(--gutter) 0; background: var(--paint); color: var(--on-paint); }
+.role-when { padding-bottom: 1.2rem; }
+.role-when p:first-child { font-size: 1.375rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.015em; }
+.role-when p + p { margin-top: 0.3rem; font-size: var(--t-small); line-height: 1.4; }
+.role-opening { flex: none; align-self: end; width: 9rem; height: auto; overflow: visible; }
+.role-room { display: grid; gap: 1.25rem; padding: 1.75rem var(--gutter) 2.25rem; }
+.role-company { font-size: 1.25rem; line-height: 1.35; }
+.role-company a { text-decoration-color: var(--paint); text-decoration-thickness: 3px; }
+.role-what > p:not(.role-company) { white-space: pre-line; margin-top: 0.85rem; max-width: var(--measure); line-height: 1.55; }
+.role-stack { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 1.15rem; }
+.role-stack li { padding: 0.2rem 0.6rem; background: color-mix(in oklab, var(--paint) 58%, var(--room)); font-size: var(--t-small); line-height: 1.45; }
 .role summary { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; font-weight: 500; list-style: none; }
 .role summary::-webkit-details-marker { display: none; }
 .role summary .icon { transition: transform 0.35s var(--ease); }
 .role [open] summary .icon { transform: rotate(90deg); }
-.role details ul { display: grid; gap: 0.7rem; max-width: var(--measure); padding-top: 0.4rem; color: var(--ink-2); line-height: 1.52; }
-.role details strong { color: var(--ink); font-weight: 500; }
-.role-stack { color: var(--ink-2); font-size: var(--t-small); line-height: 1.5; }
+.role details ul { display: grid; gap: 0.85rem; padding-top: 0.5rem; font-size: 1.0625rem; line-height: 1.5; }
+.role details li { max-width: var(--measure); }
+.role details strong { font-weight: 500; }
 
-@media (min-width: 52rem) {
-  .role { grid-template-columns: 15rem minmax(0, 1fr); column-gap: 2.5rem; padding-bottom: 3.25rem; }
-  .role-track { grid-column: 1 / -1; }
-  .role-stack { grid-column: 2; }
+@media (max-width: 47.99rem) {
+  /* Too narrow for names next to the panes, so they stand above them. */
+  .windows { --row: 3.1rem; }
+  .window-pane { inset-block: auto 0.35rem; height: 0.8rem; }
+  .window:hover .window-pane { inset-block: auto 0.2rem; height: 1rem; }
+  .windows-years:has(:nth-child(8)) :nth-last-child(even) { display: none; }
+  .window .window-name { inset: 0 auto auto 0; max-width: 100%; height: 1.75rem; padding-inline: 0.1rem 0.6rem; background: var(--deep); color: inherit; font-size: 1rem; }
 }
-@media (min-width: 72rem) {
-  .role { grid-template-columns: 15rem minmax(0, 1fr) 13rem; }
-  .role-stack { grid-column: 3; padding-top: 0.45rem; }
+@media (min-width: 64rem) {
+  .role { display: grid; grid-template-columns: calc(max(var(--gutter), (100vw - 82rem) / 2) + 17rem) minmax(0, 1fr); }
+  .role-wall { flex-direction: column; padding: 2rem 2rem 0 max(var(--gutter), (100vw - 82rem) / 2); }
+  .role-when p:first-child { font-size: 1.5rem; }
+  .role-opening { width: 100%; max-width: 15rem; }
+  .role-room { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4rem); padding: 2.25rem max(var(--gutter), (100vw - 82rem) / 2) 2.75rem clamp(2rem, 4vw, 3.5rem); }
+  /* There is room to show everything at once. */
+  @supports selector(::details-content) {
+    .role summary { display: none; }
+    .role details::details-content { content-visibility: visible; }
+    .role details ul { padding-top: 0.2rem; }
+  }
 }
 
 /* ── Toolbox ────────────────────────────────────────────────────────────── */
@@ -800,8 +852,12 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 
   /* Extras for browsers with scroll-driven animation. Everything is complete without them. */
   @supports (animation-timeline: view()) {
-    .slot { animation: extend linear both; animation-timeline: view(); animation-range: entry 10% cover 28%; transform-origin: left; }
+    .window-pane { animation: extend linear both; animation-timeline: view(); animation-range: entry 10% cover 28%; transform-origin: left; }
     @keyframes extend { from { transform: scaleX(0); } }
+
+    /* The light of a current role goes on as its opening comes up, and is on once all of it can be seen. */
+    .role-lit .el-lit { animation: lamp linear both; animation-timeline: view(); animation-range: entry 45% entry 95%; }
+    @keyframes lamp { from { fill: var(--inside); } }
 
     /* On touch screens there is no hover, so each façade lights up as it reaches the middle. */
     @media (hover: none) {

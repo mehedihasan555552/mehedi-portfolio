@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import CaseStudy from '@/components/CaseStudy'
+import { beginningOf } from '@/lib/blocks'
 import { getPortfolio } from '@/lib/content'
 
 type Params = { params: Promise<{ id: string }> }
@@ -16,11 +17,12 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const project = await find(id)
   if (!project) return { title: 'Project not found' }
   const url = `/projects/${project.id}`
+  const description = beginningOf(project.description, 200, project.title)
   return {
     title: project.title,
-    description: project.description,
+    description,
     alternates: { canonical: url },
-    openGraph: { title: project.title, description: project.description, url },
+    openGraph: { title: project.title, description, url },
   }
 }
 

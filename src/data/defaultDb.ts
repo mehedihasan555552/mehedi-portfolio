@@ -32,7 +32,8 @@ export interface ExperienceItem {
   description: string
   highlights: string[]
   stack: string[]
-  tone: string
+  /** One of the paints in src/lib/career.ts. Without one, the site takes a free one. */
+  color?: string
   companyUrl?: string
 }
 
@@ -196,7 +197,7 @@ export const DEFAULT_DB: PortfolioDatabase = {
         'Real-Time Intelligence Infrastructure: Contributing to scalable AI data pipelines supporting strategic analytics and public policy intelligence.',
       ],
       stack: ['LLMs', 'LangGraph', 'LangChain', 'Hybrid RAG', 'FastAPI', 'Python', 'Vector DB', 'OpenAI'],
-      tone: 'var(--c-1)',
+      color: 'clay',
       companyUrl: 'https://www.facebook.com/MYai-Robotics-1058509204012017/',
     },
     {
@@ -217,7 +218,7 @@ export const DEFAULT_DB: PortfolioDatabase = {
         'Technical Delivery Leadership: Guided backend architecture and schema design across 5+ client engagements from scoping through production launch.',
       ],
       stack: ['Python', 'Django', 'FastAPI', 'PyTorch', 'TensorFlow', 'Docker', 'PostgreSQL', 'Redis'],
-      tone: 'var(--c-2)',
+      color: 'sky',
     },
     {
       id: 5,
@@ -237,7 +238,7 @@ export const DEFAULT_DB: PortfolioDatabase = {
         'Cross-Functional Leadership: Managing a multidisciplinary team spanning software development, visual design, and performance marketing.',
       ],
       stack: ['Next.js', 'React', 'Django', 'PostgreSQL', 'Tailwind CSS', 'Python', 'Stripe'],
-      tone: 'var(--c-5)',
+      color: 'rose',
     },
     {
       id: 4,
@@ -257,7 +258,7 @@ export const DEFAULT_DB: PortfolioDatabase = {
         'Enterprise RAG Chatbots: Delivered private knowledge assistants with vector search, citation grounding, and clean web interfaces.',
       ],
       stack: ['Python', 'PyTorch', 'TensorFlow', 'LangChain', 'NLP', 'OpenCV', 'Scikit-learn'],
-      tone: 'var(--c-6)',
+      color: 'leaf',
     },
     {
       id: 2,
@@ -277,7 +278,7 @@ export const DEFAULT_DB: PortfolioDatabase = {
         'Database Performance Tuning: Indexed and refactored complex PostgreSQL queries, reducing average API response latency by 40%.',
       ],
       stack: ['Python', 'Django', 'REST API', 'Celery', 'Redis', 'PostgreSQL', 'MySQL', 'Nginx'],
-      tone: 'var(--c-4)',
+      color: 'iris',
     },
     {
       id: 3,
@@ -297,7 +298,7 @@ export const DEFAULT_DB: PortfolioDatabase = {
         'Engineering Rigor: Participated actively in daily standups, sprint estimation, peer code reviews, and QA bug triage.',
       ],
       stack: ['React', 'Python', 'Django', 'JavaScript', 'Tailwind CSS', 'HTML5', 'CSS3'],
-      tone: 'var(--c-3)',
+      color: 'lime',
     },
   ],
   education: [

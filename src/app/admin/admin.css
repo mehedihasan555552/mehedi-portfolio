@@ -148,7 +148,8 @@
   /* The line stops where the text does. Only the highlight reaches further. */
   & .row::before { content: ''; position: absolute; inset: 0 0.75rem auto; height: 1px; background: var(--line); }
   & .row:hover { background: var(--panel); }
-  & .row-when { flex: none; width: 6.75rem; color: var(--ink-2); font-size: 1rem; font-variant-numeric: tabular-nums; }
+  & .row-when { flex: none; width: 6.75rem; color: var(--ink-2); font-size: 1rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
+  & .row-when small { display: block; font-size: var(--t-note); }
   & .row-main { flex: 1; min-width: 0; }
   & .row-main :is(h2, h3) { font-size: 1.125rem; line-height: 1.3; letter-spacing: -0.01em; text-wrap: pretty; }
   & .row-main :is(h2, h3) :is(a, .row-link) { text-align: left; text-decoration: none; }
@@ -180,6 +181,10 @@
 @media (max-width: 40rem) {
   .admin .row { gap: 0.8rem; }
   .admin .row:not(.rows-projects .row, .people .row) .row-when { display: none; }
+  /* The date of an article goes above its title. */
+  .admin .row:has(> time) { flex-wrap: wrap; row-gap: 0; }
+  .admin .row > time.row-when.row-when { display: block; width: 100%; font-size: var(--t-note); }
+  .admin .row > time.row-when small { display: inline; }
 }
 
 /* Roles on one time axis, as on the home page. */
@@ -196,7 +201,8 @@
   }
 }
 /* The site draws its bars in as the page scrolls. Here they are simply there. */
-.admin .slot { animation: none; }
+.admin .pane { position: absolute; inset-block: 0; background: color-mix(in oklab, var(--glass) 45%, var(--shade)); }
+.admin .pane-lit { background: var(--glass); }
 
 /* ── Thirty days: a wall with an opening for each ───────────────────────── */
 
@@ -378,10 +384,71 @@
   & .tick { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; cursor: pointer; }
   & .tick input { width: 1.2rem; height: 1.2rem; accent-color: var(--ink); }
 
-  & .markdown > label { margin-bottom: 0; }
-  & .markdown-tools { position: sticky; top: calc(var(--top) + var(--bar-height)); z-index: 10; display: flex; padding: 0.2rem; background: var(--shade); border: 1.5px solid var(--edge); border-bottom: 0; }
-  & .markdown-tools .tool { flex: 0 1 2.5rem; border-radius: 0; }
-  & .control.markdown textarea { min-height: 26rem; margin-top: -0.4rem; padding: 1.1rem 1.2rem; font: 0.9375rem / 1.7 var(--mono); }
+  & .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; }
+  & .swatches label { display: grid; gap: 0.3rem; cursor: pointer; font-size: var(--t-note); text-align: center; text-transform: capitalize; }
+  & .control .swatches input { appearance: none; width: 100%; height: 2.875rem; min-height: 0; margin: 0; padding: 0; border: 1.5px solid transparent; background: var(--paint); cursor: pointer; }
+  & .control .swatches input:checked { border: 3px solid var(--ink); box-shadow: inset 0 0 0 3px var(--wall); }
+  & .swatches input:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  & .swatches span { color: var(--ink-2); }
+  & .swatches input:checked + span { color: var(--ink); font-weight: 500; }
+}
+
+/* ── The text editor: what is written looks as it will on the site ──────── */
+
+.admin {
+  & .control-label { justify-self: start; font-weight: 500; line-height: 1.3; }
+  & .control-label span { color: var(--ink-2); font-weight: 400; }
+
+  & .rich { border: 1.5px solid var(--edge); background: var(--panel); transition: border-color 0.18s; }
+  & .rich:hover { border-color: var(--ink-2); }
+  & .rich:has(.rich-text:focus-visible) { outline: 3px solid var(--link); outline-offset: -1.5px; }
+  & .rich:has([aria-invalid='true']) { border-color: var(--bad); }
+  & .rich-waiting { min-height: 10.5rem; }
+
+  & .rich-tools { position: sticky; top: calc(var(--top) + var(--bar-height)); z-index: 10; background: var(--shade); }
+  & .rich-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem; padding: 0.3rem; }
+  & .rich-more { gap: 0 1.1rem; padding: 0.2rem 0.9rem; border-top: 1px solid var(--line); }
+  & .rich-tools .tool { border-radius: 0; }
+  & .rich-tools .tool[aria-pressed='true'] { background: var(--light); color: var(--on-light); }
+  & .rich-tools .tool[aria-disabled] { opacity: 0.4; cursor: default; }
+  & .control .rich-tools select { width: 7.4rem; height: 2.5rem; margin-right: auto; padding-inline: 0.45rem; border-color: transparent; background: transparent; font-size: 1rem; font-weight: 500; }
+  & .control .rich-tools select:hover { background: var(--recess); }
+  & .rich-tools { container-type: inline-size; }
+  @container (min-width: 30rem) {
+    & .rich-row[role='toolbar'] { flex-wrap: nowrap; }
+    & .rich-row[role='toolbar'] .tool { flex: 0 1 2.5rem; min-width: 1.9rem; }
+  }
+  & .control .rich-more input { flex: 1 1 14rem; width: auto; min-width: 0; height: 2.4rem; border: 0; background: transparent; }
+
+  & .rich-text { min-height: 8rem; max-width: none; padding: 1.25rem 1.35rem 1.5rem; font-size: 1.125rem; line-height: 1.6; outline: none; overflow-wrap: anywhere; }
+  & [data-tall] .rich-text { min-height: 28rem; }
+  & [data-tall] .rich-waiting { min-height: 31rem; }
+  /* The empty line for the next words needs less room than a paragraph on the site. */
+  & .rich-text > * + * { margin-top: 1.1rem; }
+  & .rich-text > h2 { margin-top: 2.2rem; font-size: 1.75rem; }
+  & .rich-text > h3 { margin-top: 1.7rem; font-size: 1.3125rem; }
+  & .rich-text > :first-child { margin-top: 0; }
+  & .rich-text .is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: var(--ink-2); pointer-events: none; }
+  & .rich-text li > p + :is(ul, ol) { margin-top: 0.4rem; }
+  & .rich-text blockquote { background: var(--shade); }
+  & .rich-text a { cursor: text; }
+  & .rich-text :is(th, td) { position: relative; min-width: 5rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); }
+  & .rich-text th { background: var(--shade); }
+  & .rich-text .selectedCell { background: var(--recess); }
+  & .rich-text .ProseMirror-gapcursor::after { border-top-color: var(--ink); }
+
+  & .rich-picture { padding: 0.6rem; background: var(--shade); }
+  & .rich-picture img { width: auto; max-width: 100%; height: auto; max-height: 28rem; margin-inline: auto; cursor: grab; }
+  & .rich-picture[data-selected] { outline: 3px solid var(--light); }
+  & .rich-picture[data-waiting] img { opacity: 0.45; }
+  & .rich-picture figcaption { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.5rem; }
+  & .control .rich-picture input { flex: 1; min-width: 0; height: 2.5rem; border-color: transparent; font-size: 1rem; }
+  & .control .rich-picture input:hover { border-color: var(--edge); }
+
+  & .rich-code figcaption { padding-inline: 0.5rem; }
+  & .control .rich-code select { width: auto; height: 2.2rem; padding-inline: 0.5rem; border-color: transparent; background: transparent; font-size: var(--t-note); }
+  & .rich-code option { background: #02222b; }
+  & .rich-code pre code { display: block; padding: 0; background: none; font: inherit; white-space: pre-wrap; }
 }
 
 /* ── Pictures ───────────────────────────────────────────────────────────── */

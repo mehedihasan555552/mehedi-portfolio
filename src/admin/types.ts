@@ -110,6 +110,8 @@ export interface State {
   messages: Message[]
   statistics: Statistics
   visitors: Visitor[]
+  /** The number of readers of each article, by its address. */
+  readers: Record<string, number>
   services: {
     database: { supabase: boolean; where: string }
     files: { supabase: boolean; where: string }
