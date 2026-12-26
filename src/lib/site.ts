@@ -5,6 +5,9 @@ export const assetUrl = (asset: StaticImageData | string) => (typeof asset === '
 
 export const SITE_URL = 'https://mehediswpu.vercel.app'
 
+/** Set by the backend when someone signs in to the admin. */
+export const SESSION_COOKIE = 'portfolio_session'
+
 /** Sections of the home page, in the order they appear. `nav` marks the ones in the header. */
 export const SECTIONS = [
   { id: 'projects', label: 'Work', nav: true },

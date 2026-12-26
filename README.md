@@ -1,16 +1,31 @@
 # Mehedi Hasan: portfolio and admin
 
 Personal site built with Next.js 16 and React 19. Public pages are prerendered as plain HTML and use very little
-JavaScript. Content is edited at `/admin` and stored as one JSON file.
+JavaScript. Content is edited at `/admin`. The [backend](https://github.com/mehedihasan555552/mehedi-portfolio-backend), a Django API in a repository of
+its own, keeps it in Supabase.
+
+```
+Visitor ──> This site (Vercel) ──> prerendered pages
+Admin ────> This site ──────────> Backend (Django) ──> Supabase PostgreSQL
+                                                   └─> Supabase Storage
+```
+
+The browser only talks to this site. `src/proxy.ts` passes API requests on to the backend, so the backend's keys never
+reach a browser. The one exception is a large file: it goes from the admin straight to Supabase, to an address that is
+only valid for that one file.
 
 ## Start
 
+Start the backend first. Its README has the steps. Then:
+
 ```bash
 npm install
+cp .env.example .env.local   # then fill it in
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). Without `API_URL`, the site shows the content that is built in and
+the admin stays closed.
 
 | Command | What it does |
 | --- | --- |
@@ -22,60 +37,52 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Settings
 
-Copy `.env.example` to `.env.local` and fill it in. Set the same values in Vercel.
+Set these in `.env.local` on your computer and as environment variables in Vercel.
 
-| Variable | Needed for |
+| Variable | What it is |
 | --- | --- |
-| `ADMIN_EMAIL` | Signing in to `/admin` and `/visitors` |
-| `ADMIN_PASSWORD` or `ADMIN_PASSWORD_HASH` | Signing in |
-| `ADMIN_SESSION_SECRET` | Signing in. At least 32 random characters, for example from `openssl rand -hex 32` |
-| `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `CONTACT_TO_EMAIL` | Email from the contact form |
-| `CONTENT_GITHUB_TOKEN` | Permanent saves on the live site. Set it in Vercel only: see "Editing content" |
+| `API_URL` | The address of the backend, for example `https://api.example.com` |
+| `API_KEY` | The same value as `API_KEY` in the backend. It proves that a request comes from this site |
+| `SUPABASE_URL` | The same value as in the backend. The site only shows uploaded images from this address |
+
+After changing one of them in Vercel, publish the site again: they are read during the build.
 
 ## Editing content
 
-Open `/admin`, or press ⌘K (Ctrl+K on Windows) on any page and choose "Open the admin". Articles, projects,
-profile and contact details, experience, education, skills and images are all edited there.
+Open `/admin`, or press ⌘K (Ctrl+K on Windows) on any page and choose "Open the admin".
 
-**On your computer**, a save is written to `src/data/local-db.json`. Commit that file and push to publish it.
-Until it exists, the site shows the built-in content in `src/data/defaultDb.ts`, `projects.ts` and `blogs.ts`.
+- **A save is on the site at once.** The backend tells the site which pages changed, and the site builds those again.
+- **Work is never lost.** What you type is kept in the browser until you save it, also when the tab closes. If the
+  session ends, you can sign in again without leaving the page.
+- **Every save makes a version.** The last hundred are kept under "Versions and backup". A deleted entry can be brought
+  back with one click.
+- **Previews are real.** The page next to the form is made with the site's own components.
+- **Images** can be up to 20 MB. They are resized to at most 2000 px, stored as WebP, and stripped of the place and
+  camera details that phones add. Links to stock photos are not shown on the site.
+- **Files** such as PDF, Office documents, ZIP, video and audio can be up to 50 MB.
 
-**On the live site**, a save becomes a commit in this repository, and Vercel rebuilds the site from it. This needs a
-GitHub access token, set up once:
-
-1. [Create the token](https://github.com/settings/personal-access-tokens/new?name=Portfolio+admin&description=Saves+edits+made+in+the+portfolio+admin&expires_in=366&contents=write).
-   The form is already filled in. Under "Repository access", choose "Only select repositories" and pick this one.
-2. In Vercel, open the project's environment variables. Add `CONTENT_GITHUB_TOKEN` with the token as its value, for
-   Production, and tick "Enable access to System Environment Variables".
-3. Redeploy. The Vercel project has to be connected to this repository.
-
-Saves go to the branch the live site is built from. Run `git pull` before working on your computer, so you have them.
-The token lasts a year, and the admin warns you two weeks before it expires. Without a token, the admin still works on
-the live site, but warns that edits do not last.
-
-**Images** can be up to 5 MB, or 4.5 MB on Vercel. They are resized to at most 1600 px, stored as WebP, and stripped of
-camera data.
-Project screenshots and article covers appear on their pages once you upload them. Links to stock photos are not shown.
+⌘S saves, ⌘K finds anything. In the text of an article, ⌘B, ⌘I and ⌘K make bold text, italics and links. An image can be
+pasted or dropped into the text.
 
 **The four system diagrams** on the home page live in `src/data/architecture.ts` and are not part of the admin.
 
-## Visitor log
+## What happens when the backend is down
 
-`/visitors` lists who opened the site. Addresses are shortened before they are stored (203.0.113.7 becomes 203.0.113.x),
-so nobody's full address is ever kept. The log is `src/data/visitors-db.json`, which Git ignores. On Vercel it is kept in
-temporary storage and empties itself regularly.
+Visitors notice nothing: pages are prerendered and stay online. The contact form and the admin say that they cannot reach
+the backend. A build stops with an error, so old content is never published over new content.
 
 ## Where things are
 
 ```
 src/app/(site)/       Public pages and their share images
-src/app/admin/        Admin, with its own Tailwind stylesheet
-src/app/visitors/     Visitor log
-src/app/api/          Sign-in, saving, uploads, contact form, visitor log
-src/app/globals.css   Every style on the public site
-src/components/       Page sections and drawings
-src/data/             Built-in content
-src/lib/              Content, saving, visitor log, Markdown, share images, input checks
+src/app/admin/        The admin's one route and its stylesheet
+src/app/api/          The address that the backend calls after a save
+src/proxy.ts          Passes API requests on to the backend
+src/app/globals.css   Every style on the public site, and the tokens that the admin shares
+src/admin/            Everything the admin is made of
+src/components/       Page sections and drawings, also used by the admin's preview
+src/data/             Built-in content, for running without a backend
+src/lib/              Content, dates, Markdown, share images, input checks
 ```
 
 [DESIGN.md](DESIGN.md) records the design rules. [PRODUCT.md](PRODUCT.md) records who the site is for.

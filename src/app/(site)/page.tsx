@@ -36,7 +36,7 @@ export default async function Home() {
             '@type': 'EducationalOrganization',
             name,
           })),
-          sameAs: [profile.linkedin, profile.github, profile.twitter].filter(url => url !== '#'),
+          sameAs: [profile.linkedin, profile.github, profile.twitter].filter(url => url && url !== '#'),
         }}
       />
       <Hero profile={profile} />

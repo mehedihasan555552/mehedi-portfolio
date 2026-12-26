@@ -128,12 +128,16 @@ export default function Navbar({ name, email, github, linkedin }: Props) {
         </nav>
         <p className="menu-links">
           <a href={`mailto:${email}`}>Email</a>
-          <a href={linkedin} target="_blank" rel="noopener noreferrer">
-            LinkedIn
-          </a>
-          <a href={github} target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>
+          {linkedin && (
+            <a href={linkedin} target="_blank" rel="noopener noreferrer">
+              LinkedIn
+            </a>
+          )}
+          {github && (
+            <a href={github} target="_blank" rel="noopener noreferrer">
+              GitHub
+            </a>
+          )}
         </p>
       </dialog>
 

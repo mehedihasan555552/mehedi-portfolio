@@ -19,10 +19,15 @@ export default function Hero({ profile }: { profile: ProfileData }) {
             <Unbroken>{profile.aboutQuote}</Unbroken>
           </p>
           <p className="hero-role">
-            {profile.currentRole} at{' '}
-            <a href={safeHref(profile.currentCompanyUrl)} target="_blank" rel="noopener noreferrer">
-              {profile.currentCompany}
-            </a>
+            {profile.currentRole}
+            {profile.currentCompany && ' at '}
+            {profile.currentCompanyUrl ? (
+              <a href={safeHref(profile.currentCompanyUrl)} target="_blank" rel="noopener noreferrer">
+                {profile.currentCompany}
+              </a>
+            ) : (
+              profile.currentCompany
+            )}
           </p>
           <div className="actions">
             <a className="button" href="#projects">

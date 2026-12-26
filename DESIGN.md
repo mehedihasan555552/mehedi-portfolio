@@ -24,6 +24,10 @@ colors:
   ink-night: "#e6f3f4"
   ink-2-night: "#a5c4c8"
   light-night: "#f7ca70"
+  opening: "#0c3a47"
+  opening-dim: "#5f93a0"
+  edge: "#5d7f89"
+  edge-night: "#5d8893"
 typography:
   name:
     fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
@@ -68,6 +72,37 @@ typography:
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.65
+  admin-number:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "2.75rem"
+    fontWeight: 500
+    letterSpacing: "-0.03em"
+  admin-title:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "2.125rem"
+    fontWeight: 500
+    lineHeight: 1.12
+    letterSpacing: "-0.025em"
+  admin-heading:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 500
+    lineHeight: 1.25
+  admin-subheading:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 500
+    lineHeight: 1.25
+  admin-body:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  admin-note:
+    fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.4
 rounded:
   none: "0"
   full: "50%"
@@ -139,6 +174,9 @@ Weight 500 for headings and labels, 400 for reading, 600 only for bold text insi
 and space. Running text is at most `--measure` wide (32em, about 72 characters). Code and tables in articles may use the
 full 44rem column.
 
+The admin is a tool, so its sizes are fixed and do not grow with the screen: 2.125rem for a title, 1.5, 1.25 and 1.125rem
+below it, 1.0625rem for reading and typing, 0.9375rem for notes.
+
 ## Layout
 
 - Content is at most 82rem wide, with a fluid gutter from 1.25rem to 4.5rem.
@@ -168,6 +206,18 @@ Interface corners are square. Only icon buttons and portraits are round.
 - **Menu and search:** native `<dialog>`. Search is downloaded the first time it is opened.
 - **Role details:** native `<details>`.
 - **Focus:** a 3 px outline, always visible for keyboard users.
+
+**The admin** (`src/admin/`, `src/app/admin/admin.css`) is the same building seen from the inside:
+
+- **Rail:** stands in the lake. Every part of the admin has an opening of its own shape, and the one you are in is lit.
+- **Sign-in:** a wall with one dark opening. The light goes on while the password is checked.
+- **Thirty days:** each day is an opening in a wall, as tall as its number of visitors, and today is lit. The marble bands
+  are the scale and the water carries the dates.
+- **Rows:** separated by lines, never by boxes. The whole row opens its entry.
+- **Media:** one wall, where each picture is an opening with the width it needs.
+- **Editor:** a form next to the real page. The preview uses the site's own components, never an imitation.
+- **Deleting** happens at once and offers an undo. Only what cannot be undone asks first.
+- Borders of fields use `--edge` (3:1), because the thinner `--line` is too faint to find a field by.
 
 **Motion** is light arriving: the hero opening widens, rays pass through the walls one at a time, and changing theme
 brings night down or day up. Nothing loops. All of it stops for people who ask for reduced motion.

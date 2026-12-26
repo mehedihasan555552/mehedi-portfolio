@@ -24,20 +24,24 @@ export default function Contact({ profile }: { profile: ProfileData }) {
                 <CopyButton text={profile.email} label="Copy" />
               </dd>
             </div>
-            <div>
-              <dt>Phone</dt>
-              <dd>
-                {phones.map(p => (
-                  <a key={p} href={tel(p)}>
-                    {p}
-                  </a>
-                ))}
-              </dd>
-            </div>
-            <div>
-              <dt>Address</dt>
-              <dd>{profile.address}</dd>
-            </div>
+            {phones.length > 0 && (
+              <div>
+                <dt>Phone</dt>
+                <dd>
+                  {phones.map(p => (
+                    <a key={p} href={tel(p)}>
+                      {p}
+                    </a>
+                  ))}
+                </dd>
+              </div>
+            )}
+            {profile.address && (
+              <div>
+                <dt>Address</dt>
+                <dd>{profile.address}</dd>
+              </div>
+            )}
             <div>
               <dt>Local time</dt>
               <dd>

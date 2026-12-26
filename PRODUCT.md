@@ -15,6 +15,7 @@ web
 Engineering leaders, founders and recruiters deciding whether to hire or commission Mehedi Hasan.
 They usually arrive from LinkedIn, GitHub or a CV link, on a laptop or a phone, with a minute or two to spend.
 A second group arrives on a blog article from search and is there to read.
+Mehedi alone uses the admin, mostly on a laptop, to write articles, keep the content current and read messages.
 
 ## Product Purpose
 
@@ -30,13 +31,15 @@ deterministic, observable, and high-throughput production systems."
 
 ## Operating Context
 
-Next.js on Vercel. Content is edited in a password-protected admin at `/admin` that writes a JSON document.
+Next.js on Vercel. Content is edited in a password-protected admin at `/admin`. A Django backend in a second repository
+(`mehedi-portfolio-backend`) keeps it in Supabase: PostgreSQL for the content, Storage for images and files.
 Technical articles are written in Markdown with Python code blocks, tables and lists.
 
 ## Capabilities and Constraints
 
-- Public pages: home, project case studies, blog index, blog articles. Private: `/admin`, `/visitors`.
-- Content must keep coming from the portfolio database so admin edits still appear.
+- Public pages: home, project case studies, blog index, blog articles. Private: `/admin`.
+- Content must keep coming from the backend so admin edits still appear.
+- Public pages are prerendered, so they stay fast and online even while the backend is down.
 - Performance is a requirement, not a preference: small JavaScript, small images, no animation loops.
 - Light and dark themes both exist and must both stay first class.
 
