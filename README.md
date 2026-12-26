@@ -11,8 +11,8 @@ Admin ────> This site ──────────> Backend (Django) �
 ```
 
 The browser only talks to this site. `src/proxy.ts` passes API requests on to the backend, so the backend's keys never
-reach a browser. The one exception is a large file: it goes from the admin straight to Supabase, to an address that
-works once.
+reach a browser. The one exception is a large file: it goes from the admin straight to Supabase, to an address that is
+only valid for that one file.
 
 ## Start
 

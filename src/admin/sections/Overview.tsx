@@ -128,13 +128,15 @@ function FromOldAdmin() {
 }
 
 function NotPermanent() {
-  const { database, files } = useAdmin().state.services
-  if (database.supabase && files.supabase) return null
-  const what = !database.supabase && !files.supabase ? 'Content and files are' : database.supabase ? 'Files are' : 'Content is'
+  const { missing } = useAdmin().state.services
+  if (!missing.length) return null
+  const content = missing.includes('DATABASE_URL')
+  const what = !content ? 'Files are' : missing.length > 1 ? 'Content and files are' : 'Content is'
   return (
     <div className="strip">
       <p>
-        {what} not in Supabase yet, but in a place meant for trying things out ({database.supabase ? files.where : database.where}).
+        {what} not in Supabase yet, but only on the computer that runs the backend. Still missing:{' '}
+        <code>{missing.join(', ')}</code>
       </p>
       <To className="plain" href="/admin/versions">
         How to connect it

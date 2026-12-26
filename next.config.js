@@ -5,6 +5,8 @@ const isDev = process.env.NODE_ENV === 'development'
 const supabase = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL) : null
 const mediaRoot = supabase && new URL('/storage/v1/object/public/', supabase)
 const mediaOrigin = supabase ? ` ${supabase.origin}` : ''
+/** The host name that Supabase has for sending files. The backend uses the same one. */
+const uploadOrigin = mediaOrigin.replace(/^( https:\/\/\w+)\.supabase\.co$/, '$1.storage.supabase.co')
 
 const csp = ({ script = '', connect = '' }) =>
   [
@@ -24,7 +26,7 @@ const csp = ({ script = '', connect = '' }) =>
 const reb2b = ' https://ddwl4m2hdecbv.cloudfront.net'
 const publicCsp = csp({ script: reb2b, connect: reb2b })
 /** Large files go from the admin straight to Supabase, so it is the one other place it may talk to. */
-const adminCsp = csp({ connect: mediaOrigin })
+const adminCsp = csp({ connect: uploadOrigin })
 
 const nextConfig = {
   reactStrictMode: true,

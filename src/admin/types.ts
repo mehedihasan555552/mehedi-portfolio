@@ -50,6 +50,8 @@ export interface Message {
   createdAt: string
   read: boolean
   emailed: boolean
+  /** Why the email was refused. Empty when it was sent, or when email is not set up. */
+  emailProblem: string
 }
 
 export interface Visitor {
@@ -112,6 +114,8 @@ export interface State {
     database: { supabase: boolean; where: string }
     files: { supabase: boolean; where: string }
     email: boolean
+    /** Settings of the backend that are still empty, so something is only kept on its own computer. */
+    missing: string[]
   }
 }
 

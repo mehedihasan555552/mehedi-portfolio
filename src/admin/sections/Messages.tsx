@@ -21,13 +21,19 @@ export default function Messages({ id }: { id?: string }) {
         title="Messages"
         note={messages.length ? `${unread ? `${plural(unread, 'new one', 'new ones')} of ${messages.length}` : `${plural(messages.length, 'message')}, all read`}.` : undefined}
       />
-      {!services.email && (
+      {!services.email ? (
         <div className="strip">
           <p>
             Messages are kept here, but nobody is told about them by email yet. Set <code>RESEND_API_KEY</code>,{' '}
             <code>RESEND_FROM_EMAIL</code> and <code>CONTACT_TO_EMAIL</code> in the backend for that.
           </p>
         </div>
+      ) : (
+        messages[0]?.emailProblem && (
+          <div className="strip">
+            <p>The latest message is here, but it could not be sent to you by email. The reason: {messages[0].emailProblem}</p>
+          </div>
+        )
       )}
       {messages.length ? (
         <div className="inbox-split">
@@ -53,7 +59,7 @@ export default function Messages({ id }: { id?: string }) {
 
 function Reading({ message }: { message: Message }) {
   const { markMessage, removeMessage } = useAdmin()
-  const { id, name, email, subject, body, createdAt, emailed } = message
+  const { id, name, email, subject, body, createdAt, emailed, emailProblem } = message
 
   useEffect(() => {
     if (!message.read) markMessage(id, true)
@@ -80,7 +86,7 @@ function Reading({ message }: { message: Message }) {
         <b>{name}</b> <a href={`mailto:${email}`}>{email}</a>
         <span>
           <When at={createdAt} full />
-          {emailed && ', also sent to you by email'}
+          {emailed ? ', also sent to you by email' : emailProblem && ', not sent to you by email'}
         </span>
       </p>
       <p className="reading-body">{body}</p>

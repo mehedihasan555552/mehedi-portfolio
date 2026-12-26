@@ -68,8 +68,8 @@ export default function Versions() {
 }
 
 function Places() {
-  const { database, files, email } = useAdmin().state.services
-  const connected = database.supabase && files.supabase
+  const { database, files, email, missing } = useAdmin().state.services
+  const moving = missing.includes('DATABASE_URL')
   return (
     <section className="side-part">
       <h2>Where it is kept</h2>
@@ -87,16 +87,16 @@ function Places() {
           <dd>{email ? 'Messages are also sent to you' : 'Not set up'}</dd>
         </div>
       </dl>
-      {!connected && (
+      {missing.length > 0 && (
         <ol className="steps">
-          <li>Download a backup below, so that everything you changed here comes along.</li>
-          <li>Create a project at supabase.com, or open the one you have.</li>
+          {moving && <li>Download a backup below, so that everything you changed here comes along.</li>}
+          <li>Open your project at supabase.com, or create one.</li>
           <li>
-            Put <code>DATABASE_URL</code>, <code>SUPABASE_URL</code> and <code>SUPABASE_SECRET_KEY</code> into the backend’s{' '}
-            <code>.env</code> file. The file says where to find each of them.
+            Put <code>{missing.join(', ')}</code> into the backend’s <code>.env</code> file. The file says where to find{' '}
+            {missing.length > 1 ? 'each of them' : 'it'}.
           </li>
           <li>
-            Run <code>python manage.py setup</code> in the backend and start it again. Then load the backup here.
+            Run <code>python manage.py setup</code> in the backend and start it again.{moving && ' Then load the backup here.'}
           </li>
         </ol>
       )}

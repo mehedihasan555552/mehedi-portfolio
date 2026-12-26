@@ -69,7 +69,15 @@ function Shell() {
   const unread = state.messages.filter(m => !m.read).length
 
   useEffect(() => {
-    document.title = `${unread ? `(${unread}) ` : ''}${labelOf(current) ?? 'Admin'} | Admin`
+    const title = `${unread ? `(${unread}) ` : ''}${labelOf(current) ?? 'Admin'} | Admin`
+    const keep = () => {
+      if (document.title !== title) document.title = title
+    }
+    keep()
+    // While the page starts, Next.js writes the title of the route, sometimes only after this.
+    const watch = new MutationObserver(keep)
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true })
+    return () => watch.disconnect()
   }, [current, unread])
 
   useEffect(() => {

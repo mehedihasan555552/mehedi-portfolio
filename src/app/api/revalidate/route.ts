@@ -21,6 +21,10 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as { pages?: unknown }
   const changed = Array.isArray(body.pages) ? body.pages.filter(isPath) : []
 
+  // What the last rebuild has in hand was read before this save. Stored after it, it would count as new.
+  const run = ++latest
+  await inHand
+
   // The old version of these must never show again, least of all to the person who just saved.
   for (const path of changed) revalidatePath(path)
   // The rest may contain a bit of it, such as a title under "Read next". Those keep answering at once and renew
@@ -28,26 +32,43 @@ export async function POST(request: Request) {
   revalidateTag(CONTENT_TAG, changed.length ? 'max' : { expire: 0 })
 
   // In development, every page is built when it is opened.
-  if (process.env.NODE_ENV === 'production') after(() => rebuild(request.url, changed))
+  if (process.env.NODE_ENV === 'production') after(() => rebuild(request.url, changed, run))
   return Response.json({ ok: true })
 }
 
 let latest = 0
+let inHand: Promise<unknown> = Promise.resolve()
 
 /** Opens every page once, so that none of this work is left for a visitor. A newer save takes over. */
-async function rebuild(origin: string, changed: string[]) {
-  const run = ++latest
-  const open = async (path: string) => {
-    const response = await fetch(new URL(path, origin), { cache: 'no-store' }).catch(() => null)
-    await response?.body?.cancel()
+async function rebuild(origin: string, changed: string[], run: number) {
+  const open = async (paths: string[]) => {
+    if (run !== latest) return
+    inHand = Promise.all(paths.map(path => renew(new URL(path, origin))))
+    await inHand
   }
   // The first page also fetches the new content, which the others then share.
   const [first = '/', ...others] = changed
-  await open(first)
-  await Promise.all(others.map(open))
+  await open([first])
+  await open(others)
 
   const { projects, blogs } = await getPortfolio()
   const all = ['/', '/blog', ...projects.map(p => `/projects/${p.id}`), ...blogs.map(b => `/blog/${b.slug}`), '/search-index', '/sitemap.xml']
   const rest = all.filter(path => path !== first && !others.includes(path))
-  while (rest.length && run === latest) await Promise.all(rest.splice(0, 3).map(open))
+  while (rest.length && run === latest) await open(rest.splice(0, 3))
+}
+
+const isOld = (response: Response) => ['x-nextjs-cache', 'x-vercel-cache'].some(name => response.headers.get(name) === 'STALE')
+
+/** An outdated page answers with its old version once more and is built behind that. This waits for the new one. */
+async function renew(url: URL) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    try {
+      const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(5000) })
+      await response.arrayBuffer() // Cancelling it would never finish: Next.js holds on to a copy.
+      if (!isOld(response)) return
+    } catch {
+      return // The next save must not wait for a page that is stuck.
+    }
+    await new Promise(done => setTimeout(done, 50))
+  }
 }

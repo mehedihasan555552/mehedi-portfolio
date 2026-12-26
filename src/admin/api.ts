@@ -117,10 +117,9 @@ export function upload(file: File, on: OnProgress = () => {}): Promise<Media> {
       return send<Media>('POST', '/api/admin/images', form, {}, on)
     }
     // Other files can be large, so they go straight to Supabase.
-    type Start = { url: string; contentType: string; ticket: string }
+    type Start = { url: string; headers: Record<string, string>; ticket: string }
     const start = await request<Start>('POST', '/admin/uploads', { name: file.name, size: file.size })
-    const headers = { 'Content-Type': start.contentType, 'Cache-Control': 'public, max-age=31536000, immutable' }
-    await send('PUT', start.url, file, headers, on)
+    await send('PUT', start.url, file, start.headers, on)
     return request<Media>('POST', '/admin/uploads/finish', { ticket: start.ticket })
   })
 }
