@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import PostFilter from '@/components/PostFilter'
-import { getPosts } from '@/lib/content'
+import { getPosts, getReaders } from '@/lib/content'
 
 const description =
   'Articles on multi-agent systems, retrieval, tool-using agents, evaluation and scalable Python backends by Md Mehedi Hasan, Senior AI/LLM Engineer.'
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 }
 
 export default async function BlogIndexPage() {
-  const posts = await getPosts()
+  const [posts, readers] = await Promise.all([getPosts(), getReaders()])
   return (
     <div className="wrap page">
       <header className="page-head">
@@ -24,15 +24,17 @@ export default async function BlogIndexPage() {
         </p>
       </header>
       <PostFilter
-        posts={posts.map(({ slug, title, excerpt, category, tags, publishedAt, iso, minutes }) => ({
+        posts={posts.map(({ slug, title, summary, category, tags, iso, day, time, minutes }) => ({
           slug,
           title,
-          excerpt,
+          summary,
           category,
           tags,
-          publishedAt,
           iso,
+          day,
+          time,
           minutes,
+          readers: readers[slug],
         }))}
       />
     </div>

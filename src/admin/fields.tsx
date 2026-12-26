@@ -2,7 +2,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { isCurrent } from '@/lib/career'
-import { monthIn, MONTHS, yearIn } from '@/lib/posts'
+import { momentOf, monthIn, MONTHS, yearIn } from '@/lib/posts'
 import { pickImage } from './dialogs'
 import Icon from './Icon'
 import { isStockPhoto, Thumb, UploadRow, useUploads } from './media'
@@ -15,6 +15,8 @@ export interface Bound<V> {
   value: V
   onChange: (value: V) => void
   problem?: string
+  /** Goes up when the form replaced what was typed: by an earlier draft, by a newer version or by the saved one. */
+  version?: number
 }
 
 interface Labels {
@@ -360,17 +362,16 @@ interface MonthProps {
   label: string
   value: string
   onChange: (value: string) => void
-  needsMonth?: boolean
 }
 
-function MonthAndYear({ label, value, onChange, needsMonth }: MonthProps) {
+function MonthAndYear({ label, value, onChange }: MonthProps) {
   const month = monthIn(value)
   const year = yearIn(value) ?? String(THIS_YEAR)
   const write = (m: number, y: string) => onChange(m < 0 ? y : `${MONTHS[m]} ${y}`)
   return (
     <span className="dates-pair">
       <select aria-label={`${label}, month`} value={month} onChange={e => write(Number(e.target.value), year)}>
-        {(!needsMonth || month < 0) && <option value={-1}>No month</option>}
+        <option value={-1}>No month</option>
         {MONTHS.map((m, i) => (
           <option key={m} value={i}>
             {m}
@@ -387,11 +388,44 @@ function MonthAndYear({ label, value, onChange, needsMonth }: MonthProps) {
   )
 }
 
-export function Month({ value, onChange, problem, label, hint }: Bound<string> & Labels) {
+/** To the minute, because that is what the field for it can show. */
+const toMinute = (moment: Date) => `${moment.toISOString().slice(0, 16)}:00Z`
+
+/** As the field wants it: the time on the clock of whoever sits at the screen. */
+function onTheClock(value: string) {
+  if (!value) return ''
+  const moment = momentOf(value)
+  return new Date(moment.getTime() - moment.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
+/** A day and a time. */
+export function Moment({ name, value, onChange, problem, label, hint }: Bound<string> & Labels) {
   const id = useId()
+  // While "2026" is typed, the field reports the years 0002, 0020 and 0202. So it keeps its own words, and only
+  // shows something else when the value was changed from outside.
+  const [shown, setShown] = useState(() => ({ value, clock: onTheClock(value) }))
+  if (shown.value !== value) setShown({ value, clock: onTheClock(value) })
+  const change = (clock: string) => {
+    const next = clock && toMinute(new Date(clock))
+    setShown({ value: next, clock })
+    onChange(next)
+  }
   return (
-    <Frame {...{ id, label, hint, problem }} group>
-      <MonthAndYear label={label} value={value} onChange={onChange} needsMonth />
+    <Frame {...{ id, label, hint, problem }}>
+      <span className="control-row">
+        <input
+          id={id}
+          name={name}
+          type="datetime-local"
+          max="9999-12-31T23:59"
+          value={shown.clock}
+          onChange={e => change(e.target.value)}
+          {...describe(id, problem, hint)}
+        />
+        <button type="button" className="control-side" onClick={() => onChange(toMinute(new Date()))}>
+          Now
+        </button>
+      </span>
     </Frame>
   )
 }
@@ -420,6 +454,24 @@ export function Period({ value, onChange, problem, label, hint }: Bound<string> 
           />
           Still doing this
         </label>
+      </div>
+    </Frame>
+  )
+}
+
+// ── Colors ───────────────────────────────────────────────────────────────────
+
+export function Swatches({ name, value, onChange, problem, label, hint, choices }: Bound<string> & Labels & { choices: readonly string[] }) {
+  const id = useId()
+  return (
+    <Frame {...{ id, label, hint, problem }} group>
+      <div className="swatches">
+        {choices.map(choice => (
+          <label key={choice} data-paint={choice}>
+            <input type="radio" name={name} value={choice} checked={value === choice} onChange={() => onChange(choice)} />
+            <span>{choice}</span>
+          </label>
+        ))}
       </div>
     </Frame>
   )

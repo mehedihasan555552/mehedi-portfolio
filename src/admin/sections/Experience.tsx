@@ -1,8 +1,8 @@
 'use client'
-import { timeline } from '@/lib/career'
+import { PAINTS, paintsOf, timeline } from '@/lib/career'
 import { useDrafts } from '../drafts'
 import { Editor, formName } from '../Editor'
-import { Area, Lines, Period, Tags, Text, Title } from '../fields'
+import { Area, Lines, Period, Swatches, Tags, Text, Title } from '../fields'
 import { plural } from '../format'
 import Head from '../Head'
 import Icon from '../Icon'
@@ -21,9 +21,11 @@ const EMPTY = {
   description: '',
   highlights: [],
   stack: [],
-  tone: '',
+  color: '',
   updatedAt: '',
 } as unknown as Lists['experiences']
+
+const NEW = -1
 
 export default function Experience({ id }: { id?: string }) {
   return id ? <RoleEditor key={formName('experiences', id)} id={id} /> : <RoleList />
@@ -51,8 +53,8 @@ function RoleList() {
             ))}
           </div>
           <ol className="rows">
-            {roles.map(({ role, current, slot }) => (
-              <li key={role.id} className="row">
+            {roles.map(({ role, current, paint, slot }) => (
+              <li key={role.id} className="row" data-paint={paint}>
                 <div className="row-main">
                   <h2>
                     <To href={editHref('experiences', role)}>{role.role}</To>
@@ -63,7 +65,7 @@ function RoleList() {
                   </p>
                 </div>
                 <div className="years-track" aria-hidden="true">
-                  <span className={current ? 'slot slot-lit' : 'slot'} style={slot} />
+                  <span className={current ? 'pane pane-lit' : 'pane'} style={slot} />
                 </div>
                 <div className="row-tools">
                   <button type="button" className="tool" aria-label={`Delete “${role.role}” at ${role.company}`} onClick={() => remove('experiences', role)}>
@@ -82,6 +84,7 @@ function RoleList() {
 }
 
 function RoleEditor({ id }: { id: string }) {
+  const { experiences } = useAdmin().state.content
   return (
     <Editor
       kind="experiences"
@@ -93,7 +96,7 @@ function RoleEditor({ id }: { id: string }) {
         company: e.company.trim() ? '' : 'Name the company.',
       })}
     >
-      {({ bind }) => (
+      {({ draft, bind }) => (
         <div className="form-split">
           <div className="form-main">
             <Title {...bind('role')} label="Role" large autoFocus={id === 'new'} />
@@ -110,6 +113,13 @@ function RoleEditor({ id }: { id: string }) {
             <Text {...bind('company')} label="Company" />
             <Text {...bind('companyUrl')} label="Company’s website" type="url" inputMode="url" placeholder="https://" optional />
             <Period {...bind('period')} label="When" />
+            <Swatches
+              {...bind('color')}
+              // Shows the one that the site would take.
+              value={draft.color || paintsOf(draft.id ? experiences : [...experiences, { id: NEW }]).get(draft.id ?? NEW)!}
+              label="Color"
+              choices={PAINTS}
+            />
             <Text {...bind('location')} label="Where" placeholder="Dhaka, BD · Hybrid" optional />
             <Text
               {...bind('type')}

@@ -1,6 +1,7 @@
 'use client'
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
+import { showReaders } from './Readers'
 
 const VISITOR_ID_KEY = 'mehedi_unique_visitor_id_v1'
 const VISITOR_SESSION_KEY = 'mehedi_visitor_session_logged'
@@ -56,6 +57,8 @@ export default function VisitorTracker() {
     if (pathname.startsWith('/admin') || pathname.startsWith('/visitors')) {
       return
     }
+    // Search engines and tests read the pages too, but they are not readers.
+    if (navigator.webdriver || /bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent)) return
 
     let visitorId = ''
     let isNewSession = false
@@ -84,7 +87,7 @@ export default function VisitorTracker() {
       } catch {}
 
       try {
-        await fetch('/api/visits', {
+        const response = await fetch('/api/visits', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -95,6 +98,8 @@ export default function VisitorTracker() {
             referrer: refHost,
           }),
         })
+        const { readers } = await response.json()
+        if (readers) showReaders(readers)
       } catch {}
     }
 

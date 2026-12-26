@@ -28,6 +28,18 @@ colors:
   opening-dim: "#5f93a0"
   edge: "#5d7f89"
   edge-night: "#5d8893"
+  clay: "#d97b5c"
+  sky: "#7fcdf2"
+  rose: "#f6aebd"
+  leaf: "#7dbf73"
+  iris: "#a78cdb"
+  lime: "#cfe58c"
+  clay-night: "#9a5340"
+  sky-night: "#2d6a96"
+  rose-night: "#84375f"
+  leaf-night: "#17553a"
+  iris-night: "#4a2c7c"
+  lime-night: "#62601a"
 typography:
   name:
     fontFamily: "Jost, Futura, 'Century Gothic', system-ui, sans-serif"
@@ -146,7 +158,7 @@ The two themes are one building at two times of day, not one design with its col
 
 **Key characteristics:**
 
-- Three colour roles, one typeface, square corners.
+- Three colour roles, one typeface, square corners. Only the walls in Experience are painted.
 - Every drawing is SVG or CSS written into the page. There is no canvas, no 3D library and no animation library.
 - Drawings carry information. Wall thickness is time spent, bar position is dates, and a lit opening is something current.
 
@@ -160,10 +172,18 @@ Cool concrete and deep water, with one warm light.
 - **Light** (`light`): whatever is active, current or chosen.
 - **Band** (`band`): the 3 px marble line between sections, after the bands cast into the original building.
 
+- **Paints** (`clay`, `sky`, `rose`, `leaf`, `iris`, `lime`): the walls of the roles in Experience. A role
+  keeps its paint, which is chosen in the admin.
+
 **The One Light Rule.** Amber marks active, current or chosen things and nothing else. If two unrelated things on a
 screen are amber, one of them is wrong.
 
-Body text is at least 5.5:1 against its background in both themes.
+**The One Room Rule.** Paint stays in Experience. It says which role something belongs to, and nothing else. On the time line
+a current role shines in the colour of its wall, and a past one is dimmed. The opening in the wall follows the One Light Rule.
+
+Body text is at least 5.5:1 against its background in both themes. Text on a painted wall is at least 5.2:1, small notes on a
+bar of the time line 4.7:1. Neighbouring paints stay apart for people who see colours differently, and every paint has an
+opening of its own shape, so colour is never the only sign.
 
 ## Typography
 
@@ -204,7 +224,10 @@ Interface corners are square. Only icon buttons and portraits are round.
 - **Links in text:** underlined. The underline turns amber on hover.
 - **Tabs:** a radio group, so they work from the keyboard and without JavaScript.
 - **Menu and search:** native `<dialog>`. Search is downloaded the first time it is opened.
-- **Role details:** native `<details>`.
+- **Time line** (Experience): one long opening in the wall. Each role is a pane, as long as the role was, with its name in or
+  beside it, and leads to its wall below.
+- **Roles:** a painted wall with the dates and an opening, and a room in a light tint of the same paint. Above 64rem the wall
+  reaches the left edge of the screen and everything a role has to say is visible. Below, the points are a native `<details>`.
 - **Focus:** a 3 px outline, always visible for keyboard users.
 
 **The admin** (`src/admin/`, `src/app/admin/admin.css`) is the same building seen from the inside:
@@ -215,7 +238,8 @@ Interface corners are square. Only icon buttons and portraits are round.
   are the scale and the water carries the dates.
 - **Rows:** separated by lines, never by boxes. The whole row opens its entry.
 - **Media:** one wall, where each picture is an opening with the width it needs.
-- **Editor:** a form next to the real page. The preview uses the site's own components, never an imitation.
+- **Editor:** a form next to the real page. The preview uses the site's own components, never an imitation. Long texts are
+  written in the site's own type, under a toolbar that stays in reach. The styles that are on at the cursor are lit.
 - **Deleting** happens at once and offers an undo. Only what cannot be undone asks first.
 - Borders of fields use `--edge` (3:1), because the thinner `--line` is too faint to find a field by.
 
@@ -235,6 +259,7 @@ brings night down or day up. Nothing loops. All of it stops for people who ask f
 ### Don't:
 
 - **Don't** add gradients as decoration, frosted glass, glows, floating cards or rounded corners.
+- **Don't** use a paint outside Experience, or amber as a paint.
 - **Don't** use stock photographs. A project or article shows a photo only if it is really of that work.
 - **Don't** add small capital labels above headings, or number the sections.
 - **Don't** state a figure, client or quote that is not already in the content.

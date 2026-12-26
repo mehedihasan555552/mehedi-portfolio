@@ -26,6 +26,7 @@ import { signOut } from './signOut'
 import { AdminProvider, useAdmin } from './store'
 import { Toaster } from './toast'
 import type { State } from './types'
+import { prepareEditor } from './Writing'
 
 const Palette = dynamic(() => import('@/components/Palette'), { ssr: false })
 
@@ -88,6 +89,11 @@ function Shell() {
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
+  }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(prepareEditor, 1500)
+    return () => clearTimeout(timer)
   }, [])
 
   // A file that is dropped next to a field would open in place of the admin.

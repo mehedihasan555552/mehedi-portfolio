@@ -219,6 +219,17 @@ export function ElevationDefs() {
   )
 }
 
+/** Openings in a wall of any size and color. `id` has to be different for every wall on a page. */
+export function Openings({ id, openings, lit, ...svg }: { id: string; openings: Opening[]; lit?: boolean } & React.ComponentProps<'svg'>) {
+  return (
+    <svg {...svg} aria-hidden="true" focusable="false">
+      {openings.map((o, i) => (
+        <Hole key={i} o={{ ...o, lit }} id={`${id}-${i}`} />
+      ))}
+    </svg>
+  )
+}
+
 export default function Elevation({
   id,
   flat = false,

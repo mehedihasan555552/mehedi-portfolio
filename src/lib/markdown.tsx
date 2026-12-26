@@ -1,93 +1,32 @@
 import { getImageProps } from 'next/image'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import CodeBlock from '@/components/CodeBlock'
+import { wordsOf, type Block, type Inline } from '@/lib/blocks'
 import { isOwnImage, safeHref, safeImageSrc } from '@/lib/sanitize'
 
 /**
- * Renders article Markdown on the server, so none of this reaches the browser as JavaScript.
+ * Draws a text on the server, so none of this reaches the browser as JavaScript.
  * Output is React nodes, never raw HTML.
  */
-type Block =
-  | { type: 'heading'; level: 2 | 3; text: string; id: string }
-  | { type: 'code'; lang: string; code: string }
-  | { type: 'list'; ordered: boolean; items: string[] }
-  | { type: 'table'; head: string[]; rows: string[][] }
-  | { type: 'quote'; text: string }
-  | { type: 'text'; text: string }
 
-const BULLET = /^[-*]\s+/
-const NUMBER = /^\d+\.\s+/
-const HEADING = /^(#{1,4})\s+(.+)$/
-const TABLE_RULE = /^\|[\s:|-]+\|?$/
-
-const plain = (text: string) => text.replace(/`([^`]+)`/g, '$1').replace(/\*+/g, '')
-const cells = (line: string) => line.replace(/^\||\|$/g, '').split('|').map(c => c.trim())
-
-export function parseMarkdown(source: string): Block[] {
-  const lines = source.trim().split('\n')
-  const blocks: Block[] = []
+/** The address of each heading. Two headings with the same words get different ones. */
+function headingIds(blocks: Block[]) {
+  const ids = new Map<Block, string>()
   const used = new Map<string, number>()
-  let i = 0
-
-  const takeWhile = (test: (line: string) => boolean) => {
-    const taken: string[] = []
-    while (i < lines.length && test(lines[i].trim())) taken.push(lines[i++].trim())
-    return taken
+  for (const block of blocks) {
+    if (block.type !== 'heading') continue
+    const slug = wordsOf(block.children).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section'
+    const seen = used.get(slug) ?? 0
+    used.set(slug, seen + 1)
+    ids.set(block, seen ? `${slug}-${seen + 1}` : slug)
   }
-  const startsBlock = (line: string) =>
-    !line || line.startsWith('```') || line === '---' || line.startsWith('> ') || line.startsWith('|') ||
-    HEADING.test(line) || BULLET.test(line) || NUMBER.test(line)
-
-  while (i < lines.length) {
-    const line = lines[i].trim()
-
-    if (line.startsWith('```')) {
-      const code: string[] = []
-      i++
-      while (i < lines.length && !lines[i].trim().startsWith('```')) code.push(lines[i++])
-      i++
-      blocks.push({ type: 'code', lang: line.slice(3).trim() || 'text', code: code.join('\n') })
-      continue
-    }
-
-    const heading = line.match(HEADING)
-    if (heading) {
-      const text = heading[2].trim()
-      const slug = plain(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section'
-      const seen = used.get(slug) ?? 0
-      used.set(slug, seen + 1)
-      blocks.push({
-        type: 'heading',
-        level: heading[1].length <= 2 ? 2 : 3,
-        text,
-        id: seen ? `${slug}-${seen + 1}` : slug,
-      })
-      i++
-    } else if (BULLET.test(line) || NUMBER.test(line)) {
-      const marker = BULLET.test(line) ? BULLET : NUMBER
-      blocks.push({
-        type: 'list',
-        ordered: marker === NUMBER,
-        items: takeWhile(l => marker.test(l)).map(l => l.replace(marker, '')),
-      })
-    } else if (line.startsWith('|') && TABLE_RULE.test(lines[i + 1]?.trim() ?? '')) {
-      const [head, , ...rows] = takeWhile(l => l.startsWith('|')).map(cells)
-      blocks.push({ type: 'table', head, rows })
-    } else if (line.startsWith('> ')) {
-      blocks.push({ type: 'quote', text: takeWhile(l => l.startsWith('>')).map(l => l.replace(/^>\s?/, '')).join(' ') })
-    } else if (!line || line === '---') {
-      // Rules only separated sections that already have headings.
-      i++
-    } else {
-      const text = [lines[i++].trim(), ...takeWhile(l => !startsBlock(l))]
-      blocks.push({ type: 'text', text: text.join(' ') })
-    }
-  }
-  return blocks
+  return ids
 }
 
 export const contentsOf = (blocks: Block[]) =>
-  blocks.flatMap(b => (b.type === 'heading' && b.level === 2 ? [{ id: b.id, text: plain(b.text) }] : []))
+  [...headingIds(blocks)].flatMap(([block, id]) =>
+    block.type === 'heading' && block.level === 2 ? [{ id, text: wordsOf(block.children) }] : []
+  )
 
 /** The admin writes an image's size after its address, as in photo.webp#1600x900. */
 const SIZE = /#(\d+)x(\d+)$/
@@ -108,86 +47,92 @@ function Picture({ src, alt }: { src: string; alt: string }) {
   return <img {...sized} loading="lazy" decoding="async" />
 }
 
-/** Code spans come first, so an example like `![img](https://…)` is shown and never loaded. */
-const INLINE = /(`[^`]+`)|(!\[[^\]]*\]\([^)\s]+\))|(\[[^\]]+\]\([^)\s]+\))|(\*\*.+?\*\*)|(\*[^*\s][^*]*\*)|(~~[^~]+~~)/g
-
-function inline(text: string): ReactNode[] {
-  const out: ReactNode[] = []
-  let last = 0
-  for (const match of text.matchAll(INLINE)) {
-    const [token, code, image, link, bold, italic, strike] = match
-    if (match.index > last) out.push(text.slice(last, match.index))
-    last = match.index + token.length
-    const key = match.index
-
-    if (code) out.push(<code key={key}>{code.slice(1, -1)}</code>)
-    else if (bold) out.push(<strong key={key}>{inline(bold.slice(2, -2))}</strong>)
-    else if (italic) out.push(<em key={key}>{inline(italic.slice(1, -1))}</em>)
-    else if (strike) out.push(<s key={key}>{inline(strike.slice(2, -2))}</s>)
-    else if (image) {
-      const [, alt, url] = image.match(/^!\[([^\]]*)\]\((.+)\)$/)!
-      const src = safeImageSrc(url, '')
-      out.push(src ? <Picture key={key} src={src} alt={alt} /> : alt)
-    } else if (link) {
-      const [, label, url] = link.match(/^\[([^\]]+)\]\((.+)\)$/)!
-      const href = safeHref(url, { allowHash: true, allowMailto: true })
-      const external = /^https?:/.test(href)
-      out.push(
-        href === '#' ? (
-          label
-        ) : (
+function draw(children: Inline[]): ReactNode[] {
+  return children.map((part, key) => {
+    switch (part.type) {
+      case 'text':
+        return part.text
+      case 'code':
+        return <code key={key}>{part.text}</code>
+      case 'bold':
+        return <strong key={key}>{draw(part.children)}</strong>
+      case 'italic':
+        return <em key={key}>{draw(part.children)}</em>
+      case 'strike':
+        return <s key={key}>{draw(part.children)}</s>
+      case 'break':
+        return <br key={key} />
+      case 'image': {
+        const src = safeImageSrc(part.src, '')
+        return src ? <Picture key={key} src={src} alt={part.alt} /> : part.alt
+      }
+      case 'link': {
+        const href = safeHref(part.href, { allowHash: true, allowMailto: true })
+        const external = /^https?:/.test(href)
+        if (href === '#') return <Fragment key={key}>{draw(part.children)}</Fragment>
+        return (
           <a key={key} href={href} {...(external && { target: '_blank', rel: 'noopener noreferrer' })}>
-            {inline(label)}
+            {draw(part.children)}
           </a>
         )
-      )
+      }
     }
-  }
-  if (last < text.length) out.push(text.slice(last))
-  return out
+  })
+}
+
+/** An item is usually one line. Only what follows it, such as a list inside the list, is a block of its own. */
+function Item({ blocks: [first, ...rest] }: { blocks: Block[] }) {
+  if (first?.type !== 'text') return <li>{first && <Markdown blocks={[first, ...rest]} />}</li>
+  return (
+    <li>
+      {draw(first.children)}
+      {rest.length > 0 && <Markdown blocks={rest} />}
+    </li>
+  )
 }
 
 export function Markdown({ blocks }: { blocks: Block[] }) {
-  return blocks.map((b, i) => {
-    switch (b.type) {
+  const ids = headingIds(blocks)
+  return blocks.map((block, key) => {
+    switch (block.type) {
       case 'heading': {
-        const Tag = b.level === 2 ? 'h2' : 'h3'
+        const Tag = block.level === 2 ? 'h2' : 'h3'
         return (
-          <Tag key={i} id={b.id}>
-            {inline(b.text)}
+          <Tag key={key} id={ids.get(block)}>
+            {draw(block.children)}
           </Tag>
         )
       }
       case 'code':
-        return <CodeBlock key={i} code={b.code} lang={b.lang} />
+        return <CodeBlock key={key} code={block.code} lang={block.lang} />
       case 'list': {
-        const Tag = b.ordered ? 'ol' : 'ul'
-        return (
-          <Tag key={i}>
-            {b.items.map((item, n) => (
-              <li key={n}>{inline(item)}</li>
-            ))}
-          </Tag>
+        const items = block.items.map((item, n) => <Item key={n} blocks={item} />)
+        return block.ordered ? (
+          <ol key={key} start={block.start === 1 ? undefined : block.start}>
+            {items}
+          </ol>
+        ) : (
+          <ul key={key}>{items}</ul>
         )
       }
       case 'table':
         return (
-          <div key={i} className="table" tabIndex={0} role="region" aria-label="Table">
+          <div key={key} className="table" tabIndex={0} role="region" aria-label="Table">
             <table>
               <thead>
                 <tr>
-                  {b.head.map((h, n) => (
+                  {block.head.map((cell, n) => (
                     <th key={n} scope="col">
-                      {inline(h)}
+                      {draw(cell)}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {b.rows.map((row, r) => (
+                {block.rows.map((row, r) => (
                   <tr key={r}>
                     {row.map((cell, n) => (
-                      <td key={n}>{inline(cell)}</td>
+                      <td key={n}>{draw(cell)}</td>
                     ))}
                   </tr>
                 ))}
@@ -197,12 +142,12 @@ export function Markdown({ blocks }: { blocks: Block[] }) {
         )
       case 'quote':
         return (
-          <blockquote key={i}>
-            <p>{inline(b.text)}</p>
+          <blockquote key={key}>
+            <Markdown blocks={block.children} />
           </blockquote>
         )
       default:
-        return <p key={i}>{inline(b.text)}</p>
+        return <p key={key}>{draw(block.children)}</p>
     }
   })
 }

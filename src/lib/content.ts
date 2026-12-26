@@ -37,3 +37,17 @@ async function loadContent(): Promise<PortfolioDatabase> {
 export const getPortfolio = cache(loadContent)
 
 export const getPosts = cache(async () => inOrder((await getPortfolio()).blogs))
+
+/** The number of readers of each article, by its address. A page never fails because of it. */
+export const getReaders = cache(async (): Promise<Record<string, number>> => {
+  const { API_URL, API_KEY = '' } = process.env
+  if (!API_URL) return {}
+  const response = await fetch(new URL('/api/readers', API_URL), {
+    headers: { 'x-api-key': API_KEY },
+    next: { revalidate: RECHECK },
+  }).catch(cause => {
+    if ('digest' in cause) throw cause
+    return null
+  })
+  return response?.ok ? response.json() : {}
+})

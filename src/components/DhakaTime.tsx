@@ -1,7 +1,8 @@
 'use client'
 import { useSyncExternalStore } from 'react'
+import { TIME_ZONE } from '@/lib/site'
 
-const format = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dhaka' })
+const format = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TIME_ZONE })
 
 function subscribe(onChange: () => void) {
   const id = setInterval(onChange, 15_000)

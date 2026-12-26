@@ -5,6 +5,9 @@ export const assetUrl = (asset: StaticImageData | string) => (typeof asset === '
 
 export const SITE_URL = 'https://mehediswpu.vercel.app'
 
+/** Dates and times on the site are the ones of its owner. */
+export const TIME_ZONE = 'Asia/Dhaka'
+
 /** Set by the backend when someone signs in to the admin. */
 export const SESSION_COOKIE = 'portfolio_session'
 

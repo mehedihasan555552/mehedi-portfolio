@@ -3,7 +3,7 @@ import type { Post } from '@/lib/posts'
 import Icon from './Icon'
 import PostRow from './PostRow'
 
-export default function BlogSection({ posts }: { posts: Post[] }) {
+export default function BlogSection({ posts, readers }: { posts: Post[]; readers: Record<string, number> }) {
   if (!posts.length) return null
   return (
     <section id="blog" className="section" aria-labelledby="blog-title">
@@ -17,7 +17,7 @@ export default function BlogSection({ posts }: { posts: Post[] }) {
         </div>
         <ul className="posts">
           {posts.slice(0, 5).map(p => (
-            <PostRow key={p.slug} post={p} />
+            <PostRow key={p.slug} post={p} readers={readers[p.slug]} />
           ))}
         </ul>
       </div>

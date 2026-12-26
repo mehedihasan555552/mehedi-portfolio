@@ -2,21 +2,21 @@
 import Link from 'next/link'
 import { useDeferredValue, useMemo, useState } from 'react'
 import Icon from './Icon'
-import type { PostSummary } from './PostRow'
+import { PostDate, PostFacts, type PostSummary } from './PostRow'
 import Unbroken from './Unbroken'
 
-type Item = PostSummary & { excerpt: string; tags: string[] }
+type Item = PostSummary & { summary: string; tags: string[]; readers?: number }
 
 export default function PostFilter({ posts }: { posts: Item[] }) {
   const [query, setQuery] = useState('')
   const [topic, setTopic] = useState('')
   const needle = useDeferredValue(query.trim().toLowerCase())
-  const topics = useMemo(() => [...new Set(posts.map(p => p.category))].sort(), [posts])
+  const topics = useMemo(() => [...new Set(posts.map(p => p.category).filter(Boolean))].sort(), [posts])
 
   const shown = posts.filter(
     p =>
       (!topic || p.category === topic) &&
-      (!needle || `${p.title} ${p.excerpt} ${p.category} ${p.tags.join(' ')}`.toLowerCase().includes(needle))
+      (!needle || `${p.title} ${p.summary} ${p.category} ${p.tags.join(' ')}`.toLowerCase().includes(needle))
   )
 
   return (
@@ -50,18 +50,16 @@ export default function PostFilter({ posts }: { posts: Item[] }) {
         <ul className="posts posts-full">
           {shown.map(p => (
             <li key={p.slug} className="post-row">
-              <time dateTime={p.iso}>{p.publishedAt}</time>
+              <PostDate post={p} />
               <div>
                 <h2>
                   <Link href={`/blog/${p.slug}`}>
                     <Unbroken>{p.title}</Unbroken>
                   </Link>
                 </h2>
-                <p>
-                  {p.category} <span aria-hidden="true">·</span> {p.minutes} min read
-                </p>
+                <PostFacts post={p} readers={p.readers} />
               </div>
-              <p className="post-excerpt">{p.excerpt}</p>
+              <p className="post-excerpt">{p.summary}</p>
             </li>
           ))}
         </ul>

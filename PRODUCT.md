@@ -33,13 +33,14 @@ deterministic, observable, and high-throughput production systems."
 
 Next.js on Vercel. Content is edited in a password-protected admin at `/admin`. A Django backend in a second repository
 (`mehedi-portfolio-backend`) keeps it in Supabase: PostgreSQL for the content, Storage for images and files.
-Technical articles are written in Markdown with Python code blocks, tables and lists.
+Articles are written in a visual editor, with headings, lists, tables, pictures and code. They are stored as Markdown.
 
 ## Capabilities and Constraints
 
 - Public pages: home, project case studies, blog index, blog articles. Private: `/admin`.
 - Content must keep coming from the backend so admin edits still appear.
 - Public pages are prerendered, so they stay fast and online even while the backend is down.
+- An article shows its date, its time in Dhaka and how many people have read it.
 - Performance is a requirement, not a preference: small JavaScript, small images, no animation loops.
 - Light and dark themes both exist and must both stay first class.
 

@@ -2,7 +2,7 @@
 import Elevation from '@/components/Elevation'
 import { keepDraft, readDraft, useDrafts } from '../drafts'
 import { Editor, formName } from '../Editor'
-import { Area, checkFigures, Figures, Lines, Picture, Pictures, Tags, Text, Title } from '../fields'
+import { checkFigures, Figures, Lines, Picture, Pictures, Tags, Text, Title } from '../fields'
 import { plural } from '../format'
 import Head from '../Head'
 import Icon from '../Icon'
@@ -11,6 +11,7 @@ import { To } from '../navigation'
 import Sortable from '../Sortable'
 import { useAdmin } from '../store'
 import type { Lists } from '../types'
+import Writing from '../Writing'
 import Address from './Address'
 
 type Project = Lists['projects']
@@ -125,8 +126,21 @@ function ProjectEditor({ id }: { id: string }) {
           <div className="form-main">
             <Title {...bind('title')} label="Title" large autoFocus={id === 'new'} />
             <Title {...bind('tagline')} label="Subtitle" hint="Under the title, and in the list on the home page." optional />
-            <Area {...bind('description')} label="Summary" rows={3} hint="On the home page when it is one of the first three, and in search engines." />
-            <Area {...bind('longDescription')} label="The whole story" rows={7} hint="On the project’s own page. An empty line starts a new paragraph." optional />
+            <Writing
+              {...bind('description')}
+              label="Summary"
+              hint="The home page and search engines show how it begins. The project’s own page shows all of it, unless you write the whole story below."
+              placeholder="What is it, and what is it good for?"
+              follow={!draft.longDescription.trim()}
+            />
+            <Writing
+              {...bind('longDescription')}
+              label="The whole story"
+              hint="On the project’s own page."
+              placeholder="How it came about, how it works and what came of it. Drop a picture where you want it."
+              follow
+              optional
+            />
             <Lines {...bind('highlights')} label="What it does" add="Add a point" optional />
             <Figures {...bind('stats')} label="Figures" hint="The first two also stand on the home page." optional />
             <Pictures {...bind('gallery')} label="More pictures" hint="At the end of the project’s page." optional />

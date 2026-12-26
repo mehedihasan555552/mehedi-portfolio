@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { ProjectItem } from '@/data/defaultDb'
+import { beginningOf } from '@/lib/blocks'
 import Elevation from './Elevation'
 import Icon from './Icon'
 import Unbroken from './Unbroken'
@@ -31,7 +32,7 @@ export default function Projects({ projects }: { projects: ProjectItem[] }) {
               <h3>
                 <Unbroken>{p.title}</Unbroken>
               </h3>
-              <p>{p.description}</p>
+              <p>{beginningOf(p.description, 240, p.title)}</p>
               <dl className="figures">
                 {p.stats.slice(0, 2).map(s => (
                   <div key={s.label}>
