@@ -777,8 +777,9 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 .article-head { max-width: 60rem; }
 .article-head h1 { font-size: clamp(2.25rem, 1.6rem + 2.7vw, 3.75rem); }
 .byline { display: flex; align-items: center; gap: 0.95rem; margin-top: 1.75rem; line-height: 1.4; }
-.byline p, .byline span { display: block; }
-.byline span { color: var(--ink-2); font-size: var(--t-small); }
+/* Only the two lines are blocks. The number of readers is a part of the second one. */
+.byline p, .byline p > span { display: block; }
+.byline p > span { color: var(--ink-2); font-size: var(--t-small); }
 .thumb { width: 3rem; height: 3rem; border-radius: 50%; object-fit: cover; }
 
 .cover { display: block; margin-top: 2rem; }
