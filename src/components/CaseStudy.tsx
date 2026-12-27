@@ -2,24 +2,37 @@ import { getImageProps } from 'next/image'
 import Link from 'next/link'
 import type { ProjectItem } from '@/data/defaultDb'
 import { parseMarkdown } from '@/lib/blocks'
+import { repoIn } from '@/lib/github'
 import { Markdown } from '@/lib/markdown'
+import { liveOf } from '@/lib/projects'
+import { contentsOf } from '@/lib/readme'
 import { isOwnImage, safeHref, safeImageSrc } from '@/lib/sanitize'
-import { SITE_URL } from '@/lib/site'
+import Contents from './Contents'
 import Elevation from './Elevation'
 import Icon from './Icon'
+import Readme, { type ReadmeProps } from './Readme'
 import Unbroken from './Unbroken'
 
+interface Props extends Partial<ReadmeProps> {
+  project: ProjectItem
+  next?: ProjectItem
+}
+
 /** The page of one project. The admin's preview shows the same thing. */
-export default function CaseStudy({ project, next }: { project: ProjectItem; next?: ProjectItem }) {
-  const live = safeHref(project.live)
+export default function CaseStudy({ project, next, readme: found, Diagram }: Props) {
+  // Some repositories have a README with nothing but a title.
+  const readme = found?.parts.length ? found : null
+  const live = liveOf(project)
   const github = safeHref(project.github)
-  const hasLive = live !== '#' && !live.startsWith(SITE_URL)
   const images = [...new Set([project.image, ...project.gallery])].filter(isOwnImage)
   const facts = [
     ...project.stats,
     { label: 'Category', value: project.category },
     { label: 'Year', value: project.year },
   ].filter(f => f.value)
+  const contents = readme ? contentsOf(readme.parts) : []
+  // A README begins with a summary of its own.
+  const story = project.longDescription || (readme ? '' : project.description)
 
   return (
     <article className="case">
@@ -32,27 +45,48 @@ export default function CaseStudy({ project, next }: { project: ProjectItem; nex
             <h1>
               <Unbroken>{project.title}</Unbroken>
             </h1>
-            <p className="lead">
-              <Unbroken>{project.tagline}</Unbroken>
-            </p>
+            {project.tagline && (
+              <p className="lead">
+                <Unbroken>{project.tagline}</Unbroken>
+              </p>
+            )}
+            {(live || github !== '#') && (
+              <div className="actions">
+                {live && (
+                  <a className="button" href={live} target="_blank" rel="noopener noreferrer">
+                    Open the live site <Icon name="out" />
+                  </a>
+                )}
+                {github !== '#' && (
+                  <a className="button button-quiet" href={github} target="_blank" rel="noopener noreferrer">
+                    <Icon name="github" /> {repoIn(github) ? 'View on GitHub' : 'More on GitHub'}
+                  </a>
+                )}
+              </div>
+            )}
           </div>
           <Elevation id={project.id} />
         </div>
       </header>
 
-      <div className="wrap case-grid">
-        <div className="prose">
-          <Markdown blocks={parseMarkdown(project.longDescription || project.description)} />
-          {project.highlights.length > 0 && (
-            <>
-              <h2>What it does</h2>
-              <ul>
-                {project.highlights.map(h => (
-                  <li key={h}>{h}</li>
-                ))}
-              </ul>
-            </>
+      <div className="wrap case-grid" data-readme={readme ? '' : undefined}>
+        <div className="case-main">
+          {(story || project.highlights.length > 0) && (
+            <div className="prose">
+              <Markdown blocks={parseMarkdown(story)} />
+              {project.highlights.length > 0 && (
+                <>
+                  <h2>What it does</h2>
+                  <ul>
+                    {project.highlights.map(h => (
+                      <li key={h}>{h}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
           )}
+          {readme && <Readme readme={readme} Diagram={Diagram} />}
         </div>
 
         <aside className="case-side">
@@ -67,21 +101,12 @@ export default function CaseStudy({ project, next }: { project: ProjectItem; nex
           {project.tech.length > 0 && (
             <>
               <h2>Built with</h2>
-              <p>{project.tech.join(', ')}</p>
+              <p>
+                <Unbroken>{project.tech.join(', ')}</Unbroken>
+              </p>
             </>
           )}
-          <div className="actions">
-            {hasLive && (
-              <a className="button" href={live} target="_blank" rel="noopener noreferrer">
-                Open the live site <Icon name="out" />
-              </a>
-            )}
-            {github !== '#' && (
-              <a className="button button-quiet" href={github} target="_blank" rel="noopener noreferrer">
-                View on GitHub <Icon name="out" />
-              </a>
-            )}
-          </div>
+          {contents.length > 1 && <Contents items={contents} />}
         </aside>
       </div>
 

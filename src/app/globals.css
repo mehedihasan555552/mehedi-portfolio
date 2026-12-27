@@ -419,7 +419,25 @@ dialog::backdrop { background: rgb(0 19 28 / 0.62); }
 a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { transform: translateX(5px); }
 :is(.room, .index-row, .next-case):hover .el-in { fill: var(--light); }
 
-.index { margin-top: clamp(2.5rem, 5vw, 4rem); }
+/* Projects with a picture. It is seen through an opening, and the light goes on for the one in hand. */
+.group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 2rem; margin-top: clamp(3.5rem, 7vw, 6rem); }
+.group-head h3 { font-size: clamp(1.625rem, 1.4rem + 1.1vw, 2.25rem); }
+.group-head a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; }
+.views { display: grid; gap: 2.75rem clamp(1.5rem, 3vw, 3rem); margin-top: clamp(1.5rem, 3vw, 2.25rem); }
+.view { display: grid; align-content: start; gap: 1.15rem; text-decoration: none; }
+.view-opening { overflow: hidden; align-self: end; border: solid var(--soffit); border-width: 8px 8px 0 0; border-right-color: var(--side); background: var(--inside); transition: border-color 0.42s var(--ease); }
+/* A little larger than its opening, because many of these pictures have round corners. */
+.view-opening img { width: 100%; height: 100%; object-fit: cover; object-position: left top; transform: scale(1.015); }
+.view-opening .elevation { display: block; width: auto; height: 100%; margin-inline: auto; padding-block: 1.5rem; }
+.view:hover .view-opening { border-color: var(--light) var(--side-lit) var(--light) var(--light); }
+.view h4 { font-size: 1.375rem; font-weight: 500; line-height: 1.2; letter-spacing: -0.015em; }
+.view-text { display: grid; align-content: start; gap: 0.4rem; }
+.view-text p { color: var(--ink-2); font-size: 1.0625rem; line-height: 1.42; }
+.view-text .view-meta { font-size: var(--t-small); }
+.live { margin-right: 0.75rem; color: var(--ink); font-weight: 500; }
+.live::before { content: ''; display: inline-block; width: 0.65rem; height: 0.65rem; margin-right: 0.45rem; background: var(--light); }
+
+.index { margin-top: clamp(1.25rem, 2.5vw, 2rem); }
 .index li { border-top: 1px solid var(--line); }
 .index li:last-child { border-bottom: 1px solid var(--line); }
 .index-row { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr) auto; align-items: center; gap: 1.15rem; padding-block: 1rem; text-decoration: none; }
@@ -432,6 +450,12 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 @media (min-width: 48rem) {
   .facade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .room + .room { border-top: 0; border-left: 3px solid var(--band); }
+  /* Pictures of different heights stand on one line, like the openings of a wall. */
+  .views { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .views > li { grid-column: span 2; grid-row: span 2; display: grid; grid-template-rows: subgrid; row-gap: 1.15rem; }
+  .views > [data-large] { grid-column: span 3; }
+  .view { grid-row: span 2; grid-template-rows: subgrid; }
+  [data-large] h4 { font-size: 1.625rem; }
   .room-wall { --wall-height: clamp(17rem, 32vw, 31rem); }
   .room-text { padding-inline: clamp(1.25rem, 2vw, 2.25rem); }
   .room:first-child .room-text { padding-left: max(var(--gutter), (100vw - 82rem) / 2); }
@@ -757,7 +781,13 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 .byline span { color: var(--ink-2); font-size: var(--t-small); }
 .thumb { width: 3rem; height: 3rem; border-radius: 50%; object-fit: cover; }
 
-.cover { width: 100%; height: auto; margin-top: 2rem; }
+.cover { display: block; margin-top: 2rem; }
+.cover img { width: 100%; height: auto; }
+.article-head[data-tall] .cover { max-width: 27rem; }
+@media (min-width: 60rem) {
+  .article-head[data-tall] { display: grid; grid-template-columns: minmax(0, 1fr) 27rem; align-items: center; gap: clamp(3rem, 6vw, 6.5rem); max-width: none; }
+  .article-head[data-tall] .cover { margin: 0; }
+}
 
 .contents { display: none; }
 .prose { max-width: 44rem; min-width: 0; font-size: 1.1875rem; line-height: 1.66; }
@@ -774,7 +804,9 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 .prose > :is(ul, ol) { padding-left: 1.35rem; }
 .prose > :is(ul, ol) li + li { margin-top: 0.55rem; }
 .prose li::marker { color: var(--ink-2); }
-.prose :not(pre) > code { padding: 0.1em 0.35em; background: var(--recess); font: 0.86em var(--mono); overflow-wrap: anywhere; }
+.prose :not(pre) > code { padding: 0.1em 0.35em; background: var(--recess); font: 0.86em var(--mono); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* Otherwise a narrow column would cut the name of a file into pieces. */
+.prose :is(th, td) code { overflow-wrap: break-word; }
 .prose a { color: var(--link); }
 .prose blockquote { padding: 1.25rem 1.5rem; background: var(--panel); font-size: 1.25rem; line-height: 1.5; }
 .prose img { height: auto; }
@@ -795,7 +827,8 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 .related h2 { margin-bottom: 1.75rem; font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem); }
 
 @media (min-width: 70rem) {
-  .article-grid { display: grid; grid-template-columns: 16rem minmax(0, 44rem); gap: clamp(3rem, 6vw, 6.5rem); }
+  /* A short article has no list of contents, and then its text needs no second column. */
+  .article-grid:has(> .contents) { display: grid; grid-template-columns: 16rem minmax(0, 44rem); gap: clamp(3rem, 6vw, 6.5rem); }
   .contents { display: block; position: sticky; top: calc(var(--header) + 2rem); align-self: start; max-height: calc(100vh - var(--header) - 4rem); overflow-y: auto; }
   .contents p { margin-bottom: 0.6rem; font-weight: 500; }
   .contents a { display: block; padding: 0.35rem 0; color: var(--ink-2); font-size: var(--t-small); line-height: 1.35; text-decoration: none; }
@@ -807,11 +840,12 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 .case-head { background: var(--shade); border-bottom: 3px solid var(--band); overflow: clip; }
 .case-head > .wrap { display: grid; gap: 2rem; padding-block: clamp(1.75rem, 4vw, 3rem) clamp(2.25rem, 5vw, 4rem); align-items: center; }
 .case-head .lead { margin-top: 1.1rem; color: var(--ink-2); max-width: 34rem; }
+.case-head .actions { margin-top: 1.75rem; }
 .case-head .elevation { width: min(100%, 21rem); }
 .case-grid { display: grid; gap: 3rem; padding-block: clamp(3rem, 6vw, 5rem); }
+.case-main { display: grid; gap: clamp(2.5rem, 5vw, 4rem); min-width: 0; }
 .case-side h2 { margin: 2rem 0 0.5rem; font-size: 1.25rem; letter-spacing: -0.01em; }
 .case-side > p { color: var(--ink-2); line-height: 1.5; }
-.case-side .actions { margin-top: 1.75rem; }
 .gallery { display: grid; gap: 1.5rem; padding-bottom: var(--space); }
 .gallery img { width: 100%; height: auto; }
 .next-case { display: block; background: var(--panel); border-top: 3px solid var(--band); text-decoration: none; }
@@ -824,8 +858,86 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
   .case-head .elevation { width: 100%; }
   .case-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(3rem, 7vw, 7rem); }
   .case-side { position: sticky; top: calc(var(--header) + 2rem); align-self: start; }
+  .case-grid[data-readme] { grid-template-columns: minmax(0, 1fr) 16rem; gap: clamp(2.5rem, 4vw, 4rem); }
+  [data-readme] .facts > div { grid-template-columns: 8.25rem minmax(0, 1fr); gap: 0.75rem; }
+  [data-readme] > .case-side { max-height: calc(100vh - var(--header) - 4rem); overflow-y: auto; }
   .gallery { grid-template-columns: 1fr 1fr; }
 }
+
+/* ── A README from GitHub ───────────────────────────────────────────────── */
+
+.readme { min-width: 0; background: var(--panel); border-top: 3px solid var(--band); }
+.readme-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.65rem; padding: 0.9rem var(--inset); border-bottom: 1px solid var(--line); }
+.readme-head strong { font-weight: 500; }
+.readme-head a { margin-left: auto; color: var(--ink-2); font-size: var(--t-small); overflow-wrap: anywhere; }
+.readme { --inset: clamp(1.25rem, 3vw, 2.5rem); }
+.readme .prose { max-width: none; padding: clamp(1.5rem, 3vw, 2.5rem) var(--inset) clamp(2.5rem, 4vw, 3.5rem); font-size: 1.125rem; line-height: 1.6; }
+.readme .prose > h2 { margin-top: 3rem; font-size: clamp(1.625rem, 1.45rem + 0.8vw, 2rem); }
+.readme :is(h2, h3, h4) { scroll-margin-top: 1.5rem; }
+.readme h4 { font-size: 1.1875rem; font-weight: 500; }
+.readme :is(li, td, details, blockquote, .readme-grid > div) > * + * { margin-top: 0.7rem; }
+.readme kbd { padding: 0.1em 0.45em; border: 1px solid var(--line); background: var(--shade); font: inherit; font-size: 0.9em; }
+.readme :is(sub, sup) { font-size: 0.8em; line-height: 0; }
+.readme [data-align='right'] { text-align: right; font-variant-numeric: tabular-nums; }
+.readme [data-align='center'] { text-align: center; }
+.readme :is(th, td)[data-align]:last-child { padding-right: 0; }
+.readme-note { color: var(--ink-2); font-size: var(--t-small); }
+
+.readme-pictures img { max-width: 100%; margin-inline: auto; }
+.readme-pictures[data-many] { display: flex; flex-wrap: wrap; align-items: start; gap: 1rem; }
+.readme-pictures[data-many] > * { flex: 1 1 14rem; }
+.readme-picture { display: block; }
+.readme-picture:focus-visible { outline-offset: 3px; }
+/* Pictures with one version for the day and one for the night are made for the two backgrounds of GitHub. */
+.readme-picture:has(> .by-night) { padding: clamp(0.75rem, 2vw, 1.25rem); background: #fff; }
+.dark .readme-picture:has(> .by-night) { background: #0d1117; }
+.by-night, .dark .by-day { display: none; }
+.dark .by-night { display: block; }
+.readme-grid { display: grid; gap: 1.75rem 1.5rem; }
+.readme-grid p { color: var(--ink-2); font-size: 1.0625rem; line-height: 1.45; }
+.readme-grid strong { color: var(--ink); }
+
+.readme blockquote { background: var(--shade); font-size: 1.0625rem; line-height: 1.55; }
+.readme-tone { font-weight: 600; }
+.readme details { border-block: 1px solid var(--line); }
+.readme details + details { border-top: 0; margin-top: 0; }
+.readme summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; padding-block: 0.5rem; font-weight: 500; list-style: none; cursor: pointer; }
+.readme summary::-webkit-details-marker { display: none; }
+.readme summary .icon { flex: none; transition: transform 0.35s var(--ease); }
+.readme [open] > summary .icon { transform: rotate(90deg); }
+.readme [open] > :last-child { margin-bottom: 1.5rem; }
+
+/* An animated picture, with a still copy of itself on top while it is stopped. */
+.moving { position: relative; display: block; width: fit-content; max-width: 100%; margin-inline: auto; }
+.moving canvas { position: absolute; inset: 0; display: none; width: 100%; height: 100%; }
+.moving[data-stopped] img { opacity: 0; }
+.moving[data-stopped] canvas { display: block; }
+.moving-switch { position: absolute; right: 0.75rem; bottom: 0.75rem; display: flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0.35rem 0.9rem 0.35rem 0.7rem; background: var(--fill); color: var(--on-fill); font-size: var(--t-small); font-weight: 500; }
+.dark .moving-switch { background: var(--light); color: var(--on-light); }
+
+.diagram {
+  --bg: var(--panel); --_text: var(--ink); --_text-sec: var(--ink-2); --_text-muted: var(--ink-2); --_text-faint: var(--ink-2);
+  --_line: var(--ink-2); --_arrow: var(--ink); --_node-fill: var(--shade); --_node-stroke: var(--ink-2); --_group-fill: transparent;
+  --_group-hdr: var(--recess); --_inner-stroke: var(--line); --_key-badge: var(--recess);
+  overflow-x: auto; padding-block: 0.5rem;
+}
+/* It becomes a little smaller to fit. When its words would be too small to read, as on a phone, it scrolls. */
+.diagram svg { display: block; width: calc(var(--wide) * 1.2); min-width: calc(var(--wide) * 0.75); max-width: 100%; height: auto; margin-inline: auto; font-family: var(--font); }
+.diagram .mono { font-family: var(--mono); }
+.diagram .edge-label rect { rx: 0; ry: 0; }
+
+@media (max-width: 59.99rem) {
+  /* A README is long, so the facts come before it. */
+  [data-readme] > .case-side { order: -1; }
+  .readme { margin-inline: calc(var(--gutter) * -1); --inset: var(--gutter); }
+  .readme .prose > .diagram { margin-inline: calc(var(--inset) * -1); padding-inline: var(--inset); }
+  .diagram svg { min-width: calc(var(--wide) * 0.85); }
+}
+@media (min-width: 40rem) {
+  .readme-grid { grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); }
+}
+.case-side .contents { position: static; max-height: none; margin-top: 2rem; overflow: visible; }
+.case-side .contents p { font-size: 1.25rem; letter-spacing: -0.01em; }
 
 /* ── Wide enough for the full navigation ────────────────────────────────── */
 

@@ -10,6 +10,7 @@ import JsonLd from '@/components/JsonLd'
 import Projects from '@/components/Projects'
 import Skills from '@/components/Skills'
 import { getPortfolio, getPosts, getReaders } from '@/lib/content'
+import { getCover } from '@/lib/readmes'
 import { SITE_URL } from '@/lib/site'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,7 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Home() {
   const db = await getPortfolio()
-  const [posts, readers] = await Promise.all([getPosts(), getReaders()])
+  const [posts, readers, covers] = await Promise.all([
+    getPosts(),
+    getReaders(),
+    Promise.all(db.projects.map(async p => [p.id, await getCover(p)] as const)),
+  ])
   const { profile } = db
 
   return (
@@ -41,7 +46,7 @@ export default async function Home() {
       />
       <Hero profile={profile} />
       <About profile={profile} />
-      <Projects projects={db.projects} />
+      <Projects projects={db.projects} covers={Object.fromEntries(covers)} github={profile.github} />
       <Architecture />
       <Experience experiences={db.experiences} />
       <Skills categories={db.skillCategories} />

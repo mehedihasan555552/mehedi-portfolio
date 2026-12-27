@@ -32,7 +32,7 @@ the admin stays closed.
 | `npm run dev` | Development server |
 | `npm run build`, then `npm start` | Production build and server |
 | `npm run typecheck` | TypeScript check |
-| `npm test` | Checks that a text in the editor and its Markdown always say the same |
+| `npm test` | Checks that a text in the editor and its Markdown always say the same, and that READMEs from GitHub are read well and safely |
 | `npm run images` | Rebuilds the small copies of the portrait and campus photo. Run it after replacing either file in `public/images/` |
 | `npm run icons` | Redraws every favicon and app icon from the monogram |
 
@@ -56,7 +56,8 @@ Open `/admin`, or press ⌘K (Ctrl+K on Windows) on any page and choose "Open th
 - **Work is never lost.** What you type is kept in the browser until you save it, also when the tab closes. If the
   session ends, you can sign in again without leaving the page.
 - **Texts look in the editor as they will on the site.** A post from LinkedIn, Google Docs or Word can be pasted as it is, and
-  its lists stay lists. There is no limit that a real text would reach. An article only needs a title and a text.
+  its lists stay lists, also when their lines only begin with "•". There is no limit that a real text would reach. An article
+  only needs a title and a text.
 - **Every save makes a version.** The last hundred are kept under "Versions and backup". A deleted entry can be brought
   back with one click.
 - **Previews are real.** The page next to the form is made with the site's own components.
@@ -67,6 +68,14 @@ Open `/admin`, or press ⌘K (Ctrl+K on Windows) on any page and choose "Open th
 ⌘S saves, ⌘K finds anything. In a text, ⌘B, ⌘I and ⌘K make bold text, italics and links. An image can be pasted or dropped
 into it. `## `, `- `, `1. `, `> ` and ` ``` ` at the start of a line make a heading, a list, a numbered list, a quote and code.
 Texts are stored as Markdown.
+
+**Projects from GitHub.** "Add from GitHub" lists your public repositories and fills in a new project from the one you
+choose. As long as the field "GitHub" has a link to a repository, the project's page shows its README, with pictures, tables
+and diagrams. A change of the README on GitHub is on the site within the hour, without any work here. The home page shows
+the project through the first picture of the README, or through its screenshot if it has one.
+
+**Live projects.** With an address in the field "Live site", a project gets a button that opens it, and the home page marks it
+as live. A screenshot makes it look its best there.
 
 **Dates** have a time. The field shows it on your own clock, and the site shows it in the time of Dhaka to everyone.
 
@@ -80,6 +89,9 @@ not count. The number stands beside the article on the site and in the admin.
 Visitors notice nothing: pages are prerendered and stay online. The contact form and the admin say that they cannot reach
 the backend. A build stops with an error, so old content is never published over new content.
 
+When GitHub is down, the READMEs that are on the site stay. Only a project that is saved in that moment shows its summary
+instead, until GitHub answers again.
+
 ## Where things are
 
 ```
@@ -91,7 +103,7 @@ src/app/globals.css   Every style on the public site, and the tokens that the ad
 src/admin/            Everything the admin is made of. `RichText.tsx` is the text editor
 src/components/       Page sections and drawings, also used by the admin's preview
 src/data/             Built-in content, for running without a backend
-src/lib/              Content, dates, Markdown, share images, input checks
+src/lib/              Content, dates, Markdown, READMEs (`readme.ts`) and their diagrams, share images, input checks
 ```
 
 [DESIGN.md](DESIGN.md) records the design rules. [PRODUCT.md](PRODUCT.md) records who the site is for.

@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError, messageOf } from './api'
-import { keepDraft, readDraft } from './drafts'
+import { keepDraft, readDraft, type Kept } from './drafts'
 import type { Bound } from './fields'
 
 export type Problems<T> = Partial<Record<keyof T, string>>
@@ -34,7 +34,7 @@ export function useForm<T extends { updatedAt: string }>({ id, saved, check, sav
   const [failure, setFailure] = useState('')
   const [busy, setBusy] = useState(false)
   const [conflict, setConflict] = useState(false)
-  const [keptAt, setKeptAt] = useState<number | null>(null)
+  const [kept, setKept] = useState<Kept | null>(null)
   const [version, setVersion] = useState(0)
   const replaceDraft = (other: T) => {
     setDraft(other)
@@ -57,7 +57,7 @@ export function useForm<T extends { updatedAt: string }>({ id, saved, check, sav
     if (!kept || same({ ...saved, ...kept.draft }, saved)) return
     replaceDraft({ ...saved, ...kept.draft })
     setBase({ ...saved, updatedAt: kept.seen ?? saved.updatedAt })
-    setKeptAt(kept.at)
+    setKept(kept)
     // Only when the entry opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
@@ -124,7 +124,7 @@ export function useForm<T extends { updatedAt: string }>({ id, saved, check, sav
       setBase(item)
       // Anything typed while the save was on its way stays, as the next change.
       setDraft(now => (now === draft ? item : { ...now, updatedAt: item.updatedAt }))
-      setKeptAt(null)
+      setKept(null)
       setConflict(false)
       return true
     } catch (error) {
@@ -142,7 +142,7 @@ export function useForm<T extends { updatedAt: string }>({ id, saved, check, sav
     keepDraft(id, null)
     setBase(saved)
     replaceDraft(saved)
-    setKeptAt(null)
+    setKept(null)
     setConflict(false)
     setProblems({})
     setFailure('')
@@ -156,5 +156,5 @@ export function useForm<T extends { updatedAt: string }>({ id, saved, check, sav
     version,
   })
 
-  return { draft, set, bind, dirty, busy, failure, conflict, setConflict, keptAt, submit, discard }
+  return { draft, set, bind, dirty, busy, failure, conflict, setConflict, kept, submit, discard }
 }

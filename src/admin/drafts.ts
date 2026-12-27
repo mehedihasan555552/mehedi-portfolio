@@ -7,6 +7,8 @@ export interface Kept<T = unknown> {
   /** Which version of the entry the changes were made to. */
   seen?: string
   at: number
+  /** What filled it in, when it was not typed. */
+  from?: string
 }
 
 const PREFIX = 'admin-draft:'

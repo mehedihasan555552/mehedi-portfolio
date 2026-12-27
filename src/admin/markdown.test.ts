@@ -196,3 +196,13 @@ test('the beginning of a text reads like a sentence', () => {
   assert.equal(beginningOf(text, 240, 'The Title'), 'First bold line. and more. One. Two')
   assert.equal(beginningOf('Some words, and more of them here', 14), 'Some words…')
 })
+
+test('lines that begin with a dot are a list, wherever they come from', () => {
+  const post = 'Ollama: built for simplicity\n• Install it\n• Runs on Mac\nThe useful part\n\n```\n• not here\n```'
+  assert.deepEqual(parseMarkdown(post).map(b => b.type), ['text', 'list', 'text', 'code'])
+  assert.equal(save(post), 'Ollama: built for simplicity\n\n- Install it\n- Runs on Mac\n\nThe useful part\n\n```\n• not here\n```')
+  // The same, typed line by line in the editor.
+  const line = (text: string, bold = false) => ({ type: 'text', text, ...(bold && { marks: [{ type: 'bold' }] }) })
+  const typed = { type: 'paragraph', content: [line('Bold title', true), { type: 'hardBreak' }, line('· One'), { type: 'hardBreak' }, line('· '), line('Two', true), { type: 'hardBreak' }, line('End')] }
+  assert.equal(markdownOf(Node.fromJSON(schema, { type: 'doc', content: [typed] })), '**Bold title**\n\n- One\n- **Two**\n\nEnd')
+})

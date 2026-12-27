@@ -38,6 +38,7 @@ Articles are written in a visual editor, with headings, lists, tables, pictures 
 ## Capabilities and Constraints
 
 - Public pages: home, project case studies, blog index, blog articles. Private: `/admin`.
+- The page of a project with a public repository shows the README from GitHub and follows its changes by itself.
 - Content must keep coming from the backend so admin edits still appear.
 - Public pages are prerendered, so they stay fast and online even while the backend is down.
 - An article shows its date, its time in Dhaka and how many people have read it.
@@ -51,9 +52,10 @@ Articles are written in a visual editor, with headings, lists, tables, pictures 
 
 ## Evidence on Hand
 
-- Six roles, nine projects, twelve articles, two degrees and four certificates in `src/data/`.
+- Six roles, thirteen projects, twelve articles, two degrees and four certificates in `src/data/`.
+- Five projects have a public repository. Everything on their pages comes from its README, and nothing else may be claimed.
 - Project and article figures are the owner's own claims. They are shown as written and must not be extended.
-- No real product screenshots exist. Project and article images were stock photography.
+- Real screenshots exist for these five, in their READMEs. The images of the other projects and articles were stock photography.
 - No client testimonials exist. Do not write any.
 
 ## Product Principles

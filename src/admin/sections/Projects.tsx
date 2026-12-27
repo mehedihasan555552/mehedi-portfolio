@@ -1,5 +1,8 @@
 'use client'
+import { useState } from 'react'
 import Elevation from '@/components/Elevation'
+import { repoIn } from '@/lib/github'
+import { liveOf } from '@/lib/projects'
 import { keepDraft, readDraft, useDrafts } from '../drafts'
 import { Editor, formName } from '../Editor'
 import { checkFigures, Figures, Lines, Picture, Pictures, Tags, Text, Title } from '../fields'
@@ -13,6 +16,7 @@ import { useAdmin } from '../store'
 import type { Lists } from '../types'
 import Writing from '../Writing'
 import Address from './Address'
+import FromGitHub from './FromGitHub'
 
 type Project = Lists['projects']
 
@@ -43,14 +47,22 @@ export default function Projects({ id }: { id?: string }) {
 function ProjectList() {
   const { state, remove, reorder } = useAdmin()
   const drafts = useDrafts()
+  const [isAdding, setIsAdding] = useState(false)
   const { projects } = state.content
   return (
     <>
-      <Head title="Projects" note={`${plural(projects.length, 'project')}. The first three are the large ones on the home page.`}>
+      <Head
+        title="Projects"
+        note={`${plural(projects.length, 'project')}. The home page shows a picture of those that are on GitHub or live. Of the others, the first three are the large ones.`}
+      >
+        <button type="button" className="button button-quiet" onClick={() => setIsAdding(true)}>
+          <Icon name="github" /> Add from GitHub
+        </button>
         <To className="button" href="/admin/projects/new">
           <Icon name="plus" /> New project
         </To>
       </Head>
+      {isAdding && <FromGitHub onClose={() => setIsAdding(false)} />}
 
       {drafts.includes('projects/new') && (
         <div className="row">
@@ -86,7 +98,7 @@ function ProjectList() {
                 <To href={editHref('projects', project)}>{project.title}</To>
               </h2>
               <p>
-                {[project.category, project.year].filter(Boolean).join(', ')}
+                {[project.category, project.year, repoIn(project.github) && 'GitHub', liveOf(project) && 'Live'].filter(Boolean).join(', ')}
                 {drafts.includes(`projects/${project.id}`) && <em>Changes not saved yet</em>}
               </p>
             </div>
@@ -129,14 +141,18 @@ function ProjectEditor({ id }: { id: string }) {
             <Writing
               {...bind('description')}
               label="Summary"
-              hint="The home page and search engines show how it begins. The project’s own page shows all of it, unless you write the whole story below."
+              hint={
+                repoIn(draft.github)
+                  ? 'Search engines show how it begins. The project’s own page has the README.'
+                  : 'The home page and search engines show how it begins. The project’s own page shows all of it, unless you write the whole story below.'
+              }
               placeholder="What is it, and what is it good for?"
               follow={!draft.longDescription.trim()}
             />
             <Writing
               {...bind('longDescription')}
               label="The whole story"
-              hint="On the project’s own page."
+              hint={repoIn(draft.github) ? 'On the project’s own page, above the README.' : 'On the project’s own page.'}
               placeholder="How it came about, how it works and what came of it. Drop a picture where you want it."
               follow
               optional
@@ -153,9 +169,30 @@ function ProjectEditor({ id }: { id: string }) {
             <Text {...bind('category')} label="Category" choices={categories} optional />
             <Text {...bind('year')} label="Year" inputMode="numeric" optional />
             <Tags {...bind('tech')} label="Built with" optional />
-            <Text {...bind('live')} label="Live site" type="url" inputMode="url" placeholder="https://" optional />
-            <Text {...bind('github')} label="GitHub" type="url" inputMode="url" placeholder="https://github.com/" optional />
-            <Picture {...bind('image')} label="Screenshot" optional />
+            <Text
+              {...bind('live')}
+              label="Live site"
+              type="url"
+              inputMode="url"
+              placeholder="https://"
+              hint="Visitors get a button that opens it, and the home page marks it as live."
+              optional
+            />
+            <Text
+              {...bind('github')}
+              label="GitHub"
+              type="url"
+              inputMode="url"
+              placeholder="https://github.com/you/project"
+              hint={repoIn(draft.github) ? 'Its README is on the project’s page and stays up to date.' : 'With a link to a repository, its README appears on the project’s page.'}
+              optional
+            />
+            <Picture
+              {...bind('image')}
+              label="Screenshot"
+              hint={repoIn(draft.github) ? 'For the home page. Without one, it shows the first picture of the README.' : 'For the home page, when the project is live.'}
+              optional
+            />
             <Address {...bind('id')} root="/projects/" from={slugify(draft.title)} saved={id === 'new' ? null : id} />
           </div>
         </div>

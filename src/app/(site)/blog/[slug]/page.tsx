@@ -5,6 +5,7 @@ import JsonLd from '@/components/JsonLd'
 import PostRow from '@/components/PostRow'
 import { beginningOf } from '@/lib/blocks'
 import { getPortfolio, getPosts, getReaders } from '@/lib/content'
+import { sizeOf } from '@/lib/pictures'
 import { SITE_URL } from '@/lib/site'
 
 type Params = { params: Promise<{ slug: string }> }
@@ -41,7 +42,7 @@ export default async function BlogPostPage({ params }: Params) {
   const post = await find(slug)
   if (!post) notFound()
 
-  const [{ profile }, readers] = await Promise.all([getPortfolio(), getReaders()])
+  const [{ profile }, readers, coverSize] = await Promise.all([getPortfolio(), getReaders(), sizeOf(post.image)])
   const others = (await getPosts()).filter(p => p.slug !== slug)
   const related = [
     ...others.filter(p => p.category === post.category),
@@ -64,7 +65,7 @@ export default async function BlogPostPage({ params }: Params) {
       />
       <div className="read-progress" aria-hidden="true" />
 
-      <ArticleView post={post} profile={profile} readers={readers[slug]} />
+      <ArticleView post={post} profile={profile} readers={readers[slug]} coverSize={coverSize} />
 
       <section className="related" aria-labelledby="related">
         <h2 id="related">Read next</h2>
