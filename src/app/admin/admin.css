@@ -172,7 +172,6 @@
   & [data-sorting] .grip { cursor: grabbing; }
 
   & .rows-projects .elevation { flex: none; width: 3rem; }
-  & .rows-projects > :nth-child(4)::before { height: 3px; background: var(--band); }
 
   & .find { display: flex; align-items: center; gap: 0.7rem; max-width: 24rem; margin-bottom: 1.25rem; padding-inline: 0.9rem; border: 1.5px solid var(--edge); background: var(--panel); }
   & .find:focus-within { outline: 3px solid var(--link); outline-offset: -1.5px; }
@@ -606,6 +605,13 @@
   & .sheet-head h2 { min-width: 0; font-size: 1.5rem; overflow-wrap: anywhere; }
   & .sheet-head .tool { margin-right: -0.6rem; }
   & .sheet-text { margin-bottom: 1.5rem; color: var(--ink-2); }
+  & .repo-search { display: block; margin-bottom: 0.5rem; }
+  & .repos { min-height: 40vh; }
+  & .repos li { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding-block: 0.8rem; border-bottom: 1px solid var(--line); }
+  & .repos div { display: grid; min-width: 0; line-height: 1.35; }
+  & .repos strong { font-weight: 500; overflow-wrap: anywhere; }
+  & .repos div > span { color: var(--ink-2); font-size: var(--t-small); }
+  & .repos :is(.button, .plain) { flex: none; }
   /* Stays in view while a long list scrolls behind it. */
   & .sheet-foot { position: sticky; bottom: 0; margin: 0 -1.5rem -1.6rem; padding: 0.9rem 1.5rem 1.1rem; background: var(--wall); border-top: 3px solid var(--band); }
 

@@ -30,7 +30,26 @@ const marked = new Marked({
   },
 })
 
-export const parseMarkdown = (source: string): Block[] => new Lexer(marked.defaults).lex(source.trim()).flatMap(blocksOf)
+/** Signs that people type for a list. Markdown itself only knows -, * and +. */
+export const LIST_SIGN = /^[ \t]*[•·▪◦‣●○][ \t]+(?=\S)/
+
+function withLists(source: string): string {
+  if (!/[•·▪◦‣●○]/.test(source)) return source
+  let fence = ''
+  let wasItem = false
+  return source.split('\n').flatMap(line => {
+    const mark = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1] ?? ''
+    if (mark && (!fence || mark.startsWith(fence))) fence = fence ? '' : mark
+    const isItem = !fence && LIST_SIGN.test(line)
+    // A line right after such a list does not belong to its last point.
+    const isNext = wasItem && !isItem && /^\S/.test(line)
+    wasItem = isItem
+    return isItem ? [line.replace(LIST_SIGN, sign => sign.replace(/\S/, '-'))] : isNext ? ['', line] : [line]
+  }).join('\n')
+}
+
+export const parseMarkdown = (source: string): Block[] =>
+  new Lexer(marked.defaults).lex(withLists(source.trim())).flatMap(blocksOf)
 
 function blocksOf(token: Token): Block[] {
   switch (token.type) {

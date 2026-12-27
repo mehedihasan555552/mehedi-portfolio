@@ -201,7 +201,9 @@ below it, 1.0625rem for reading and typing, 0.9375rem for notes.
 
 - Content is at most 82rem wide, with a fluid gutter from 1.25rem to 4.5rem.
 - Sections are separated by a band or by a change of wall, never by a floating box.
-- The three lead projects are bays of one façade that runs the full width of the screen. The other six are plain rows.
+- Work has three parts. The first three projects without a link are bays of one façade that runs the full width of the
+  screen. Projects that are on GitHub or live are seen through openings. The rest are plain rows.
+- A picture keeps its own shape, so openings differ in height. They stand on one line, like the openings of a wall.
 - Main breakpoints: 46rem (hero in two columns), 48rem (façade and wide diagram), 64rem (desktop grids), 70rem (article
   contents beside the text). A phone on its side has its own hero.
 
@@ -228,6 +230,13 @@ Interface corners are square. Only icon buttons and portraits are round.
   beside it, and leads to its wall below.
 - **Roles:** a painted wall with the dates and an opening, and a room in a light tint of the same paint. Above 64rem the wall
   reaches the left edge of the screen and everything a role has to say is visible. Below, the points are a native `<details>`.
+- **View** (Work): the picture of a project through a rectangular opening. The light goes on for the one in hand. An amber
+  square and the word "Live" mark a project that visitors can open.
+- **README** (project page): a sheet of `--panel` under a white band, with the file's name and a link. It is drawn from data
+  with the site's own type, code blocks and tables, never as foreign HTML. Badges are left out. Diagrams are drawn on the
+  server in the site's colours. Pictures made for GitHub's own background get a margin in that colour.
+- **Moving pictures:** a GIF in a README has a button that stops it. It is still from the start for people who ask for
+  reduced motion.
 - **Focus:** a 3 px outline, always visible for keyboard users.
 
 **The admin** (`src/admin/`, `src/app/admin/admin.css`) is the same building seen from the inside:
@@ -244,7 +253,7 @@ Interface corners are square. Only icon buttons and portraits are round.
 - Borders of fields use `--edge` (3:1), because the thinner `--line` is too faint to find a field by.
 
 **Motion** is light arriving: the hero opening widens, rays pass through the walls one at a time, and changing theme
-brings night down or day up. Nothing loops. All of it stops for people who ask for reduced motion.
+brings night down or day up. Nothing of our own loops. All of it stops for people who ask for reduced motion.
 
 ## Do's and Don'ts
 

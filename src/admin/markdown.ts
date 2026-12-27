@@ -1,6 +1,6 @@
 import type { JSONContent } from '@tiptap/core'
 import { Fragment, Slice, type Node, type Schema } from '@tiptap/pm/model'
-import { parseMarkdown, type Block, type Inline } from '@/lib/blocks'
+import { LIST_SIGN, parseMarkdown, type Block, type Inline } from '@/lib/blocks'
 
 /**
  * The editor works on a document of nodes, and the content is stored as Markdown. This goes from one to the other,
@@ -326,6 +326,27 @@ function trimmed(runs: Run[]): Run[] {
   return kept.length < list.length ? trimmed(kept) : kept
 }
 
+function linesOf(runs: Run[]): Run[][] {
+  const lines: Run[][] = [[]]
+  for (const run of runs) {
+    run.text.split(NEW_LINE).forEach((text, i) => {
+      if (i) lines.push([])
+      if (text) lines.at(-1)!.push({ ...run, text })
+    })
+  }
+  return lines
+}
+
+/** Without the sign at its beginning, which may have a style of its own. */
+function withoutSign(line: Run[]): Run[] {
+  let left = line.map(run => run.text).join('').match(LIST_SIGN)![0].length
+  return line.map(run => {
+    const cut = Math.min(left, run.text.length)
+    left -= cut
+    return { ...run, text: run.text.slice(cut) }
+  })
+}
+
 /** In a table, code cannot hold a backslash before a line. */
 const withoutCode = (run: Run) => new Set([...run.styles].filter(style => style !== 'code'))
 
@@ -374,8 +395,23 @@ function writeTable(node: Node): string {
 function writeBlock(node: Node): string {
   switch (node.type.name) {
     case 'paragraph': {
-      const runs = trimmed(runsOf(node))
-      return runs.length ? writeText(runs) : ''
+      const lines = linesOf(trimmed(runsOf(node)))
+      // Lines that somebody began with "•" are the points of a list.
+      const parts: { isList: boolean; lines: Run[][] }[] = []
+      for (const line of lines) {
+        const isList = LIST_SIGN.test(line.map(run => run.text).join(''))
+        const last = parts.at(-1)
+        if (last?.isList === isList) last.lines.push(line)
+        else parts.push({ isList, lines: [line] })
+      }
+      return parts
+        .map(({ isList, lines }) =>
+          isList
+            ? lines.map(line => `- ${writeText(trimmed(withoutSign(line)))}`).join('\n')
+            : writeText(trimmed(lines.flatMap((line, i) => (i ? [{ text: NEW_LINE, styles: new Set<Style>() }, ...line] : line))))
+        )
+        .filter(Boolean)
+        .join('\n\n')
     }
     case 'heading': {
       const text = lineOf(node)

@@ -8,13 +8,25 @@ const mediaOrigin = supabase ? ` ${supabase.origin}` : ''
 /** The host name that Supabase has for sending files. The backend uses the same one. */
 const uploadOrigin = mediaOrigin.replace(/^( https:\/\/\w+)\.supabase\.co$/, '$1.storage.supabase.co')
 
+/** Pictures in the READMEs of these repositories are made smaller and served by this site. */
+const githubFiles = 'https://raw.githubusercontent.com/mehedihasan555552/'
+/** Those of other repositories come straight from GitHub. Uploads in its editor go through several addresses. */
+const github = [
+  '',
+  'https://raw.githubusercontent.com',
+  'https://user-images.githubusercontent.com',
+  'https://private-user-images.githubusercontent.com',
+  'https://github-production-user-asset-6210df.s3.amazonaws.com',
+  'https://github.com',
+].join(' ')
+
 const csp = ({ script = '', connect = '' }) =>
   [
     "default-src 'self'",
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}${script}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
-    `img-src 'self' data: blob: https://images.unsplash.com${mediaOrigin}`,
+    `img-src 'self' data: blob: https://images.unsplash.com${mediaOrigin}${github}`,
     `connect-src 'self'${connect}`,
     "object-src 'none'",
     "base-uri 'self'",
@@ -25,8 +37,8 @@ const csp = ({ script = '', connect = '' }) =>
 
 const reb2b = ' https://ddwl4m2hdecbv.cloudfront.net'
 const publicCsp = csp({ script: reb2b, connect: reb2b })
-/** Large files go from the admin straight to Supabase, so it is the one other place it may talk to. */
-const adminCsp = csp({ connect: uploadOrigin })
+/** Large files go from the admin straight to Supabase, and it reads about public repositories on GitHub. */
+const adminCsp = csp({ connect: `${uploadOrigin} https://api.github.com https://raw.githubusercontent.com https://cdn.jsdelivr.net` })
 
 const nextConfig = {
   reactStrictMode: true,
@@ -38,6 +50,7 @@ const nextConfig = {
 
   env: {
     NEXT_PUBLIC_MEDIA_ROOT: mediaRoot?.href ?? '',
+    NEXT_PUBLIC_GITHUB_FILES: githubFiles,
   },
 
   // AVIF files are already sized and compressed (npm run images), so only their URL is needed.
@@ -58,6 +71,7 @@ const nextConfig = {
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },
       ...(mediaRoot ? [new URL('**', mediaRoot)] : []),
+      { protocol: 'https', hostname: new URL(githubFiles).hostname, pathname: `${new URL(githubFiles).pathname}**` },
     ],
     // For Supabase running on this computer (supabase start).
     dangerouslyAllowLocalIP: ['localhost', '127.0.0.1'].includes(supabase?.hostname),

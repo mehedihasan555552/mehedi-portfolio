@@ -41,7 +41,11 @@ const GRAMMARS: Record<string, Grammar> = {
   bash: SHELL,
   sh: SHELL,
   shell: SHELL,
+  zsh: SHELL,
+  console: SHELL,
+  powershell: SHELL,
   json: JSON_LIKE,
+  jsonc: JSON_LIKE,
 }
 
 export function highlight(code: string, lang: string): ReactNode {

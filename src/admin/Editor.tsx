@@ -63,7 +63,7 @@ export function EditorFrame<T extends { updatedAt: string }>(props: FrameProps<T
     // On a small screen, the preview hides the form that needs attention.
     onProblem: () => preview && !matchMedia(WIDE).matches && flushSync(togglePreview),
   })
-  const { draft, dirty, busy, failure, conflict, keptAt, submit, discard } = form
+  const { draft, dirty, busy, failure, conflict, kept, submit, discard } = form
 
   const latest = useRef(submit)
   useEffect(() => {
@@ -121,11 +121,15 @@ export function EditorFrame<T extends { updatedAt: string }>(props: FrameProps<T
             submit()
           }}
         >
-          {keptAt && dirty && (
+          {kept && dirty && (
             <p className="strip">
-              <span>These changes are from {fullDate(keptAt)}. They were never saved.</span>
+              <span>
+                {kept.from
+                  ? `Filled in from ${kept.from}. Look it over, then save it.`
+                  : `These changes are from ${fullDate(kept.at)}. They were never saved.`}
+              </span>
               <button type="button" className="plain" onClick={discard}>
-                Throw them away
+                {kept.from ? 'Throw it away' : 'Throw them away'}
               </button>
             </p>
           )}

@@ -11,8 +11,11 @@ import Experience from '@/components/Experience'
 import Footer from '@/components/Footer'
 import Hero from '@/components/Hero'
 import Skills from '@/components/Skills'
+import type { ShownReadme } from '@/components/Readme'
 import { timeline } from '@/lib/career'
+import { fetchReadme, pageOf, repoIn } from '@/lib/github'
 import { describePost } from '@/lib/posts'
+import { readReadme } from '@/lib/readme'
 import Icon from './Icon'
 import { slugify } from './kinds'
 import { SECTION } from './section'
@@ -136,7 +139,7 @@ export default function Preview({ kind, draft }: Props) {
             <>
               <ElevationDefs />
               <main>
-                <Page kind={kind} draft={shown} content={state.content} readers={state.readers} />
+                <Page kind={kind} draft={shown} content={state.content} readers={state.readers} media={state.media} />
               </main>
             </>,
             body
@@ -164,6 +167,32 @@ function tidy<T>(draft: T): T {
   return Object.fromEntries(Object.entries(draft as object).map(([key, value]) => [key, clean(value)])) as T
 }
 
+/** The README of the repository that a project links to, fetched once the link is complete. */
+function useReadme(link: string) {
+  const repo = repoIn(link)
+  const page = repo && pageOf(repo)
+  const [found, setFound] = useState<{ page: string; readme: ShownReadme | null }>()
+  useEffect(() => {
+    const wanted = repoIn(page ?? '')
+    if (!page || !wanted) return
+    const stop = new AbortController()
+    const timer = setTimeout(async () => {
+      const readme = await fetchReadme(wanted, { signal: stop.signal })
+      if (!stop.signal.aborted) setFound({ page, readme: readme && { repo: wanted, ...readReadme(readme) } })
+    }, 300)
+    return () => {
+      clearTimeout(timer)
+      stop.abort()
+    }
+  }, [page])
+  return found && found.page === page ? found.readme : null
+}
+
+/** Diagrams appear as text here, because drawing them needs a very large library. */
+function ProjectPage({ project }: { project: Lists['projects'] }) {
+  return <CaseStudy project={project} readme={useReadme(project.github)} />
+}
+
 const NEW = -1
 
 /** The list as it will be once the draft is saved. */
@@ -188,23 +217,25 @@ function findRow(body: HTMLElement, kind: Kind | 'profile', draft: unknown, cont
   }
 }
 
-const Page = memo(function Page({ kind, draft, content, readers }: Props & Pick<State, 'content' | 'readers'>) {
+const Page = memo(function Page({ kind, draft, content, readers, media }: Props & Pick<State, 'content' | 'readers' | 'media'>) {
   switch (kind) {
     case 'blogs': {
       const post = tidy(draft as Lists['blogs'])
+      const { width, height } = media.find(m => m.url === post.image) ?? {}
       return (
         <article className="wrap page article">
           <ArticleView
             post={describePost({ ...post, slug: slugify(post.slug || post.title) })}
             profile={content.profile}
             readers={readers?.[post.slug]}
+            coverSize={width && height ? [width, height] : null}
           />
         </article>
       )
     }
     case 'projects': {
       const project = tidy(draft as Lists['projects'])
-      return <CaseStudy project={{ ...project, id: slugify(project.id || project.title) }} />
+      return <ProjectPage project={{ ...project, id: slugify(project.id || project.title) }} />
     }
     case 'experiences':
       return <Experience experiences={merged(content.experiences, tidy(draft as Lists['experiences']))} />
