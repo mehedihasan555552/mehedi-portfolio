@@ -38,6 +38,7 @@ Articles are written in a visual editor, with headings, lists, tables, pictures 
 ## Capabilities and Constraints
 
 - Public pages: home, project case studies, blog index, blog articles. Private: `/admin`.
+- On the home page and in the menu, Experience comes before Work, because the owner finds it more important.
 - The page of a project with a public repository shows the README from GitHub and follows its changes by itself.
 - Content must keep coming from the backend so admin edits still appear.
 - Public pages are prerendered, so they stay fast and online even while the backend is down.

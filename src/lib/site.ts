@@ -13,9 +13,9 @@ export const SESSION_COOKIE = 'portfolio_session'
 
 /** Sections of the home page, in the order they appear. `nav` marks the ones in the header. */
 export const SECTIONS = [
+  { id: 'experience', label: 'Experience', nav: true },
   { id: 'projects', label: 'Work', nav: true },
   { id: 'architecture', label: 'Architecture', nav: true },
-  { id: 'experience', label: 'Experience', nav: true },
   { id: 'skills', label: 'Toolbox', nav: false },
   { id: 'blog', label: 'Writing', nav: true },
   { id: 'education', label: 'Education', nav: false },

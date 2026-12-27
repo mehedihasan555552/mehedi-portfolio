@@ -571,6 +571,8 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 .dark [data-paint] { --on-paint: #f2fafb; }
 
 .career { padding-bottom: 0; }
+/* The last role ends with a band already. */
+.section.career + .section { border-top: 0; }
 
 /* A long opening in the wall. It is dark inside, so the colored panes shine. */
 .windows { --row: 3rem; --deep: #06303c; padding: 1.4rem 1.1rem 0; background: var(--deep); box-shadow: inset 0 8px 0 var(--soffit), inset -8px 0 0 var(--side); color: #e6f3f4; }
