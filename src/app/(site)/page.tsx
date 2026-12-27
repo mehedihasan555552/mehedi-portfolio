@@ -46,9 +46,9 @@ export default async function Home() {
       />
       <Hero profile={profile} />
       <About profile={profile} />
+      <Experience experiences={db.experiences} />
       <Projects projects={db.projects} covers={Object.fromEntries(covers)} github={profile.github} />
       <Architecture />
-      <Experience experiences={db.experiences} />
       <Skills categories={db.skillCategories} />
       <BlogSection posts={posts} readers={readers} />
       <Education education={db.education} certifications={db.certifications} />

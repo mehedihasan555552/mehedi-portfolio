@@ -40,7 +40,9 @@ export default function Projects({ projects, covers, github }: Props) {
       <div className="wrap">
         <div className="section-head">
           <h2 id="projects-title">Work</h2>
-          <p>{count(projects.length)} projects across agentic AI, retrieval, machine learning and full-stack products.</p>
+          <p>
+            <Unbroken>{`${count(projects.length)} projects across agentic AI, retrieval, machine learning and full-stack products.`}</Unbroken>
+          </p>
         </div>
       </div>
 
