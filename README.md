@@ -61,6 +61,9 @@ Open `/admin`, or press ⌘K (Ctrl+K on Windows) on any page and choose "Open th
 - **Every save makes a version.** The last hundred are kept under "Versions and backup". A deleted entry can be brought
   back with one click.
 - **Previews are real.** The page next to the form is made with the site's own components.
+- **Diagrams** are written as text, in [Mermaid](https://mermaid.js.org/syntax/flowchart.html). The button in the editor puts
+  in a small one to change, and the preview draws it in the colors of the site. What stands behind `title:` at its top
+  becomes the line below it. A description that cannot be drawn is shown as text.
 - **Images** can be up to 20 MB. They are resized to at most 2000 px, stored as WebP, and stripped of the place and
   camera details that phones add. Links to stock photos are not shown on the site.
 - **Files** such as PDF, Office documents, ZIP, video and audio can be up to 50 MB.
@@ -103,7 +106,7 @@ src/app/globals.css   Every style on the public site, and the tokens that the ad
 src/admin/            Everything the admin is made of. `RichText.tsx` is the text editor
 src/components/       Page sections and drawings, also used by the admin's preview
 src/data/             Built-in content, for running without a backend
-src/lib/              Content, dates, Markdown, READMEs (`readme.ts`) and their diagrams, share images, input checks
+src/lib/              Content, dates, Markdown, READMEs (`readme.ts`), diagrams (`diagram.ts`), share images, input checks
 ```
 
 [DESIGN.md](DESIGN.md) records the design rules. [PRODUCT.md](PRODUCT.md) records who the site is for.

@@ -13,6 +13,7 @@ import {
   type NodeViewProps,
 } from '@tiptap/react'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { DIAGRAM } from '@/lib/blocks'
 import { isOwnImage } from '@/lib/sanitize'
 import { pickImage } from './dialogs'
 import { CODE, IMAGE, TABLE, TEXT } from './extensions'
@@ -67,7 +68,8 @@ function CodeView({ node, updateAttributes }: NodeViewProps) {
       <figcaption contentEditable={false}>
         <select aria-label="Language of the code" value={language ?? ''} onChange={e => updateAttributes({ language: e.target.value || null })}>
           <option value="">Plain text</option>
-          {language && !LANGUAGES.includes(language) && <option>{language}</option>}
+          <option value={DIAGRAM}>Diagram (Mermaid)</option>
+          {language && language !== DIAGRAM && !LANGUAGES.includes(language) && <option>{language}</option>}
           {LANGUAGES.map(name => (
             <option key={name}>{name}</option>
           ))}
@@ -261,6 +263,15 @@ function chain(editor: Editor) {
   return editor.chain()
 }
 
+/** Something to change is easier than an empty box. */
+const NEW_DIAGRAM = `---
+title: What the diagram shows
+---
+flowchart TB
+  A[First step] --> B{{Is it ready?}}
+  B -->|Yes| C[Next step]
+  B -->|No| A`
+
 const KINDS = [
   ['0', 'Text'],
   ['2', 'Heading'],
@@ -298,6 +309,9 @@ function Toolbar({ editor, linking, setLinking }: ToolbarProps) {
     if (media) run().setImage({ src: addressOf(media), alt: media.alt }).run()
   }
 
+  const diagram = () =>
+    run().insertContent({ type: 'codeBlock', attrs: { language: DIAGRAM }, content: [{ type: 'text', text: NEW_DIAGRAM }] }).run()
+
   type Tool = [icon: IconName, label: string, act: () => void, on?: boolean, off?: boolean]
   const has = (name: string) => now.on.includes(name)
   const tools: Tool[] = [
@@ -310,6 +324,7 @@ function Toolbar({ editor, linking, setLinking }: ToolbarProps) {
     ['quote', 'Quote', () => run().toggleBlockquote().run(), has('blockquote')],
     ['code', 'Code', code, has('code') || has('codeBlock')],
     ['image', 'Picture', image],
+    ['diagram', 'Diagram', diagram, false, has('codeBlock') || has('table')],
     ['table', 'Table', () => run().insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run(), has('table'), has('table')],
     ['undo', `Undo (${shortcut('Z')})`, () => run().undo().run(), false, !now.canUndo],
     ['redo', 'Redo', () => run().redo().run(), false, !now.canRedo],

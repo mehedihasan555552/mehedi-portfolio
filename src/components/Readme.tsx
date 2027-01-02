@@ -1,6 +1,8 @@
 import { getImageProps } from 'next/image'
-import { memo, type ComponentType, type ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 import { pageOf, type Repo } from '@/lib/github'
+import type { MarkdownProps } from '@/lib/markdown'
+import { names } from '@/lib/names'
 import { isMoving, type Cell, type Part, type Phrase, type Picture, type ReadReadme } from '@/lib/readme'
 import { isOwnImage } from '@/lib/sanitize'
 import CodeBlock from './CodeBlock'
@@ -17,8 +19,7 @@ export interface ShownReadme extends ReadReadme {
 
 export interface ReadmeProps {
   readme: ShownReadme | null
-  /** Draws a diagram. That needs a large library, so the admin's preview goes without. */
-  Diagram?: ComponentType<{ code: string; label: string }>
+  Diagram?: MarkdownProps['Diagram']
 }
 
 /** Set by next.config.js. Pictures from here are made smaller and served by this site, not by GitHub. */
@@ -42,15 +43,7 @@ const TONES: Record<string, string> = { note: 'Note', tip: 'Tip', important: 'Im
 /** The README of a project's repository, in the type and colors of this site. */
 function Readme({ readme, Diagram }: ReadmeProps & { readme: ShownReadme }) {
   const { repo, parts, sizes = {} } = readme
-  // What can be scrolled needs a name of its own, for people who cannot see it.
-  let chapter = repo.name
-  const names = new Map<string, number>()
-  const nameFor = (kind: string) => {
-    const name = `${kind}: ${chapter}`
-    const times = (names.get(name) ?? 0) + 1
-    names.set(name, times)
-    return times > 1 ? `${name}, ${times}` : name
-  }
+  const { enter, nameFor } = names(repo.name)
 
   function picture({ src, dark, alt, href }: Picture, key: number, room: string) {
     const shared = { loading: 'lazy', decoding: 'async' } as const
@@ -121,7 +114,7 @@ function Readme({ readme, Diagram }: ReadmeProps & { readme: ShownReadme }) {
     return list.map((part, key) => {
       switch (part.type) {
         case 'heading': {
-          chapter = part.text
+          enter(part.text)
           const Tag = `h${part.level}` as const
           return (
             <Tag key={key} id={part.id}>

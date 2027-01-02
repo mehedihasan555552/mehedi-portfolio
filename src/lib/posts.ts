@@ -1,5 +1,5 @@
 import type { BlogPost } from '@/data/blogs'
-import { beginningOf } from './blocks'
+import { beginningOf, parseMarkdown, wordsIn } from './blocks'
 import { TIME_ZONE } from './site'
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -34,7 +34,8 @@ export function dayAndTime(moment: Date) {
   return { day: `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`, time: `${hour}:${minute}` }
 }
 
-export const readingMinutes = (markdown: string) => Math.max(1, Math.round(markdown.split(/\s+/).length / 220))
+/** At 220 words a minute. Nobody reads how a diagram is described, or the address of a link. */
+export const readingMinutes = (markdown: string) => Math.max(1, Math.round(wordsIn(parseMarkdown(markdown)) / 220))
 
 /** What the pages need on top of the stored article. */
 export function describePost<T extends BlogPost>(post: T) {

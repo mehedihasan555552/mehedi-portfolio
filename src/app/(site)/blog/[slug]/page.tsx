@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import ArticleView from '@/components/ArticleView'
+import Diagram from '@/components/Diagram'
 import JsonLd from '@/components/JsonLd'
 import PostRow from '@/components/PostRow'
 import { beginningOf } from '@/lib/blocks'
@@ -65,7 +66,7 @@ export default async function BlogPostPage({ params }: Params) {
       />
       <div className="read-progress" aria-hidden="true" />
 
-      <ArticleView post={post} profile={profile} readers={readers[slug]} coverSize={coverSize} />
+      <ArticleView post={post} profile={profile} readers={readers[slug]} coverSize={coverSize} Diagram={Diagram} />
 
       <section className="related" aria-labelledby="related">
         <h2 id="related">Read next</h2>

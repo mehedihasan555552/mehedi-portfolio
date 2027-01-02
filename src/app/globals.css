@@ -794,8 +794,9 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 
 .contents { display: none; }
 .prose { max-width: 44rem; min-width: 0; font-size: 1.1875rem; line-height: 1.66; }
-/* Code and tables may use the full column. */
+/* Code, tables and pictures may use the full column. */
 .prose > :is(p, ul, ol, blockquote) { max-width: var(--measure); }
+.prose > p:has(> img:only-child) { max-width: none; }
 .prose > * + * { margin-top: 1.35rem; }
 .prose :is(h2, h3) { scroll-margin-top: 1.75rem; }
 .prose > :is(h2, h3) { line-height: 1.18; }
@@ -807,16 +808,21 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 .prose > :is(ul, ol) { padding-left: 1.35rem; }
 .prose > :is(ul, ol) li + li { margin-top: 0.55rem; }
 .prose li::marker { color: var(--ink-2); }
+.prose ul[data-boxes] { list-style: none; }
+.prose ul[data-boxes] > li { text-indent: -1.35rem; }
+.prose ul[data-boxes] > li > * { text-indent: 0; }
 .prose :not(pre) > code { padding: 0.1em 0.35em; background: var(--recess); font: 0.86em var(--mono); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 /* Otherwise a narrow column would cut the name of a file into pieces. */
 .prose :is(th, td) code { overflow-wrap: break-word; }
+@media (min-width: 40rem) { .prose wbr { display: none; } }
 .prose a { color: var(--link); }
 .prose blockquote { padding: 1.25rem 1.5rem; background: var(--panel); font-size: 1.25rem; line-height: 1.5; }
 .prose img { height: auto; }
 .prose .code { margin-block: 1.75rem; }
 .prose .table { overflow-x: auto; }
 .prose table { width: 100%; border-collapse: collapse; font-size: 1.0625rem; line-height: 1.45; }
-.prose :is(th, td) { padding: 0.7rem 1.25rem 0.7rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.prose :is(th, td) { padding: 0.7rem clamp(0.75rem, 3vw, 1.25rem) 0.7rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.prose :is(th, td):last-child { padding-right: 0; }
 .prose th { font-weight: 500; border-bottom-color: var(--ink-2); }
 
 .takeaways { padding: 1.5rem 1.6rem 1.7rem; background: var(--panel); border-top: 3px solid var(--band); }
@@ -883,7 +889,6 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 .readme :is(sub, sup) { font-size: 0.8em; line-height: 0; }
 .readme [data-align='right'] { text-align: right; font-variant-numeric: tabular-nums; }
 .readme [data-align='center'] { text-align: center; }
-.readme :is(th, td)[data-align]:last-child { padding-right: 0; }
 .readme-note { color: var(--ink-2); font-size: var(--t-small); }
 
 .readme-pictures img { max-width: 100%; margin-inline: auto; }
@@ -922,8 +927,13 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
   --bg: var(--panel); --_text: var(--ink); --_text-sec: var(--ink-2); --_text-muted: var(--ink-2); --_text-faint: var(--ink-2);
   --_line: var(--ink-2); --_arrow: var(--ink); --_node-fill: var(--shade); --_node-stroke: var(--ink-2); --_group-fill: transparent;
   --_group-hdr: var(--recess); --_inner-stroke: var(--line); --_key-badge: var(--recess);
-  overflow-x: auto; padding-block: 0.5rem;
+  overflow-x: auto;
 }
+.readme .diagram { padding-block: 0.5rem; }
+/* In an article it is a sheet of its own. */
+.prose:not(.readme *) .diagram { padding: clamp(1.25rem, 3vw, 2rem) clamp(1rem, 3vw, 1.75rem); background: var(--panel); }
+.drawing { margin-block: 2rem; }
+.drawing figcaption { margin-top: 0.75rem; color: var(--ink-2); font-size: var(--t-small); line-height: 1.45; }
 /* It becomes a little smaller to fit. When its words would be too small to read, as on a phone, it scrolls. */
 .diagram svg { display: block; width: calc(var(--wide) * 1.2); min-width: calc(var(--wide) * 0.75); max-width: 100%; height: auto; margin-inline: auto; font-family: var(--font); }
 .diagram .mono { font-family: var(--mono); }

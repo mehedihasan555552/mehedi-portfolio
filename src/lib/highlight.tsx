@@ -35,6 +35,26 @@ const JSON_LIKE: Grammar = {
   pattern: /("(?:\\.|[^"\\])*")|(\b(?:true|false|null)\b)|(-?\b\d[\d.]*\b)/g,
 }
 
+const WORDS_OF_SQL =
+  'all|and|as|asc|between|by|case|create|cross|delete|desc|distinct|else|end|exists|extension|from|full|group|having|if|in|index|inner|insert|into|is|join|key|lateral|left|like|limit|not|null|on|or|order|outer|over|partition|primary|references|returning|right|select|set|table|then|union|update|using|values|when|where|with'
+const SQL: Grammar = {
+  kinds: ['comment', 'string', 'keyword', 'number', 'call'],
+  pattern: new RegExp(`(--.*)|('(?:''|[^'])*')|(\\b(?:${WORDS_OF_SQL})\\b)|(\\b\\d[\\d.]*\\b)|(\\b[a-z_]\\w*(?=\\())`, 'gi'),
+}
+const YAML: Grammar = {
+  kinds: ['comment', 'string', 'keyword', 'number'],
+  pattern: /((?<=^|\s)#.*)|("(?:\\.|[^"\\\n])*"|'(?:''|[^'\n])*')|((?<=^[ \t]*(?:- +)?)[\w./$-]+(?=:(?:\s|$)))|((?<=[\s[,])-?\d[\d.]*(?=[\s,\]]|$))/gm,
+}
+const WORDS_OF_JS =
+  'as|async|await|break|case|catch|class|const|continue|default|delete|do|else|export|extends|finally|for|from|function|if|import|in|instanceof|interface|let|new|null|of|return|static|super|switch|this|throw|true|false|try|type|typeof|undefined|var|void|while|yield'
+const JS: Grammar = {
+  kinds: ['comment', 'string', 'keyword', 'number', 'call'],
+  pattern: new RegExp(
+    `(\\/\\/.*|\\/\\*[\\s\\S]*?\\*\\/)|("(?:\\\\.|[^"\\\\\\n])*"|'(?:\\\\.|[^'\\\\\\n])*'|\`(?:\\\\.|[^\`\\\\])*\`)|(\\b(?:${WORDS_OF_JS})\\b)|(\\b\\d[\\d_.]*\\b)|(\\b[A-Za-z_$][\\w$]*(?=\\())`,
+    'g'
+  ),
+}
+
 const GRAMMARS: Record<string, Grammar> = {
   python: PYTHON,
   py: PYTHON,
@@ -46,6 +66,15 @@ const GRAMMARS: Record<string, Grammar> = {
   powershell: SHELL,
   json: JSON_LIKE,
   jsonc: JSON_LIKE,
+  sql: SQL,
+  yaml: YAML,
+  yml: YAML,
+  javascript: JS,
+  js: JS,
+  jsx: JS,
+  typescript: JS,
+  ts: JS,
+  tsx: JS,
 }
 
 export function highlight(code: string, lang: string): ReactNode {

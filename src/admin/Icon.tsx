@@ -26,6 +26,7 @@ const PATHS = {
   code: 'M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5',
   image: 'M4 5h16v14H4zM4 16l4.5-4.5 3.5 3.5 3-3 5 5M15.5 8.5h.01',
   table: 'M4 5h16v14H4zM4 10h16M10 10v9',
+  diagram: 'M9 4h6v5H9zM3 15h6v5H3zM15 15h6v5h-6zM12 9v3M6 15v-3h12v3',
 } as const
 
 export type IconName = keyof typeof PATHS

@@ -2,7 +2,7 @@ import { getImageProps } from 'next/image'
 import Link from 'next/link'
 import type { ProfileData } from '@/data/defaultDb'
 import { parseMarkdown } from '@/lib/blocks'
-import { contentsOf, Markdown } from '@/lib/markdown'
+import { contentsOf, Markdown, type MarkdownProps } from '@/lib/markdown'
 import type { Post } from '@/lib/posts'
 import { isOwnImage, safeImageSrc } from '@/lib/sanitize'
 import { SITE_URL } from '@/lib/site'
@@ -19,10 +19,11 @@ interface Props {
   readers?: number
   /** Width and height of its picture, as far as they are known. */
   coverSize?: [width: number, height: number, mark?: string] | null
+  Diagram?: MarkdownProps['Diagram']
 }
 
 /** One article, without what surrounds it on its page. The admin's preview shows the same thing. */
-export default function ArticleView({ post, profile, readers, coverSize }: Props) {
+export default function ArticleView({ post, profile, readers, coverSize, Diagram }: Props) {
   const blocks = parseMarkdown(post.content)
   const contents = contentsOf(blocks)
   const url = `${SITE_URL}/blog/${post.slug}`
@@ -94,7 +95,7 @@ export default function ArticleView({ post, profile, readers, coverSize }: Props
               </ul>
             </aside>
           )}
-          <Markdown blocks={blocks} />
+          <Markdown blocks={blocks} Diagram={Diagram} />
           <footer className="article-foot">
             <p className="tags">{post.tags.join(', ')}</p>
             <div className="share">

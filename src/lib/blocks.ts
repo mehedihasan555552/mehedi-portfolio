@@ -127,11 +127,14 @@ function inlineOf(tokens: Token[] = []): Inline[] {
 export const wordsOf = (children: Inline[]): string =>
   children.map(i => ('text' in i ? i.text : 'children' in i ? wordsOf(i.children) : i.type === 'break' ? ' ' : '')).join('')
 
+/** Code in this language describes a diagram (Mermaid), and the site draws it. */
+export const DIAGRAM = 'mermaid'
+
 /** How many words there are to read, code included. */
 export const wordsIn = (blocks: Block[]): number =>
   blocks.reduce((sum, b) => {
     const count = (text: string) => text.split(/\s+/).filter(Boolean).length
-    if (b.type === 'code') return sum + count(b.code)
+    if (b.type === 'code') return b.lang === DIAGRAM ? sum : sum + count(b.code)
     if (b.type === 'list') return sum + b.items.reduce((n, item) => n + wordsIn(item), 0)
     if (b.type === 'quote') return sum + wordsIn(b.children)
     if (b.type === 'table') return sum + [b.head, ...b.rows].flat().reduce((n, cell) => n + count(wordsOf(cell)), 0)
