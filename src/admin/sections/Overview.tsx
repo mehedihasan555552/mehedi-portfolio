@@ -1,25 +1,26 @@
 'use client'
 import { useEffect, useState } from 'react'
-import Days, { Ranking } from '../Days'
+import Days from '../Days'
 import { When, plural } from '../format'
 import Head from '../Head'
 import Icon from '../Icon'
 import { To } from '../navigation'
+import { Here, pageName } from '../people'
+import Ranking from '../Ranking'
 import { dismissOldCopy, findOldCopy, wasDismissed, withMissing, type OldCopy } from '../oldCopy'
 import { useAdmin } from '../store'
 import { attempt } from '../toast'
-import { pageName } from './Visitors'
 
 export default function Overview() {
   const { state } = useAdmin()
-  const { messages, revisions, statistics, content } = state
+  const { messages, revisions, statistics, content, present } = state
   const unread = messages.filter(m => !m.read).length
   // Saving the same entry a few times in a row counts as one change.
   const changes = revisions.filter((r, i) => r.summary !== revisions[i - 1]?.summary)
 
   return (
     <>
-      <Head title="Overview" note={summary(unread, statistics.days.at(-1)!.visitors)}>
+      <Head title="Overview" note={summary(unread, statistics.points.at(-1)!.visitors)}>
         <To className="button" href="/admin/articles/new">
           <Icon name="plus" /> New article
         </To>
@@ -30,6 +31,7 @@ export default function Overview() {
 
       <FromOldAdmin />
       <NotPermanent />
+      {present.some(p => p.kind === 'person') && <Here present={present} content={content} />}
       <Days statistics={statistics} />
 
       <div className="bays">
@@ -54,7 +56,7 @@ export default function Overview() {
           )}
         </section>
 
-        <Ranking title="Most opened pages" items={statistics.pages} show={path => pageName(path, content)} most={6} />
+        <Ranking title={<To href="/admin/visitors">Most opened pages</To>} items={statistics.pages} show={path => pageName(path, content)} most={6} />
 
         <section>
           <h2>

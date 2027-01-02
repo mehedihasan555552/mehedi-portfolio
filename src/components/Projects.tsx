@@ -27,9 +27,17 @@ interface Props {
   github: string
 }
 
+const LARGE = '(min-width: 90rem) 39rem, (min-width: 48rem) 45vw, 90vw'
+const SMALL = '(min-width: 90rem) 25rem, (min-width: 48rem) 29vw, 90vw'
+
+/** "insafe.cloud", without what every address has. */
+const hostOf = (address: string) => address.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
+
 export default function Projects({ projects, covers, github }: Props) {
-  const linked = projects.filter(p => repoIn(p.github) || liveOf(p))
-  const others = projects.filter(p => !linked.includes(p))
+  // What people can use today comes first.
+  const live = projects.filter(liveOf)
+  const linked = projects.filter(p => !live.includes(p) && repoIn(p.github))
+  const others = projects.filter(p => !live.includes(p) && !linked.includes(p))
   // The façade needs three.
   const lead = others.length < 3 ? [] : others.slice(0, 3)
   const rest = others.slice(lead.length)
@@ -46,6 +54,26 @@ export default function Projects({ projects, covers, github }: Props) {
         </div>
       </div>
 
+      {live.length > 0 && (
+        <div className="wrap">
+          <h3 className="sr-only">Live now</h3>
+          <ul className="views lives" data-one={live.length === 1 || undefined}>
+            {live.map(p => (
+              <li key={p.id} data-large>
+                <View project={p} cover={covers[p.id]} room={LARGE} />
+                <p className="live-text">{beginningOf(p.description, 320, p.title)}</p>
+                <p className="live-foot">
+                  <span className="live">Live</span>
+                  <a href={liveOf(p)} target="_blank" rel="noopener noreferrer">
+                    {hostOf(liveOf(p))} <Icon name="out" size={18} />
+                  </a>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* Three systems share one façade. */}
       {lead.length > 0 && (
         <div className="facade">
@@ -59,14 +87,18 @@ export default function Projects({ projects, covers, github }: Props) {
                   <Unbroken>{p.title}</Unbroken>
                 </h3>
                 <p>{beginningOf(p.description, 240, p.title)}</p>
-                <dl className="figures">
-                  {p.stats.slice(0, 2).map(s => (
-                    <div key={s.label}>
-                      <dt>{s.label}</dt>
-                      <dd>{s.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+                {p.stats.length > 0 ? (
+                  <dl className="figures">
+                    {p.stats.slice(0, 2).map(s => (
+                      <div key={s.label}>
+                        <dt>{s.label}</dt>
+                        <dd>{s.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  p.tech.length > 0 && <p className="room-tech">{p.tech.slice(0, 5).join(', ')}</p>
+                )}
                 <span className="more">
                   Read the case study <Icon name="arrow" />
                 </span>
@@ -79,7 +111,7 @@ export default function Projects({ projects, covers, github }: Props) {
       {linked.length > 0 && (
         <div className="wrap">
           <div className="group-head">
-            <h3>{linked.some(liveOf) ? 'Live and on GitHub' : 'On GitHub'}</h3>
+            <h3>On GitHub</h3>
             {profile !== '#' && (
               <a href={profile} target="_blank" rel="noopener noreferrer">
                 All repositories <Icon name="out" size={18} />
@@ -88,31 +120,12 @@ export default function Projects({ projects, covers, github }: Props) {
           </div>
           <ul className="views">
             {linked.map((p, i) => {
-              const cover = covers[p.id]
               const isLarge = i < inPairs(linked.length)
-              const room = isLarge ? '(min-width: 90rem) 39rem, (min-width: 48rem) 45vw, 90vw' : '(min-width: 90rem) 25rem, (min-width: 48rem) 29vw, 90vw'
               return (
                 <li key={p.id} data-large={isLarge || undefined}>
-                  <Link href={`/projects/${p.id}`} className="view">
-                    <div className="view-opening" style={{ aspectRatio: shapeOf(cover?.sizes[cover.src]) }}>
-                      {cover ? (
-                        // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
-                        <img {...picturePropsFor(cover.src, '', cover.sizes, room)} loading="lazy" decoding="async" />
-                      ) : (
-                        <Elevation id={p.id} />
-                      )}
-                    </div>
-                    <div className="view-text">
-                      <h4>
-                        <Unbroken>{p.title}</Unbroken>
-                      </h4>
-                      <p>{p.tagline}</p>
-                      <p className="view-meta">
-                        {liveOf(p) && <span className="live">Live</span>}
-                        {[p.year, p.tech.slice(0, 3).join(', ')].filter(Boolean).join(' · ')}
-                      </p>
-                    </div>
-                  </Link>
+                  <View project={p} cover={covers[p.id]} room={isLarge ? LARGE : SMALL}>
+                    <p className="view-meta">{[p.year, p.tech.slice(0, 3).join(', ')].filter(Boolean).join(' · ')}</p>
+                  </View>
                 </li>
               )
             })}
@@ -148,5 +161,28 @@ export default function Projects({ projects, covers, github }: Props) {
         </div>
       )}
     </section>
+  )
+}
+
+/** A project behind its picture. The whole of it leads to its page. */
+function View({ project: p, cover, room, children }: { project: ProjectItem; cover?: Cover | null; room: string; children?: React.ReactNode }) {
+  return (
+    <Link href={`/projects/${p.id}`} className="view">
+      <div className="view-opening" style={{ aspectRatio: shapeOf(cover?.sizes[cover.src]) }}>
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+          <img {...picturePropsFor(cover.src, '', cover.sizes, room)} loading="lazy" decoding="async" />
+        ) : (
+          <Elevation id={p.id} />
+        )}
+      </div>
+      <div className="view-text">
+        <h4>
+          <Unbroken>{p.title}</Unbroken>
+        </h4>
+        <p>{p.tagline}</p>
+        {children}
+      </div>
+    </Link>
   )
 }

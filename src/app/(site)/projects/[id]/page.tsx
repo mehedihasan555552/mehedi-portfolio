@@ -4,7 +4,9 @@ import CaseStudy from '@/components/CaseStudy'
 import Diagram from '@/components/Diagram'
 import { beginningOf } from '@/lib/blocks'
 import { getPortfolio } from '@/lib/content'
+import { sizeOf } from '@/lib/pictures'
 import { getReadme } from '@/lib/readmes'
+import { isOwnImage } from '@/lib/sanitize'
 
 type Params = { params: Promise<{ id: string }> }
 
@@ -33,7 +35,19 @@ export default async function ProjectPage({ params }: Params) {
   const project = await find(id)
   if (!project) notFound()
 
-  const [{ projects }, readme] = await Promise.all([getPortfolio(), getReadme(project.github)])
+  const [{ projects }, readme, size] = await Promise.all([
+    getPortfolio(),
+    getReadme(project.github),
+    isOwnImage(project.image) ? sizeOf(project.image) : null,
+  ])
   const at = projects.findIndex(p => p.id === id)
-  return <CaseStudy project={project} next={projects[(at + 1) % projects.length]} readme={readme} Diagram={Diagram} />
+  return (
+    <CaseStudy
+      project={project}
+      next={projects[(at + 1) % projects.length]}
+      readme={readme}
+      sizes={size ? { [project.image]: size } : undefined}
+      Diagram={Diagram}
+    />
+  )
 }

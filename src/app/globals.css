@@ -413,6 +413,7 @@ dialog::backdrop { background: rgb(0 19 28 / 0.62); }
 .room-wall .elevation { width: min(86%, var(--wall-height) - 3.5rem); }
 .room-text { flex: 1; display: flex; flex-direction: column; gap: 0.9rem; padding: 1.75rem var(--gutter) 2.25rem; background: var(--panel); border-top: 3px solid var(--band); }
 .room-text > p { color: var(--ink-2); font-size: 1.0625rem; line-height: 1.5; }
+.room-text > .room-tech { margin-top: auto; padding-top: 0.9rem; border-top: 1px solid var(--line); color: var(--ink); }
 .room .figures { margin-top: auto; padding-top: 0.5rem; column-gap: clamp(1.1rem, 2vw, 2.25rem); }
 .more { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 500; }
 .more .icon { transition: transform 0.42s var(--ease); }
@@ -434,6 +435,15 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
 .view-text { display: grid; align-content: start; gap: 0.4rem; }
 .view-text p { color: var(--ink-2); font-size: 1.0625rem; line-height: 1.42; }
 .view-text .view-meta { font-size: var(--t-small); }
+/* What people can use today. Each has a link of its own to the live site. */
+.lives { margin-block: 0 clamp(3.5rem, 7vw, 6rem); }
+.lives > li { display: grid; align-content: start; row-gap: 1.15rem; }
+.live-text { max-width: 36rem; line-height: 1.5; }
+.live-foot { display: flex; align-items: center; }
+.live-foot a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; font-weight: 500; }
+.case-cover { padding-top: clamp(2.5rem, 5vw, 4rem); }
+.case-cover img { display: block; transform: none; height: auto; }
+.case-cover + .case-grid { padding-top: clamp(2.25rem, 4.5vw, 3.5rem); }
 .live { margin-right: 0.75rem; color: var(--ink); font-weight: 500; }
 .live::before { content: ''; display: inline-block; width: 0.65rem; height: 0.65rem; margin-right: 0.45rem; background: var(--light); }
 
@@ -454,6 +464,9 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
   .views { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .views > li { grid-column: span 2; grid-row: span 2; display: grid; grid-template-rows: subgrid; row-gap: 1.15rem; }
   .views > [data-large] { grid-column: span 3; }
+  /* Picture, title, text and link stand in line with those of the neighbour. */
+  .views.lives > li { grid-row: span 4; }
+  .lives[data-one] > li { grid-column: 1 / -1; }
   .view { grid-row: span 2; grid-template-rows: subgrid; }
   [data-large] h4 { font-size: 1.625rem; }
   .room-wall { --wall-height: clamp(17rem, 32vw, 31rem); }
@@ -623,7 +636,7 @@ a:hover > .more .icon, .room:hover .more .icon, .index-row:hover > .icon { trans
   .windows { --row: 3.1rem; }
   .window-pane { inset-block: auto 0.35rem; height: 0.8rem; }
   .window:hover .window-pane { inset-block: auto 0.2rem; height: 1rem; }
-  .windows-years:has(:nth-child(8)) :nth-last-child(even) { display: none; }
+  .windows-years:has(:nth-child(7)) :nth-last-child(even) { display: none; }
   .window .window-name { inset: 0 auto auto 0; max-width: 100%; height: 1.75rem; padding-inline: 0.1rem 0.6rem; background: var(--deep); color: inherit; font-size: 1rem; }
 }
 @media (min-width: 64rem) {

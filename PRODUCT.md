@@ -39,11 +39,14 @@ Markdown.
 ## Capabilities and Constraints
 
 - Public pages: home, project case studies, blog index, blog articles. Private: `/admin`.
+- Live projects come first in Work, because a visitor can try them at once.
+- The owner follows visits, sign-ins and messages live in Discord. Their own visits do not count.
 - On the home page and in the menu, Experience comes before Work, because the owner finds it more important.
 - The page of a project with a public repository shows the README from GitHub and follows its changes by itself.
 - Content must keep coming from the backend so admin edits still appear.
 - Public pages are prerendered, so they stay fast and online even while the backend is down.
 - An article shows its date, its time in Dhaka and how many people have read it.
+- The site shows no phone number, because the owner does not want one there. Email and the contact form are the ways to write.
 - Performance is a requirement, not a preference: small JavaScript, small images, no animation loops.
 - Light and dark themes both exist and must both stay first class.
 
@@ -54,13 +57,17 @@ Markdown.
 
 ## Evidence on Hand
 
-- Six roles, thirteen projects, twelve articles, two degrees and four certificates in `src/data/`.
+- Six roles, fifteen projects, twelve articles, two degrees and four certificates in `src/data/`.
+- Two projects are live: Insafe AI (insafe.cloud) and MH SHOP (eco.insafe.cloud). Their texts follow what the sites themselves say
+  and show, and their pictures are screenshots of them, taken in January 2027.
 - Five projects have a public repository. Everything on their pages comes from its README, and nothing else may be claimed.
-- Project figures are the owner's own claims. They are shown as written and must not be extended.
+- The eight projects without a link were described anew in January 2027, from the owner's earlier texts. Figures that nobody can
+  check, such as "99.99% availability", were left out. New figures need a source: a README, the live product or the owner.
 - The articles in the database were rewritten in January 2027. Each figure in them comes from a linked source, from a
   calculation that the text shows, or from a measurement that it describes. The code was run, except for a few examples
   that need a key, a large model or a service. Keep it that way. The twelve in `src/data/` are the older ones.
-- Real screenshots exist for these five, in their READMEs. The images of the other projects and articles were stock photography.
+- Real pictures exist for the two live projects and, in their READMEs, for the five with a repository. The images of the others
+  were stock photography and are never shown.
 - No client testimonials exist. Do not write any.
 
 ## Product Principles

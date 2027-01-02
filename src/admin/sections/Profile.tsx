@@ -79,8 +79,8 @@ export default function Profile() {
             <div className="group-fields">
               <Text {...bind('email')} label="Email" type="email" inputMode="email" autoComplete="email" />
               <Text {...bind('location')} label="Based in" optional />
-              <Text {...bind('phonePrimary')} label="Phone" type="tel" inputMode="tel" autoComplete="tel" optional />
-              <Text {...bind('phoneSecondary')} label="Second phone" type="tel" inputMode="tel" optional />
+              <Text {...bind('phonePrimary')} label="Phone" hint="Only for you. The site never shows it." type="tel" inputMode="tel" autoComplete="tel" optional />
+              <Text {...bind('phoneSecondary')} label="Second phone" hint="Only for you as well." type="tel" inputMode="tel" optional />
               <Text {...bind('address')} label="Address" className="wide" optional />
             </div>
           </section>

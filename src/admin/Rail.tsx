@@ -26,6 +26,7 @@ export const PARTS: Part[][] = [
     { path: 'visitors', label: 'Visitors', glyph: 'visitors' },
   ],
   [
+    { path: 'notifications', label: 'Notifications', glyph: 'notifications' },
     { path: 'versions', label: 'Versions and backup', glyph: 'storage' },
     { path: 'account', label: 'Account', glyph: 'account' },
   ],

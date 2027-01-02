@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { SESSION_COOKIE } from '@/lib/site'
+import { DEVICE_COOKIE, SESSION_COOKIE } from '@/lib/site'
 
 /**
  * Sends API requests on to the Django backend. The browser only ever talks to this site, so the session
@@ -7,7 +7,7 @@ import { SESSION_COOKIE } from '@/lib/site'
  */
 
 /** Only what the backend needs. The visitor's other cookies stay here. */
-const PASSED_ON = ['accept', 'accept-encoding', 'content-length', 'content-type', 'origin', 'sec-fetch-site']
+const PASSED_ON = ['accept', 'accept-encoding', 'content-length', 'content-type', 'origin', 'sec-fetch-site', 'user-agent']
 
 /** Where the visitor is, as far as Vercel can tell from the network. Missing on any other host. */
 const PLACE = ['country', 'city', 'latitude', 'longitude']
@@ -32,14 +32,16 @@ export function proxy(request: NextRequest) {
   const address = ADDRESS.map(name => request.headers.get(name)).find(Boolean)
   pass('x-client-ip', address?.split(',')[0].trim())
 
-  const session = request.cookies.get(SESSION_COOKIE)?.value
-  pass('cookie', session && `${SESSION_COOKIE}=${session}`)
+  const cookies = [SESSION_COOKIE, DEVICE_COOKIE].map(name => request.cookies.get(name)).filter(cookie => cookie?.value)
+  pass('cookie', cookies.map(cookie => `${cookie!.name}=${cookie!.value}`).join('; '))
 
   const { pathname, search } = request.nextUrl
+  // A page that goes away can only send plain text, but it is always JSON.
+  if (pathname === '/api/visits/progress') headers.set('content-type', 'application/json')
   return NextResponse.rewrite(new URL(pathname + search, API_URL), { request: { headers } })
 }
 
 export const config = {
   // /media only exists while developing without Supabase.
-  matcher: ['/api/auth/:path*', '/api/admin/:path*', '/api/visits', '/api/contact', '/media/:path*'],
+  matcher: ['/api/auth/:path*', '/api/admin/:path*', '/api/visits/:path*', '/api/contact', '/media/:path*'],
 }

@@ -10,21 +10,24 @@ import { isOwnImage, safeHref, safeImageSrc } from '@/lib/sanitize'
 import Contents from './Contents'
 import Elevation from './Elevation'
 import Icon from './Icon'
-import Readme, { type ReadmeProps } from './Readme'
+import Readme, { picturePropsFor, type ReadmeProps, type Sizes } from './Readme'
 import Unbroken from './Unbroken'
 
 interface Props extends Partial<ReadmeProps> {
   project: ProjectItem
   next?: ProjectItem
+  /** The size of its own picture, by its address. */
+  sizes?: Sizes
 }
 
 /** The page of one project. The admin's preview shows the same thing. */
-export default function CaseStudy({ project, next, readme: found, Diagram }: Props) {
+export default function CaseStudy({ project, next, readme: found, sizes = {}, Diagram }: Props) {
   // Some repositories have a README with nothing but a title.
   const readme = found?.parts.length ? found : null
   const live = liveOf(project)
   const github = safeHref(project.github)
-  const images = [...new Set([project.image, ...project.gallery])].filter(isOwnImage)
+  const cover = isOwnImage(project.image) ? project.image : ''
+  const images = [...new Set(project.gallery)].filter(src => isOwnImage(src) && src !== cover)
   const facts = [
     ...project.stats,
     { label: 'Category', value: project.category },
@@ -68,6 +71,15 @@ export default function CaseStudy({ project, next, readme: found, Diagram }: Pro
           <Elevation id={project.id} />
         </div>
       </header>
+
+      {cover && (
+        <div className="wrap case-cover">
+          <div className="view-opening">
+            {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+            <img {...picturePropsFor(cover, `${project.title}: ${project.tagline}`, sizes, '(min-width: 90rem) 80rem, 92vw')} fetchPriority="high" />
+          </div>
+        </div>
+      )}
 
       <div className="wrap case-grid" data-readme={readme ? '' : undefined}>
         <div className="case-main">

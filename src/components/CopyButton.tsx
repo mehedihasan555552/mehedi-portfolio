@@ -21,7 +21,7 @@ export default function CopyButton({ text, label, icon = 'copy' }: { text?: stri
   }
 
   return (
-    <button type="button" className="copy" onClick={copy}>
+    <button type="button" className="copy" onClick={copy} data-tell={text ?? 'Code'}>
       <Icon name={state === 'copied' ? 'check' : icon} size={17} />
       <span aria-live="polite">{state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : label}</span>
     </button>

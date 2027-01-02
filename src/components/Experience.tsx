@@ -74,7 +74,8 @@ export default function Experience({ experiences }: { experiences: ExperienceIte
           </ol>
           <div className="windows-years" aria-hidden="true">
             {years.map(({ year, left }) => (
-              <span key={year} style={{ left }}>
+              // In January the new year begins at the very edge, where its name has no room yet.
+              <span key={year} style={{ left: `min(${left}, 100% - 2.75rem)` }}>
                 {year}
               </span>
             ))}
