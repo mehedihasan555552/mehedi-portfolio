@@ -1,6 +1,6 @@
 import type { DefaultTreeAdapterTypes as Tree } from 'parse5'
 import { createElement, type ReactNode } from 'react'
-import { draw } from '@/lib/diagram'
+import { draw, titleOf } from '@/lib/diagram'
 import CodeBlock from './CodeBlock'
 
 const TAGS = /^(g|defs|marker|polygon|polyline|path|rect|line|circle|ellipse|text|tspan)$/
@@ -28,16 +28,30 @@ function toElement(node: Tree.Node, name: string, key: number): ReactNode {
   return createElement(node.tagName, props, ...node.childNodes.map((kid, i) => toElement(kid, name, i)))
 }
 
-/** One diagram from a README. When it cannot be drawn completely, its description is shown. */
-export default function Diagram({ code, label }: { code: string; label: string }) {
+export interface DiagramProps {
+  code: string
+  /** Its name for people who cannot see it, unless it has a title. */
+  label: string
+}
+
+/** One diagram from an article or a README. When it cannot be drawn completely, its description is shown. */
+export default function Diagram({ code, label }: DiagramProps) {
   const drawing = draw(code)
   if (!drawing) return <CodeBlock code={code} lang="mermaid" />
   const { frame, children } = drawing
-  return (
-    <div className="diagram" tabIndex={0} role="region" aria-label={label}>
+  const title = titleOf(code)
+  const picture = (
+    <div className="diagram" tabIndex={0} role="region" aria-label={title || label}>
       <svg viewBox={frame.join(' ')} style={{ '--wide': `${frame[2]}px` } as React.CSSProperties}>
         {children.map((kid, i) => toElement(kid, nameFor(code), i))}
       </svg>
     </div>
+  )
+  if (!title) return picture
+  return (
+    <figure className="drawing">
+      {picture}
+      <figcaption>{title}</figcaption>
+    </figure>
   )
 }

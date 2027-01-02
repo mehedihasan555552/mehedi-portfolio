@@ -191,8 +191,8 @@ opening of its own shape, so colour is never the only sign.
 bars as the openings. It is one variable file of 26 KB. Code uses the reader's own system monospace.
 
 Weight 500 for headings and labels, 400 for reading, 600 only for bold text inside a paragraph. Hierarchy comes from size
-and space. Running text is at most `--measure` wide (32em, about 72 characters). Code and tables in articles may use the
-full 44rem column.
+and space. Running text is at most `--measure` wide (32em, about 72 characters). Code, tables, pictures and
+diagrams in articles may use the full 44rem column.
 
 The admin is a tool, so its sizes are fixed and do not grow with the screen: 2.125rem for a title, 1.5, 1.25 and 1.125rem
 below it, 1.0625rem for reading and typing, 0.9375rem for notes.
@@ -233,8 +233,14 @@ Interface corners are square. Only icon buttons and portraits are round.
 - **View** (Work): the picture of a project through a rectangular opening. The light goes on for the one in hand. An amber
   square and the word "Live" mark a project that visitors can open.
 - **README** (project page): a sheet of `--panel` under a white band, with the file's name and a link. It is drawn from data
-  with the site's own type, code blocks and tables, never as foreign HTML. Badges are left out. Diagrams are drawn on the
-  server in the site's colours. Pictures made for GitHub's own background get a margin in that colour.
+  with the site's own type, code blocks and tables, never as foreign HTML. Badges are left out. Pictures made for
+  GitHub's own background get a margin in that colour.
+- **Diagram** (article, project, README): drawn on the server from its description, in the site's type and colours, on a sheet
+  of `--panel`, with its title below. It becomes a little smaller to fit, and it scrolls when its words would be too small to
+  read. Keep it narrow: from top to bottom, short labels, and a flat `{{question}}` instead of a tall `{question}`.
+- **Article cover:** 1600 × 2000 px, a wall of the lake with a headline, one drawing in the language of the openings that makes
+  the point, two notes, and the monogram. **Chart** in a text: 1600 px wide, on the same wall. In both, amber marks only the
+  part that matters. Both are lossless WebP, which is smaller here than a lossy one and keeps small words sharp.
 - **Moving pictures:** a GIF in a README has a button that stops it. It is still from the start for people who ask for
   reduced motion.
 - **Focus:** a 3 px outline, always visible for keyboard users.

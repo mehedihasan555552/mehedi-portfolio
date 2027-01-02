@@ -73,7 +73,7 @@ export default function CaseStudy({ project, next, readme: found, Diagram }: Pro
         <div className="case-main">
           {(story || project.highlights.length > 0) && (
             <div className="prose">
-              <Markdown blocks={parseMarkdown(story)} />
+              <Markdown blocks={parseMarkdown(story)} Diagram={Diagram} />
               {project.highlights.length > 0 && (
                 <>
                   <h2>What it does</h2>

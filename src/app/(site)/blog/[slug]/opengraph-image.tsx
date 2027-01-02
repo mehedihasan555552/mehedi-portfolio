@@ -14,7 +14,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const post = (await getPosts()).find(p => p.slug === slug)
   return shareImage({
     title: post?.title ?? 'Article',
-    note: post ? `${post.category} · ${post.minutes} min read` : '',
+    note: post ? [post.category, `${post.minutes} min read`].filter(Boolean).join(' · ') : '',
     drawing: slug,
   })
 }

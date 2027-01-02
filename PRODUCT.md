@@ -33,7 +33,8 @@ deterministic, observable, and high-throughput production systems."
 
 Next.js on Vercel. Content is edited in a password-protected admin at `/admin`. A Django backend in a second repository
 (`mehedi-portfolio-backend`) keeps it in Supabase: PostgreSQL for the content, Storage for images and files.
-Articles are written in a visual editor, with headings, lists, tables, pictures and code. They are stored as Markdown.
+Articles are written in a visual editor, with headings, lists, tables, pictures, diagrams and code. They are stored as
+Markdown.
 
 ## Capabilities and Constraints
 
@@ -55,7 +56,10 @@ Articles are written in a visual editor, with headings, lists, tables, pictures 
 
 - Six roles, thirteen projects, twelve articles, two degrees and four certificates in `src/data/`.
 - Five projects have a public repository. Everything on their pages comes from its README, and nothing else may be claimed.
-- Project and article figures are the owner's own claims. They are shown as written and must not be extended.
+- Project figures are the owner's own claims. They are shown as written and must not be extended.
+- The articles in the database were rewritten in January 2027. Each figure in them comes from a linked source, from a
+  calculation that the text shows, or from a measurement that it describes. The code was run, except for a few examples
+  that need a key, a large model or a service. Keep it that way. The twelve in `src/data/` are the older ones.
 - Real screenshots exist for these five, in their READMEs. The images of the other projects and articles were stock photography.
 - No client testimonials exist. Do not write any.
 

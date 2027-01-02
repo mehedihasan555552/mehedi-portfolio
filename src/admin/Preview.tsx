@@ -1,10 +1,13 @@
 'use client'
+import dynamic from 'next/dynamic'
 import { memo, useDeferredValue, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import About from '@/components/About'
 import ArticleView from '@/components/ArticleView'
 import CaseStudy from '@/components/CaseStudy'
+import CodeBlock from '@/components/CodeBlock'
 import Contact from '@/components/Contact'
+import type { DiagramProps } from '@/components/Diagram'
 import Education from '@/components/Education'
 import { ElevationDefs } from '@/components/Elevation'
 import Experience from '@/components/Experience'
@@ -188,9 +191,16 @@ function useReadme(link: string) {
   return found && found.page === page ? found.readme : null
 }
 
-/** Diagrams appear as text here, because drawing them needs a very large library. */
+/** Drawing needs a very large library. It is only fetched for a text with a diagram, and without it, the words stay. */
+const Diagram = memo(
+  dynamic<DiagramProps>(
+    () => import('@/components/Diagram').catch(() => ({ default: ({ code }) => <CodeBlock code={code} lang="mermaid" /> })),
+    { ssr: false }
+  )
+)
+
 function ProjectPage({ project }: { project: Lists['projects'] }) {
-  return <CaseStudy project={project} readme={useReadme(project.github)} />
+  return <CaseStudy project={project} readme={useReadme(project.github)} Diagram={Diagram} />
 }
 
 const NEW = -1
@@ -229,6 +239,7 @@ const Page = memo(function Page({ kind, draft, content, readers, media }: Props 
             profile={content.profile}
             readers={readers?.[post.slug]}
             coverSize={width && height ? [width, height] : null}
+            Diagram={Diagram}
           />
         </article>
       )

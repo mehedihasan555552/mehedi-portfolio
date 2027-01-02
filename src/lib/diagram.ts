@@ -2,16 +2,22 @@ import { parseMermaid, renderMermaidSVG } from 'beautiful-mermaid'
 import { parseFragment, type DefaultTreeAdapterTypes as Tree } from 'parse5'
 
 /**
- * Draws the diagrams that a README describes in words (Mermaid). It happens on the server, so visitors get a
- * finished drawing. The library misses a few things, which are put right here. When a drawing still lacks a line,
+ * Draws the diagrams that an article or a README describes in words (Mermaid). It happens on the server, so visitors
+ * get a finished drawing. The library misses a few things, which are put right here. When a drawing still lacks a line,
  * there is none: a wrong diagram is worse than its description.
  */
 
 const kindOf = (code: string) => code.match(/^\s*(flowchart|graph|stateDiagram|erDiagram|sequenceDiagram|classDiagram)/)?.[1] ?? ''
 
+const SETTINGS = /^\s*---[ \t]*\n([\s\S]*?)\n---[ \t]*\n/
+
+/** A diagram can begin with "title: …" between two lines of "---". */
+export const titleOf = (code: string) =>
+  code.match(SETTINGS)?.[1].match(/^title:[ \t]*(.+)$/m)?.[1].trim().replace(/^(["'])(.*)\1$/, '$2') ?? ''
+
 /** Without remarks and settings, which would end up in the drawing. */
 const plain = (code: string) =>
-  code.replace(/^---\n[\s\S]*?\n---\n/, '').split('\n').filter(line => line.trim() && !line.trim().startsWith('%%')).join('\n')
+  code.replace(SETTINGS, '').split('\n').filter(line => line.trim() && !line.trim().startsWith('%%')).join('\n')
 
 /** "A }o--o{ B": the library only knows this sign for "many" the other way round. */
 const readable = (code: string) => code.replace(/^(\s*\S+\s+)\}o(--|\.\.)/gm, '$1{o$2')
@@ -90,9 +96,23 @@ function corners(node: Tree.Element): number[][] {
     case 'polyline':
     case 'polygon':
       return pointsOf(node)
+    case 'line':
+      return [['x1', 'y1'], ['x2', 'y2']].map(pair => pair.map(name => Number(read(node, name)) || 0))
     default:
       return node.childNodes.filter(isElement).flatMap(corners)
   }
+}
+
+/** How far the words reach. Their width is a guess, because nobody knows it before they are drawn. */
+function wordEnds(node: Tree.Element): number[][] {
+  if (node.tagName === 'defs') return []
+  const kids = node.childNodes.filter(isElement)
+  if (node.tagName !== 'text') return kids.flatMap(wordEnds)
+  const [x, y, size] = ['x', 'y', 'font-size'].map(name => Number(read(node, name)) || 0)
+  const textOf = (n: Tree.Element) => n.childNodes.map(kid => ('value' in kid ? kid.value : '')).join('')
+  const width = Math.max(...(kids.length ? kids : [node]).map(n => textOf(n).length)) * size * 0.52
+  const start = { middle: x - width / 2, end: x - width }[read(node, 'text-anchor')] ?? x
+  return [[start, y - size / 2], [start + width, y + size / 2]]
 }
 
 function boxAround(points: number[][], room = 0): Box {
@@ -156,7 +176,7 @@ export function draw(source: string): Drawing | null {
       if (other && hidden(other) < hidden(svg)) svg = other
     }
     if (!svg || find(svg, 'class', DRAWN[kind] ?? 'edge').length < linesIn(kind, code)) return null
-    return { frame: boxAround(corners(svg), 4).map(Math.round) as Box, children: svg.childNodes }
+    return { frame: boxAround([...corners(svg), ...wordEnds(svg)], 4).map(Math.round) as Box, children: svg.childNodes }
   } catch {
     return null
   }

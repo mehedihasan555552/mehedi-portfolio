@@ -119,6 +119,14 @@ test('the badges of a README tell what the project is built with', () => {
   assert.deepEqual(techIn('![Screenshot](docs/a.png)'), [])
 })
 
+test('a drawing is large enough for everything in it', () => {
+  const sequence = (...steps: string[]) => draw(['sequenceDiagram', 'participant A as Application', 'participant G as Graph', ...steps].join('\n'))!.frame
+  const [, top, , height] = sequence('A->>G: one', 'G-->>A: two', 'A->>G: three')
+  assert.ok(top + height > 170, `the messages below the names are missing: ${height}`)
+  const [left, , width] = sequence('G->>G: a step for itself with many words')
+  assert.ok(left + width > 400, `the last words are cut off: ${width}`)
+})
+
 test('a diagram is drawn with all of its lines, or not at all', () => {
   const lines = (code: string) => JSON.stringify(draw(code)?.children, (key, value) => (key === 'parentNode' ? undefined : value))
   // The library alone drops this one.
