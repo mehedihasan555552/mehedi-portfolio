@@ -5,7 +5,9 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status = 0,
-    readonly code = ''
+    readonly code = '',
+    /** Everything else in the answer, such as how long to wait. */
+    readonly details: Record<string, unknown> = {}
   ) {
     super(message)
   }
@@ -16,9 +18,9 @@ export const messageOf = (error: unknown) =>
 
 const NO_ANSWER = 'The backend did not answer. Check your connection and try again.'
 
-function failure(status: number, reply: { error?: string; code?: string } | null) {
+function failure(status: number, reply: ({ error?: string; code?: string } & Record<string, unknown>) | null) {
   const guess = status >= 500 ? NO_ANSWER : status === 413 ? 'This is too large to send.' : `This did not work (error ${status}).`
-  return new ApiError(reply?.error ?? guess, status, reply?.code)
+  return new ApiError(reply?.error ?? guess, status, reply?.code, reply ?? {})
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {

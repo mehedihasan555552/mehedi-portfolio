@@ -53,7 +53,7 @@ function ProjectList() {
     <>
       <Head
         title="Projects"
-        note={`${plural(projects.length, 'project')}. The home page shows a picture of those that are on GitHub or live. Of the others, the first three are the large ones.`}
+        note={`${plural(projects.length, 'project')}. On the home page, those with a live site come first. Of those without a live site or a repository, the first three are large.`}
       >
         <button type="button" className="button button-quiet" onClick={() => setIsAdding(true)}>
           <Icon name="github" /> Add from GitHub
@@ -158,7 +158,7 @@ function ProjectEditor({ id }: { id: string }) {
               optional
             />
             <Lines {...bind('highlights')} label="What it does" add="Add a point" optional />
-            <Figures {...bind('stats')} label="Figures" hint="The first two also stand on the home page." optional />
+            <Figures {...bind('stats')} label="Figures" hint="On the project’s own page. The three large projects also show their first two on the home page." optional />
             <Pictures {...bind('gallery')} label="More pictures" hint="At the end of the project’s page." optional />
           </div>
           <div className="form-side">

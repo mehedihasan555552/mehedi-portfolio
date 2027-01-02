@@ -1,5 +1,6 @@
 'use client'
 import { useRef, useState } from 'react'
+import { tell } from '@/lib/visit'
 import Icon from './Icon'
 
 type Field = 'name' | 'email' | 'message'
@@ -44,6 +45,7 @@ export default function ContactForm({ email }: { email: string }) {
       const reply = await res.json().catch(() => null)
       if (!res.ok || !reply?.ok) throw new Error(reply?.error)
       setStatus('sent')
+      tell({ kind: 'message', label: 'Contact form', target: '' })
       form.current?.reset()
     } catch (err) {
       setStatus('idle')

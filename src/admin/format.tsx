@@ -12,11 +12,26 @@ export function bytes(size: number) {
   return `${(size / 1e6).toFixed(size < 1e7 ? 1 : 0)} MB`
 }
 
+/** "2 min 10 s". From ten minutes on, the seconds say nothing. */
+export function duration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60)
+  const rest = Math.round(seconds % 60)
+  const inHours = [minutes >= 60 && `${Math.floor(minutes / 60)} h`, minutes % 60 > 0 && `${minutes % 60} min`]
+  const parts = [...inHours, minutes < 10 && rest > 0 && `${rest} s`].filter(Boolean)
+  // A number stays on the same line as what it counts.
+  return (parts.join(' ') || '0 s').replaceAll(' ', '\u00a0')
+}
+
+export const percent = (share: number) => `${Math.round(share * 100)}%`
+
 /** Browsers do not agree on every name, so what shows one needs suppressHydrationWarning. */
 const regions = new Intl.DisplayNames(['en'], { type: 'region' })
 export const country = (code: string) => (code ? (regions.of(code) ?? code) : 'Unknown')
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const languages = new Intl.DisplayNames(['en'], { type: 'language' })
+export const language = (code: string) => (code ? (languages.of(code) ?? code) : 'Unknown')
+
+export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 /** For a calendar day such as "2026-12-26", which is the same day everywhere. */
 export function shortDay(date: string) {
@@ -56,12 +71,18 @@ export function useShortcut() {
   return (key: string) => (mac ? `⌘${key}` : `Ctrl+${key}`)
 }
 
-/** A moment in the reader's own time zone: how long ago, or with `full`, the date and time. */
-export function When({ at, full }: { at: string; full?: boolean }) {
+/** "3 min", for something that still goes on. */
+function lasting(iso: string): string {
+  const seconds = (Date.now() - Date.parse(iso)) / 1000
+  return seconds < 60 ? 'just came' : `for ${duration(Math.floor(seconds / 60) * 60)}`
+}
+
+/** A moment in the reader's own time zone: how long ago, `since` when it lasts, or with `full`, the date and time. */
+export function When({ at, full, since }: { at: string; full?: boolean; since?: boolean }) {
   const hydrated = useHydrated()
   return (
     <time dateTime={at} title={hydrated && !full ? fullDate(at) : undefined}>
-      {hydrated ? (full ? fullDate(at) : ago(at)) : '\u00a0'}
+      {hydrated ? (full ? fullDate(at) : since ? lasting(at) : ago(at)) : '\u00a0'}
     </time>
   )
 }

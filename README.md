@@ -77,13 +77,22 @@ choose. As long as the field "GitHub" has a link to a repository, the project's 
 and diagrams. A change of the README on GitHub is on the site within the hour, without any work here. The home page shows
 the project through the first picture of the README, or through its screenshot if it has one.
 
-**Live projects.** With an address in the field "Live site", a project gets a button that opens it, and the home page marks it
-as live. A screenshot makes it look its best there.
+**Live projects.** With an address in the field "Live site", a project comes first on the home page, with a large picture, its
+summary and a link. It needs a screenshot, best 2000 px wide and a little more than half as tall. The same picture opens the
+project's own page, and "More pictures" stand at its end.
 
 **Dates** have a time. The field shows it on your own clock, and the site shows it in the time of Dhaka to everyone.
 
 **Readers** are the people who opened an article. Each one counts once, however often they come back, and search engines do
 not count. The number stands beside the article on the site and in the admin.
+
+**Visitors** shows who is on the site now, and for any time up to a year: how many came, from where and through which link, what
+they read and to which point, what they pressed, and when they come. Every visitor has a page with each visit step by step. Your
+own visits and probable robots are not counted. To tell your posts apart, add `?utm_source=linkedin&utm_campaign=my-post` to a
+link before you share it.
+
+**Notifications** sends the same news to a channel in Discord while it happens, and also every sign-in to the admin, every
+message and every change. It needs the address of a webhook, which the page explains.
 
 **The four system diagrams** on the home page live in `src/data/architecture.ts` and are not part of the admin.
 
@@ -106,7 +115,7 @@ src/app/globals.css   Every style on the public site, and the tokens that the ad
 src/admin/            Everything the admin is made of. `RichText.tsx` is the text editor
 src/components/       Page sections and drawings, also used by the admin's preview
 src/data/             Built-in content, for running without a backend
-src/lib/              Content, dates, Markdown, READMEs (`readme.ts`), diagrams (`diagram.ts`), share images, input checks
+src/lib/              Content, dates, Markdown, READMEs (`readme.ts`), diagrams (`diagram.ts`), visits (`visit.ts`), input checks
 ```
 
 [DESIGN.md](DESIGN.md) records the design rules. [PRODUCT.md](PRODUCT.md) records who the site is for.

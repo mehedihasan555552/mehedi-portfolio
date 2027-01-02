@@ -4,10 +4,8 @@ import ContactForm from './ContactForm'
 import CopyButton from './CopyButton'
 import DhakaTime from './DhakaTime'
 
-const tel = (phone: string) => safeHref(`tel:${phone.replace(/[^+\d]/g, '')}`, { allowTel: true })
-
+/** How to reach the owner. Phone numbers stay in the admin: the owner does not want them on the site. */
 export default function Contact({ profile }: { profile: ProfileData }) {
-  const phones = [...new Set([profile.phonePrimary, profile.phoneSecondary])].filter(Boolean)
   return (
     <section id="contact" className="section contact" aria-labelledby="contact-title">
       <div className="wrap contact-grid">
@@ -24,18 +22,6 @@ export default function Contact({ profile }: { profile: ProfileData }) {
                 <CopyButton text={profile.email} label="Copy" />
               </dd>
             </div>
-            {phones.length > 0 && (
-              <div>
-                <dt>Phone</dt>
-                <dd>
-                  {phones.map(p => (
-                    <a key={p} href={tel(p)}>
-                      {p}
-                    </a>
-                  ))}
-                </dd>
-              </div>
-            )}
             {profile.address && (
               <div>
                 <dt>Address</dt>

@@ -14,7 +14,7 @@ import Experience from '@/components/Experience'
 import Footer from '@/components/Footer'
 import Hero from '@/components/Hero'
 import Skills from '@/components/Skills'
-import type { ShownReadme } from '@/components/Readme'
+import type { ShownReadme, Sizes } from '@/components/Readme'
 import { timeline } from '@/lib/career'
 import { fetchReadme, pageOf, repoIn } from '@/lib/github'
 import { describePost } from '@/lib/posts'
@@ -199,8 +199,10 @@ const Diagram = memo(
   )
 )
 
-function ProjectPage({ project }: { project: Lists['projects'] }) {
-  return <CaseStudy project={project} readme={useReadme(project.github)} Diagram={Diagram} />
+function ProjectPage({ project, media }: { project: Lists['projects']; media: State['media'] }) {
+  const { width, height } = media.find(m => m.url === project.image) ?? {}
+  const sizes: Sizes = width && height ? { [project.image]: [width, height] } : {}
+  return <CaseStudy project={project} readme={useReadme(project.github)} sizes={sizes} Diagram={Diagram} />
 }
 
 const NEW = -1
@@ -246,7 +248,7 @@ const Page = memo(function Page({ kind, draft, content, readers, media }: Props 
     }
     case 'projects': {
       const project = tidy(draft as Lists['projects'])
-      return <ProjectPage project={{ ...project, id: slugify(project.id || project.title) }} />
+      return <ProjectPage project={{ ...project, id: slugify(project.id || project.title) }} media={media} />
     }
     case 'experiences':
       return <Experience experiences={merged(content.experiences, tidy(draft as Lists['experiences']))} />

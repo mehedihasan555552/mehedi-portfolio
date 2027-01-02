@@ -10,6 +10,8 @@ export const TIME_ZONE = 'Asia/Dhaka'
 
 /** Set by the backend when someone signs in to the admin. */
 export const SESSION_COOKIE = 'portfolio_session'
+/** Left in a browser that has signed in to the admin before. It opens nothing, but strangers cannot lock that browser out. */
+export const DEVICE_COOKIE = 'portfolio_device'
 
 /** Sections of the home page, in the order they appear. `nav` marks the ones in the header. */
 export const SECTIONS = [

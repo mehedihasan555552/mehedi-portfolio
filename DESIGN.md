@@ -201,8 +201,9 @@ below it, 1.0625rem for reading and typing, 0.9375rem for notes.
 
 - Content is at most 82rem wide, with a fluid gutter from 1.25rem to 4.5rem.
 - Sections are separated by a band or by a change of wall, never by a floating box.
-- Work has three parts. The first three projects without a link are bays of one façade that runs the full width of the
-  screen. Projects that are on GitHub or live are seen through openings. The rest are plain rows.
+- Work has four parts. Live projects come first, two to a row, seen through large openings, with their text and a link. Then the
+  first three projects without a link are bays of one façade that runs the full width of the screen. Projects on GitHub are
+  seen through smaller openings. The rest are plain rows.
 - A picture keeps its own shape, so openings differ in height. They stand on one line, like the openings of a wall.
 - Main breakpoints: 46rem (hero in two columns), 48rem (façade and wide diagram), 64rem (desktop grids), 70rem (article
   contents beside the text). A phone on its side has its own hero.
@@ -231,7 +232,8 @@ Interface corners are square. Only icon buttons and portraits are round.
 - **Roles:** a painted wall with the dates and an opening, and a room in a light tint of the same paint. Above 64rem the wall
   reaches the left edge of the screen and everything a role has to say is visible. Below, the points are a native `<details>`.
 - **View** (Work): the picture of a project through a rectangular opening. The light goes on for the one in hand. An amber
-  square and the word "Live" mark a project that visitors can open.
+  square and the word "Live" mark a project that visitors can open. The project's own page begins with the same opening, as
+  wide as the text and the facts together.
 - **README** (project page): a sheet of `--panel` under a white band, with the file's name and a link. It is drawn from data
   with the site's own type, code blocks and tables, never as foreign HTML. Badges are left out. Pictures made for
   GitHub's own background get a margin in that colour.
@@ -249,8 +251,14 @@ Interface corners are square. Only icon buttons and portraits are round.
 
 - **Rail:** stands in the lake. Every part of the admin has an opening of its own shape, and the one you are in is lit.
 - **Sign-in:** a wall with one dark opening. The light goes on while the password is checked.
-- **Thirty days:** each day is an opening in a wall, as tall as its number of visitors, and today is lit. The marble bands
-  are the scale and the water carries the dates.
+- **Time:** each hour, day or month is an opening in a wall, as tall as its number of visitors, and the present one is lit. The
+  marble bands are the scale and the water carries the dates.
+- **Here now:** the people on the site at this moment stand in the lake, where lights are seen best. An amber square and "Here
+  now" mark them wherever they appear.
+- **World:** the land is a wall of small stones. Each place that somebody came from is an opening in it, larger for more people,
+  and lit while somebody from there is on the site.
+- **A visit:** the pages in their order, each with a bar for its time. What was pressed hangs below its page on an amber line.
+- **Choice:** a few views of the same thing stand in one line, and the one in view is underlined in amber.
 - **Rows:** separated by lines, never by boxes. The whole row opens its entry.
 - **Media:** one wall, where each picture is an opening with the width it needs.
 - **Editor:** a form next to the real page. The preview uses the site's own components, never an imitation. Long texts are

@@ -1,10 +1,11 @@
 'use client'
 import { createContext, use, useEffect, useMemo, useRef, useState } from 'react'
 import { momentOf } from '@/lib/posts'
+import { visitorNumber } from '@/lib/visit'
 import { call, upload } from './api'
 import { attempt, toast } from './toast'
 import { keyOf, titleOf } from './kinds'
-import type { Kind, Lists, Media, Profile, Saved, State, Visitor } from './types'
+import type { Journey, Kind, Lists, Media, Period, Present, Profile, Saved, State, Statistics, Visitor, Who } from './types'
 
 type Store = { state: State } & ReturnType<typeof actionsFor>
 
@@ -14,6 +15,8 @@ export const useAdmin = () => use(Context)!
 
 /** Messages and visitors arrive while the admin is open. Coming back to it after this long loads them. */
 const STALE = 60_000
+/** How often the admin asks who is on the site. */
+const PULSE = 15_000
 
 export function AdminProvider({ initial, children }: { initial: State; children: React.ReactNode }) {
   const [state, setState] = useState(initial)
@@ -33,6 +36,14 @@ export function AdminProvider({ initial, children }: { initial: State; children:
     }
     document.addEventListener('visibilitychange', onReturn)
     return () => document.removeEventListener('visibilitychange', onReturn)
+  }, [actions])
+
+  useEffect(() => {
+    // The owner is not a visitor, and this browser is the owner's.
+    const number = visitorNumber()
+    if (number !== 'vis-anon') call('POST', '/visitors/me', { visitorId: number }).catch(() => {})
+    const timer = setInterval(() => document.hidden || actions.look().catch(() => {}), PULSE)
+    return () => clearInterval(timer)
   }, [actions])
 
   return <Context value={store}>{children}</Context>
@@ -162,12 +173,32 @@ function actionsFor(set: React.Dispatch<React.SetStateAction<State>>, get: () =>
       set(s => ({ ...s, messages: s.messages.filter(m => m.id !== id) }))
     },
 
-    async moreVisitors(): Promise<number> {
-      const last = get().visitors.at(-1)
-      if (!last) return 0
-      const more = await call<Visitor[]>('GET', `/visitors?before=${encodeURIComponent(last.lastActive)}`)
-      set(s => ({ ...s, visitors: [...s.visitors, ...more] }))
-      return more.length
+    /** Who is on the site now. Somebody new belongs into the list and the numbers as well. */
+    async look() {
+      const present = await call<Present[]>('GET', '/visitors/now')
+      const known = new Set(get().visitors.map(v => v.id))
+      set(s => ({ ...s, present }))
+      if (present.some(p => p.kind === 'person' && !known.has(p.id))) await refresh()
+    },
+
+    statisticsOf: (period: Period) => call<Statistics>('GET', `/statistics?period=${period}`),
+
+    findVisitors(who: Who, search: string, before?: string) {
+      const query = new URLSearchParams({ who, search, ...(before && { before }) })
+      return call<Visitor[]>('GET', `/visitors?${query}`)
+    },
+
+    journeyOf: (id: number) => call<Journey>('GET', `/visitors/${id}`),
+
+    /** For the owner's other devices, which should not count either. */
+    async markVisitor(id: number, mine: boolean) {
+      await call('PUT', `/visitors/${id}`, { mine })
+      await refresh()
+    },
+
+    async removeVisitor(id: number) {
+      await call('DELETE', `/visitors/${id}`)
+      await refresh()
     },
 
     async clearVisitors() {

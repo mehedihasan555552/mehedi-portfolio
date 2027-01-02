@@ -16,6 +16,7 @@ import Education, { Certificate, Degree } from './sections/Education'
 import Experience from './sections/Experience'
 import Media from './sections/Media'
 import Messages from './sections/Messages'
+import Notifications from './sections/Notifications'
 import Overview from './sections/Overview'
 import Profile from './sections/Profile'
 import Projects from './sections/Projects'
@@ -43,6 +44,7 @@ const VIEWS: Record<string, ComponentType<{ id?: string }>> = {
   media: Media,
   messages: Messages,
   visitors: Visitors,
+  notifications: Notifications,
   versions: Versions,
   account: Account,
 }
@@ -68,6 +70,7 @@ function Shell() {
   const menu = useRef<HTMLDialogElement>(null)
   const [palette, setPalette] = useState<'unloaded' | 'open' | 'closed'>('unloaded')
   const unread = state.messages.filter(m => !m.read).length
+  const here = state.present.filter(p => p.kind === 'person').length
 
   useEffect(() => {
     const title = `${unread ? `(${unread}) ` : ''}${labelOf(current) ?? 'Admin'} | Admin`
@@ -120,6 +123,7 @@ function Shell() {
         experience: number(content.experiences.length),
         media: number(media.length),
         messages: unread ? <small className="rail-new">{count(unread)} new</small> : null,
+        visitors: here ? <small className="rail-new here-mark">{count(here)} now</small> : null,
       }}
     >
       <button

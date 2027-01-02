@@ -22,6 +22,24 @@ interface Plan {
 const row = (n: number, make: (i: number) => Opening): Opening[] => Array.from({ length: n }, (_, i) => make(i))
 
 const PLANS: Record<string, Plan> = {
+  // Three chats, and the order that comes out of them.
+  'insafe-ai': {
+    openings: [
+      ...row(3, i => ({ s: 'circle', x: 76 + i * 124, y: 92, r: 50 }) as Opening),
+      { s: 'rect', x: 112, y: 210, w: 176, h: 164, lit: true },
+    ],
+    inlay: 'M76 142V178H324V142M200 142V210',
+  },
+  // A shop front: the awning, two windows, and the door that is open.
+  'mh-shop': {
+    openings: [
+      ...row(5, i => ({ s: 'half', x: 68 + i * 66, y: 62, r: 29, dir: 'down' }) as Opening),
+      { s: 'rect', x: 39, y: 138, w: 92, h: 150 },
+      { s: 'arch', x: 155, y: 138, w: 90, h: 232, lit: true },
+      { s: 'rect', x: 269, y: 138, w: 92, h: 150 },
+    ],
+    inlay: 'M30 382H370',
+  },
   // One supervisor above three workers.
   'multi-agent-orchestrator': {
     openings: [
